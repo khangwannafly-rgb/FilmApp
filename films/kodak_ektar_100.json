@@ -618,5 +618,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "short_description_vi": "Âm bản màu hạt mịn nhất thế giới — tương phản cao, màu đỏ và xanh lam rực rỡ.",
+  "short_description_en": "World's finest-grain color negative — vivid reds, deep blues and high contrast.",
+  "approximate": false
 }

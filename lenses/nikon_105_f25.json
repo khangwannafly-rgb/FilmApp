@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "nikon_105_f25",
+  "round": 2,
+  "brand": "Nikon",
+  "display_name": "Nikkor 105mm f/2.5",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 105.0,
+  "focal_length_min_mm": 105.0,
+  "focal_length_max_mm": 105.0,
+  "aperture_min_f": 2.5,
+  "aperture_min_f_tele": 2.5,
+  "aperture_max_f": 22.0,
+  "aperture_stops": [
+    2.5,
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0,
+    22.0
+  ],
+  "min_focus_distance_m": 1.0,
+  "aperture_blades": 7,
+  "specs_source": "Nikon AI-S Nikkor 105mm f/2.5 Xenotar/Gauss specs (5 elements/4 groups, 7 blades, 1.00m MFD, f/2.5-22; PhillipReeve / JAPB)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": 0.006,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.24,
+    "chromatic_aberration": 0.0014,
+    "flare_strength": 0.04,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.0,
+    "bokeh_softness": 0.02,
+    "edge_softness": 0.03
+  },
+  "source_camera": "tele_77mm"
+}

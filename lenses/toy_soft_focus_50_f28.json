@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "toy_soft_focus_50_f28",
+  "round": 4,
+  "brand": "Toys",
+  "display_name": "Soft Focus 50mm f/2.8",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 50.0,
+  "focal_length_min_mm": 50.0,
+  "focal_length_max_mm": 50.0,
+  "aperture_min_f": 2.8,
+  "aperture_min_f_tele": 2.8,
+  "aperture_max_f": 16.0,
+  "aperture_stops": [
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0
+  ],
+  "min_focus_distance_m": 0.5,
+  "aperture_blades": 8,
+  "specs_source": "Classic 35mm single-group uncorrected spherical-aberration soft-focus optical archetype (estimated specs)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.015,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.36,
+    "chromatic_aberration": 0.003,
+    "flare_strength": 0.22,
+    "bokeh_style": "soft_focus",
+    "bokeh_swirl": 0.0,
+    "bokeh_softness": 0.55,
+    "edge_softness": 0.18
+  },
+  "source_camera": "wide_26mm"
+}

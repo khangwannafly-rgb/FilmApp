@@ -51,6 +51,9 @@ struct FilmUniformsGPU {
     var calRow0 = SIMD4<Float>(1, 0, 0, 0)
     var calRow1 = SIMD4<Float>(0, 1, 0, 0)
     var calRow2 = SIMD4<Float>(0, 0, 1, 0)
+
+    var opticsC = SIMD4<Float>(0, 0, 0, 0)
+    var opticsD = SIMD4<Float>(0, 0, 0, 7)
 }
 
 struct BlurParamsGPU {
@@ -64,6 +67,7 @@ public struct MetalDevelopRequest {
     public var shutterVirtualSeconds: Double = 1.0 / 125.0
     public var apertureVirtual: Double = 2.8
     public var focusDistanceM: Double = 2.0
+    public var focalLengthOverrideMM: Double? = nil
     public var lensSpec: VirtualLensSpec? = nil
     public var enableOptics: Bool = true
     public var enableHalation: Bool = true
@@ -713,11 +717,19 @@ public final class MetalFilmEngine {
         u.wbRow0 = wb0; u.wbRow1 = wb1; u.wbRow2 = wb2
 
         if let lens = request.lensSpec, request.enableOptics {
-            let effF = max(lens.maxAperture, request.apertureVirtual)
-            let openFactor = max(0.0, min(1.0, pow(lens.maxAperture / effF, 1.5)))
+            let effFocal = request.focalLengthOverrideMM ?? lens.focalLengthMM
+            let minF = lens.maxAperture(atFocalLength: effFocal)
+            let effF = max(minF, request.apertureVirtual)
+            let openFactor = max(0.0, min(1.0, pow(minF / effF, 1.5)))
             let effVig = lens.vignetteStrength * (0.35 + 0.65 * openFactor)
-            u.opticsA = SIMD4<Float>(Float(lens.distortionK1), Float(effVig), Float(lens.flareStrength), Float(lens.focalLengthMM))
+            let effCA = lens.chromaticAberration * (0.4 + 0.6 * openFactor)
+            let effFlare = lens.flareStrength * (0.5 + 0.5 * openFactor)
+            let effSwirl = lens.rendering.bokeh_swirl * openFactor
+            let effSoft = lens.rendering.bokeh_softness * (0.4 + 0.6 * openFactor)
+            u.opticsA = SIMD4<Float>(Float(lens.distortionK1), Float(effVig), Float(effFlare), Float(effFocal))
             u.opticsB = SIMD4<Float>(Float(effF), Float(request.focusDistanceM), request.gyroMotionPx.x, request.gyroMotionPx.y)
+            u.opticsC = SIMD4<Float>(Float(lens.distortionK2), Float(effCA), Float(effSwirl), Float(effSoft))
+            u.opticsD = SIMD4<Float>(Float(lens.rendering.edge_softness), lens.isFisheye ? 1.0 : 0.0, lens.isPinhole ? 1.0 : 0.0, Float(lens.apertureBlades))
         }
         u.flagsA = SIMD4<Int32>(
             request.enableOptics ? 1 : 0,
@@ -739,7 +751,7 @@ public final class MetalFilmEngine {
         u.curveBounds = SIMD4<Float>(Float(p.characteristic_curve.logH_ref), Float(logHMin), Float(logHMax), Float(p.dir_couplers.adjacency_strength))
         u.flagsB = SIMD4<Int32>(
             p.isBW ? 1 : 0,
-            p.isSlide ? 1 : 0,
+            p.processShaderCode,
             request.renderNegativeStrip ? 3 : request.outputMode.intCode,
             1024
         )

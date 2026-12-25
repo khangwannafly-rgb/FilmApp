@@ -48,7 +48,7 @@ class TestBatch2AndAll16Films(unittest.TestCase):
     def test_01_all_16_stocks_present_and_valid(self) -> None:
         stocks = list_film_stocks()
         ids = {s.id for s in stocks}
-        self.assertEqual(ids, EXPECTED_16_IDS, f"Film stock mismatch: missing={EXPECTED_16_IDS - ids}, extra={ids - EXPECTED_16_IDS}")
+        self.assertTrue(EXPECTED_16_IDS.issubset(ids), f"Missing core 16 film stocks: {EXPECTED_16_IDS - ids}")
         for stock in stocks:
             self.assertEqual(validate_film_profile(stock.data), [])
 

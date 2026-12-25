@@ -24,6 +24,8 @@ public enum MechanicalSoundType: String, CaseIterable {
     case flashChargeWhine
     case lensCapToggle
     case focusSnapTick
+    case lensReleaseClick
+    case lensTwistMount
 }
 
 public final class MechanicalAudioHaptics {
@@ -174,6 +176,20 @@ public final class MechanicalAudioHaptics {
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.32),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.95)
             ], relativeTime: 0))
+        case .lensReleaseClick:
+            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.72),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.90)
+            ], relativeTime: 0))
+        case .lensTwistMount:
+            events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.30),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.55)
+            ], relativeTime: 0.0, duration: 0.14))
+            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.95),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.95)
+            ], relativeTime: 0.16))
         }
 
         do {
@@ -190,8 +206,10 @@ public final class MechanicalAudioHaptics {
     private func synthesizeBuffer(for sound: MechanicalSoundType, format: AVAudioFormat) -> AVAudioPCMBuffer {
         let duration: Double
         switch sound {
-        case .apertureClick, .shutterDialDetent, .isoDialDetent, .rewindCrankTick, .lensCapToggle, .focusSnapTick:
-            duration = 0.035
+        case .apertureClick, .shutterDialDetent, .isoDialDetent, .rewindCrankTick, .lensCapToggle, .focusSnapTick, .lensReleaseClick:
+            duration = 0.045
+        case .lensTwistMount:
+            duration = 0.24
         case .pnsLeafShutter:
             duration = 0.06
         case .slrMirrorShutter:
@@ -279,6 +297,15 @@ public final class MechanicalAudioHaptics {
             case .focusSnapTick:
                 let env = Float(exp(-t * 260.0))
                 sample = env * sin(Float(2.0 * .pi * 2900.0 * t)) * 0.16
+            case .lensReleaseClick:
+                let env = Float(exp(-t * 150.0))
+                sample = env * (0.65 * sin(Float(2.0 * .pi * 1320.0 * t)) + 0.35 * nextNoise()) * 0.45
+            case .lensTwistMount:
+                // Smooth metal bayonet twist glide (0..150ms) + crisp locking pin snap (160ms)
+                let slide = (t < 0.15) ? Float(sin(t / 0.15 * .pi)) * nextNoise() * 0.12 : 0.0
+                let tl = max(0.0, t - 0.16)
+                let lockPin = (t >= 0.16) ? Float(exp(-tl * 160.0)) * (0.7 * sin(Float(2.0 * .pi * 1780.0 * tl)) + 0.3 * nextNoise()) * 0.58 : 0.0
+                sample = slide + lockPin
             }
 
             ch[i] = max(-0.95, min(0.95, sample))

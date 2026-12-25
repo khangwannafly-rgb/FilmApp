@@ -439,5 +439,10 @@
         "grain_scale": 1.55
       }
     }
-  }
+  },
+  "brand": "Ilford",
+  "film_type": "bw",
+  "short_description_vi": "Đen trắng tốc độ siêu cao (ISO thật 1000, DX 3200), hạt to nghệ thuật cho đêm tối.",
+  "short_description_en": "Ultra-fast low-light B&W (true ISO 1000, DX 3200) with expressive atmospheric grain.",
+  "approximate": false
 }

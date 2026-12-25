@@ -530,5 +530,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Fujifilm",
+  "film_type": "slide",
+  "short_description_vi": "Slide phong cảnh ISO 50 huyền thoại — bão hòa cực đại và đen sâu thăm thẳm.",
+  "short_description_en": "Legendary ISO 50 landscape slide — dramatic contrast and electric saturation.",
+  "approximate": false
 }

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "canon_fd_50_f14",
+  "round": 1,
+  "brand": "Canon",
+  "display_name": "FD 50mm f/1.4",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 50.0,
+  "focal_length_min_mm": 50.0,
+  "focal_length_max_mm": 50.0,
+  "aperture_min_f": 1.4,
+  "aperture_min_f_tele": 1.4,
+  "aperture_max_f": 22.0,
+  "aperture_stops": [
+    1.4,
+    2.0,
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0,
+    22.0
+  ],
+  "min_focus_distance_m": 0.45,
+  "aperture_blades": 8,
+  "specs_source": "Canon New FD / S.S.C. 50mm f/1.4 specs (7 elements/6 groups, 8 blades, 0.45m MFD, f/1.4-22; PhillipReeve / CasualPhotophile)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.012,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.32,
+    "chromatic_aberration": 0.0022,
+    "flare_strength": 0.08,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.08,
+    "bokeh_softness": 0.06,
+    "edge_softness": 0.05
+  },
+  "source_camera": "wide_26mm"
+}

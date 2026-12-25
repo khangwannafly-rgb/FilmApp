@@ -305,8 +305,46 @@ def check_all_16_film_profiles_and_golden() -> None:
         logH = data.get("characteristic_curve", {}).get("logH", [])
         check(len(logH) >= 5 and all(logH[i] < logH[i + 1] for i in range(len(logH) - 1)),
               f"films/{jf.name} characteristic_curve.logH must have >=5 strictly increasing points")
+        # Verify Swift Codable non-optional keys so iOS FilmProfileLibrary decodes every film JSON cleanly
+        sdd = data.get("spectral_dye_density", {})
+        check(all(k in sdd for k in ("wavelengths_nm", "dmin", "midscale_neutral", "base_mask_rgb_density")),
+              f"films/{jf.name} spectral_dye_density missing Swift Codable key")
+        gr = data.get("granularity", {})
+        check("metric_type" in gr and isinstance(gr.get("model_params"), dict),
+              f"films/{jf.name} granularity missing metric_type or model_params")
+        hal = data.get("halation", {})
+        check(all(k in hal for k in ("strength", "radius_mm_36x24", "tint_rgb")),
+              f"films/{jf.name} halation missing Swift Codable key")
+        dc = data.get("dir_couplers", {})
+        check(all(k in dc for k in ("adjacency_strength", "adjacency_radius_mm")),
+              f"films/{jf.name} dir_couplers missing Swift Codable key")
 
-    check(found_ids == EXPECTED_16_FILMS, f"films/ stock mismatch: missing={EXPECTED_16_FILMS - found_ids}, extra={found_ids - EXPECTED_16_FILMS}")
+    check(EXPECTED_16_FILMS.issubset(found_ids), f"films/ missing core 16 stocks: {EXPECTED_16_FILMS - found_ids}")
+    check(len(found_ids) >= 37, f"Expected >=37 official-datasheet film profiles in films/, found {len(found_ids)}")
+
+    # Verify data-driven lenses/*.json catalog (Section 2 & 3 of 6-features.md)
+    lenses_dir = ROOT / "lenses"
+    check(lenses_dir.exists(), "Missing lenses/ directory")
+    lens_files = sorted(lenses_dir.glob("*.json")) if lenses_dir.exists() else []
+    check(len(lens_files) >= 24, f"Expected >=24 data-driven lens JSONs (22 SLR + 2 PnS), found {len(lens_files)}")
+    slr_count = 0
+    for lf in lens_files:
+        try:
+            ldata = json.loads(lf.read_text(encoding="utf-8"))
+        except Exception as exc:
+            ERRORS.append(f"Invalid JSON in lenses/{lf.name}: {exc}")
+            continue
+        check(bool(ldata.get("id")) and bool(ldata.get("display_name")) and bool(ldata.get("brand")),
+              f"lenses/{lf.name} missing id/display_name/brand")
+        check(bool(ldata.get("specs_source")), f"lenses/{lf.name} missing specs_source citation")
+        rend = ldata.get("rendering", {})
+        check(isinstance(rend, dict) and rend.get("confidence") in valid_conf,
+              f"lenses/{lf.name} rendering missing valid confidence label")
+        if ldata.get("camera_category") == "slr":
+            slr_count += 1
+    check(slr_count >= 22, f"Expected >=22 SLR lenses in lenses/, found {slr_count}")
+    proj_yml = read_text("project.yml")
+    check("path: lenses" in proj_yml, "project.yml must bundle lenses/ folder as resources")
 
     golden_p = ROOT / "tests/golden_reference_phase1.json"
     if golden_p.exists():
@@ -393,7 +431,7 @@ def main() -> int:
         print(f"FAILED with {len(ERRORS)} error(s).")
         return 1
 
-    print("[PASS] All Phases 0-5 docs, 16 film JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
+    print("[PASS] All Phases 0-5 + Feature Update v6 docs, 37 film JSONs, 24 lens JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
     return 0
 
 

@@ -66,6 +66,11 @@ struct FilmUniforms {
     float4 calRow0;
     float4 calRow1;
     float4 calRow2;
+
+    // 28: Optics C (distortionK2, chromaticAberration, bokehSwirl, bokehSoftness)
+    float4 opticsC;
+    // 29: Optics D (edgeSoftness, isFisheye, isPinhole, apertureBlades)
+    float4 opticsD;
 };
 
 struct BlurParams {
@@ -133,13 +138,22 @@ kernel void stage234_wb_optics_exposure(
     int enableOptics = u.flagsA.x;
     float distortionK1 = u.opticsA.x;
     float vignetteStrength = u.opticsA.y;
+    float flareStrength = u.opticsA.z;
     float2 gyroMotionPx = u.opticsB.zw;
+    float distortionK2 = u.opticsC.x;
+    float caAmount = u.opticsC.y;
+    float bokehSwirl = u.opticsC.z;
+    float bokehSoftness = u.opticsC.w;
+    float edgeSoftness = u.opticsD.x;
+    float isPinhole = u.opticsD.z;
+
+    float2 centered = (uv - 0.5f) * 2.0f;
+    float r2 = dot(centered, centered) * 0.5f;
 
     float2 sampleUV = uv;
-    if (enableOptics != 0 && abs(distortionK1) > 1e-4f) {
-        float2 centered = (uv - 0.5f) * 2.0f;
-        float r2 = dot(centered, centered) * 0.5f;
-        sampleUV = 0.5f + (uv - 0.5f) * (1.0f + distortionK1 * r2);
+    if (enableOptics != 0 && (abs(distortionK1) > 1e-4f || abs(distortionK2) > 1e-4f)) {
+        float scale = 1.0f + distortionK1 * r2 + distortionK2 * r2 * r2;
+        sampleUV = 0.5f + (uv - 0.5f) * scale;
     }
 
     float3 rgb = float3(0.0f);
@@ -152,18 +166,82 @@ kernel void stage234_wb_optics_exposure(
             rgb += inTex.sample(linSamp, sampleUV + deltaUV * t).rgb;
         }
         rgb /= float(steps);
+    } else if (enableOptics != 0 && abs(caAmount) > 1e-5f) {
+        // Lateral Chromatic Aberration (R/B radial dispersion)
+        float2 uvR = 0.5f + (sampleUV - 0.5f) * (1.0f + caAmount);
+        float2 uvB = 0.5f + (sampleUV - 0.5f) * (1.0f - caAmount);
+        rgb.r = inTex.sample(linSamp, uvR).r;
+        rgb.g = inTex.sample(linSamp, sampleUV).g;
+        rgb.b = inTex.sample(linSamp, uvB).b;
     } else {
         rgb = inTex.sample(linSamp, sampleUV).rgb;
+    }
+
+    // Optical character traits: pinhole diffraction, soft-focus spherical glow, plastic edge blur, swirly tangential softness
+    if (enableOptics != 0) {
+        float2 pxUV = float2(1.0f / fullW, 1.0f / fullH);
+        if (isPinhole > 0.5f) {
+            float rad = 1.8f;
+            float3 acc = rgb * 0.28f;
+            acc += inTex.sample(linSamp, sampleUV + float2(rad, 0) * pxUV).rgb * 0.18f;
+            acc += inTex.sample(linSamp, sampleUV + float2(-rad, 0) * pxUV).rgb * 0.18f;
+            acc += inTex.sample(linSamp, sampleUV + float2(0, rad) * pxUV).rgb * 0.18f;
+            acc += inTex.sample(linSamp, sampleUV + float2(0, -rad) * pxUV).rgb * 0.18f;
+            rgb = acc;
+        } else {
+            if (bokehSoftness > 0.04f) {
+                float rad = 4.5f;
+                float3 glow = float3(0.0f);
+                glow += inTex.sample(linSamp, sampleUV + float2(rad, 0) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(-rad, 0) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(0, rad) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(0, -rad) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(rad * 0.7f, rad * 0.7f) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(-rad * 0.7f, rad * 0.7f) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(rad * 0.7f, -rad * 0.7f) * pxUV).rgb;
+                glow += inTex.sample(linSamp, sampleUV + float2(-rad * 0.7f, -rad * 0.7f) * pxUV).rgb;
+                glow *= 0.125f;
+                rgb = mix(rgb, glow, clamp(bokehSoftness * 0.55f, 0.0f, 0.55f));
+            }
+            float edgeFactor = clamp((r2 - 0.18f) / 0.82f, 0.0f, 1.0f);
+            float periphStrength = max(edgeSoftness, bokehSwirl * 0.45f) * edgeFactor;
+            if (periphStrength > 0.04f) {
+                // Tangential swirl direction for Helios-style lenses; radial softness for plastic lenses
+                float2 tang = normalize(float2(-centered.y, centered.x) + float2(1e-5f, 0.0f));
+                float2 dir = (bokehSwirl > edgeSoftness) ? tang : normalize(centered + float2(1e-5f, 0.0f));
+                float stepPx = 2.0f + periphStrength * 5.0f;
+                float3 blur = (
+                    inTex.sample(linSamp, sampleUV + dir * stepPx * pxUV).rgb +
+                    inTex.sample(linSamp, sampleUV - dir * stepPx * pxUV).rgb +
+                    inTex.sample(linSamp, sampleUV + dir * (stepPx * 0.5f) * pxUV).rgb +
+                    inTex.sample(linSamp, sampleUV - dir * (stepPx * 0.5f) * pxUV).rgb
+                ) * 0.25f;
+                rgb = mix(rgb, blur, clamp(periphStrength * 0.75f, 0.0f, 0.75f));
+            }
+            // Optical highlight veiling glare / flare bloom
+            if (flareStrength > 0.01f) {
+                float radF = 6.5f;
+                float3 s1 = max(inTex.sample(linSamp, sampleUV + float2(radF, radF) * pxUV).rgb - 0.9f, float3(0.0f));
+                float3 s2 = max(inTex.sample(linSamp, sampleUV + float2(-radF, radF) * pxUV).rgb - 0.9f, float3(0.0f));
+                float3 s3 = max(inTex.sample(linSamp, sampleUV + float2(radF, -radF) * pxUV).rgb - 0.9f, float3(0.0f));
+                float3 s4 = max(inTex.sample(linSamp, sampleUV + float2(-radF, -radF) * pxUV).rgb - 0.9f, float3(0.0f));
+                rgb += (s1 + s2 + s3 + s4) * (0.25f * flareStrength);
+            }
+        }
     }
 
     // Stage 2: Fixed Film White Balance (NEVER AWB)
     rgb = max(mulMat3(u.wbRow0, u.wbRow1, u.wbRow2, rgb), float3(0.0f));
 
-    // Stage 3: Vignetting
+    // Stage 3: Vignetting (natural cos^4 for pinhole; barrel + optical for glass lenses)
     if (enableOptics != 0 && vignetteStrength > 0.0f) {
-        float2 c = (uv - 0.5f) * 2.0f;
-        float r2 = dot(c, c) * 0.5f;
-        float vig = clamp(1.0f - vignetteStrength * r2 - 0.12f * vignetteStrength * r2 * r2, 0.25f, 1.0f);
+        float vig;
+        if (isPinhole > 0.5f) {
+            float cos2 = 1.0f / (1.0f + 0.65f * r2);
+            vig = clamp(cos2 * cos2, 0.18f, 1.0f);
+        } else {
+            vig = clamp(1.0f - vignetteStrength * r2 - 0.12f * vignetteStrength * r2 * r2, 0.18f, 1.0f);
+        }
         rgb *= vig;
     }
 
@@ -323,7 +401,10 @@ kernel void stage78_grain_and_output(
 
     float3 d = densityTex.read(gid).rgb;
     int isBW = u.flagsB.x;
-    int isSlide = u.flagsB.y;
+    int processCode = u.flagsB.y; // 0 = C-41/BW, 1 = E-6 Slide, 2 = K-14 Slide, 3 = ECN-2 Cinema
+    int isSlide = (processCode == 1 || processCode == 2) ? 1 : 0;
+    int isK14 = (processCode == 2) ? 1 : 0;
+    int isECN2 = (processCode == 3) ? 1 : 0;
     int outputMode = u.flagsB.z;
 
     if (u.flagsA.w != 0) {
@@ -349,10 +430,25 @@ kernel void stage78_grain_and_output(
         return;
     }
 
-    // E-6 Slide Positive (Bypasses Paper Print per SPEC Section 7)
+    // E-6 & K-14 Slide Positive (Bypasses Paper Print per SPEC Section 7)
     if (isSlide != 0) {
-        float3 dEff = max(d - u.dMinRGB.xyz, float3(0.0f)) * u.calContrast.xyz;
-        float3 lin = pow(float3(10.0f), -dEff * 0.90f);
+        float3 dEff = max(d - u.dMinRGB.xyz, float3(0.0f));
+        if (isK14 != 0) {
+            // Convert Status A density to Equivalent Neutral Density (E.N.D.) per Kodak E-88
+            float3 endScale = float3(max(u.dRefRGB.g - u.dMinRGB.g, 0.05f)) / max(u.dRefRGB.xyz - u.dMinRGB.xyz, float3(0.05f));
+            dEff *= endScale;
+        }
+        dEff *= u.calContrast.xyz;
+        float projGamma = (isK14 != 0) ? 0.96f : 0.90f;
+        float3 lin = pow(float3(10.0f), -dEff * projGamma);
+        if (isK14 != 0) {
+            float3 m = max(lin, 0.0f);
+            lin = float3(
+                dot(float3(1.04f, -0.02f, -0.01f), m),
+                dot(float3(-0.01f, 1.02f, -0.01f), m),
+                dot(float3(-0.01f, -0.02f, 1.03f), m)
+            );
+        }
         if (outputMode == 1) {
             lin *= float3(1.03f, 1.00f, 0.96f);
         } else if (outputMode == 2) {
@@ -382,12 +478,50 @@ kernel void stage78_grain_and_output(
         return;
     }
 
-    // C-41 Color Negative -> Optical RA-4 Print or Warm/Cool Scanner
+    // C-41 & ECN-2 Color Negative -> Optical RA-4 / 2383 Print or Warm/Cool Scanner
     float3 deltaD = (d - u.dRefRGB.xyz + u.calBiasEV.xyz * (0.30103f * 0.62f)) * u.calContrast.xyz;
     float3 deltaLogE = -deltaD + float3(u.grainAndOutputParams.w * 0.30103f);
     float3 lin;
 
-    if (outputMode == 0) {
+    if (isECN2 != 0) {
+        if (outputMode == 0) {
+            float dMinP = 0.05f;
+            float dMaxP = 2.45f;
+            float3 paperGamma = float3(2.65f, 2.70f, 2.78f);
+            float pMid = (0.745f - dMinP) / (dMaxP - dMinP);
+            float logitMid = log(pMid / (1.0f - pMid));
+            float3 z = clamp(float3(logitMid) + (4.0f * paperGamma / (dMaxP - dMinP)) * deltaLogE, float3(-20.0f), float3(20.0f));
+            float3 dPaper = dMinP + (dMaxP - dMinP) / (1.0f + exp(-z));
+            float lo = pow(10.0f, -dMaxP);
+            float hi = pow(10.0f, -dMinP);
+            lin = clamp((pow(float3(10.0f), -dPaper) - lo) / (hi - lo), 0.0f, 1.0f);
+            lin = float3(
+                dot(float3(1.05f, -0.03f, -0.02f), lin),
+                dot(float3(-0.02f, 1.03f, -0.01f), lin),
+                dot(float3(-0.01f, -0.02f, 1.04f), lin)
+            );
+        } else if (outputMode == 1) {
+            float3 gammaSc = float3(1.96f, 2.00f, 2.08f);
+            lin = 0.18f * pow(float3(10.0f), -deltaLogE * gammaSc);
+            lin = (lin / (1.0f + 0.16f * lin)) * 1.16f;
+            float3 m = max(lin, 0.0f);
+            lin = float3(
+                dot(float3(1.05f, -0.02f, -0.02f), m),
+                dot(float3(-0.01f, 1.02f, -0.01f), m),
+                dot(float3(-0.02f, -0.01f, 0.99f), m)
+            );
+        } else {
+            float3 gammaSc = float3(1.86f, 1.90f, 1.94f);
+            lin = 0.18f * pow(float3(10.0f), -deltaLogE * gammaSc);
+            lin = (lin / (1.0f + 0.13f * lin)) * 1.13f;
+            float3 m = max(lin, 0.0f);
+            lin = float3(
+                dot(float3(0.99f, -0.01f, 0.00f), m),
+                dot(float3(-0.01f, 1.02f, 0.00f), m),
+                dot(float3(-0.01f, -0.01f, 1.04f), m)
+            );
+        }
+    } else if (outputMode == 0) {
         float dMinP = 0.06f;
         float dMaxP = 2.25f;
         float3 paperGamma = float3(2.25f, 2.30f, 2.38f);

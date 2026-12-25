@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "id": "foma_fomapan_400",
+  "display_name": "Fomapan 400 Action",
+  "brand": "Foma",
+  "film_type": "bw",
+  "manufacturer": "FOMA BOHEMIA spol. s r.o.",
+  "publication": "FOMAPAN 400 Action Technical Data (FOMA 04/23)",
+  "batch": 3,
+  "approximate": false,
+  "short_description_vi": "Đen trắng đường phố gai góc RMS 17.5, tương phản gắt và chất phim Đông Âu đầy cá tính.",
+  "short_description_en": "Gritty street ISO 400 B&W (RMS 17.5) with raw Eastern-European grain and punchy contrast.",
+  "iso_true": {
+    "value": 400,
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (ISO 400/27)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Daylight 5500K)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "BW",
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Microphen 20C 9 min, gamma=0.6)",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      24,
+      36
+    ],
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (135-24 and 135-36)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Characteristic Curves, Daylight 5500K 1/20s, Microphen 20C curve 2 = 9 min)",
+    "confidence": "datasheet",
+    "densitometry": "Diffuse Visual",
+    "logH_ref": -2.35,
+    "logH": [
+      -3.2,
+      -3.0,
+      -2.7,
+      -2.4,
+      -2.1,
+      -1.8,
+      -1.5,
+      -1.2,
+      -0.9,
+      -0.6,
+      -0.3
+    ],
+    "density_bw": [
+      0.22,
+      0.3,
+      0.5,
+      0.74,
+      1.0,
+      1.25,
+      1.5,
+      1.78,
+      2.08,
+      2.35,
+      2.6
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Relative spectral sensitivity wedge spectrogram 2850K, extended red cutoff ~680nm)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_pan": [
+      -0.7,
+      -0.625,
+      -0.55,
+      -0.5,
+      -0.45,
+      -0.435,
+      -0.42,
+      -0.42,
+      -0.42,
+      -0.41,
+      -0.4,
+      -0.35,
+      -0.3,
+      -0.26,
+      -0.22,
+      -0.23,
+      -0.24,
+      -0.21,
+      -0.18,
+      -0.16,
+      -0.14,
+      -0.12,
+      -0.1,
+      -0.08,
+      -0.06,
+      -0.04,
+      -0.02,
+      -0.01,
+      0.0,
+      -0.3667,
+      -0.9667,
+      -1.8,
+      -2.0
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Silver B&W metallic image neutral across 400-700nm (estimated)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22,
+      0.22
+    ],
+    "midscale_neutral": [
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "base_mask_rgb_density": [
+      0.22,
+      0.22,
+      0.22
+    ]
+  },
+  "granularity": {
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (RMS = 17.5 in Microphen 20C, gamma=0.6, D=1.0)",
+    "confidence": "datasheet",
+    "metric_type": "RMS_48um_D1.0",
+    "rms_granularity": 17.5,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from RMS 17.5",
+      "sigma_density_bw": 0.0352,
+      "grain_clump_um": 13.8,
+      "density_dependence_gamma": 0.52
+    }
+  },
+  "mtf": {
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Resolving power 90 lp/mm; MTF estimated)",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_bw": [
+      98.0,
+      96.0,
+      88.0,
+      74.0,
+      58.0,
+      38.0,
+      24.0,
+      13.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Schwarzschild effect exact table: 1/1000-1/2s 1x, 1s 1.5x (+1 stop), 10s 6x (+2.5 stops), 100s 8x (+3 stops))",
+    "confidence": "datasheet",
+    "indicated_seconds": [
+      0.001,
+      0.5,
+      1.0,
+      10.0,
+      100.0
+    ],
+    "aperture_compensation_stops": [
+      0.0,
+      0.0,
+      1.0,
+      2.5,
+      3.0
+    ]
+  },
+  "halation": {
+    "source": "Fomapan 400 35mm gray-blue TAC base anti-halation (estimated)",
+    "confidence": "estimated",
+    "strength": 0.13,
+    "radius_mm_36x24": 0.28,
+    "tint_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dir_couplers": {
+    "source": "Monochrome silver emulsion (edge adjacency estimated)",
+    "confidence": "estimated",
+    "interlayer_matrix": null,
+    "adjacency_strength": 0.08,
+    "adjacency_radius_mm": 0.048
+  },
+  "push_pull": {
+    "source": "https://www.foma.cz/en/fomapan-400#page=1 (Microphen 7/9/11 min curves)",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.14,
+        "contrast_scale": 0.86,
+        "dmin_delta": -0.01,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.18,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.24
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.36,
+        "dmin_delta": 0.05,
+        "grain_scale": 1.5
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.08,
+        "contrast_scale": 1.22,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.15
+      }
+    }
+  }
+}

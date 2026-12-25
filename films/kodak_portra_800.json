@@ -618,5 +618,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "short_description_vi": "Âm bản ISO 800 màu bão hòa ấm hơn Portra 400, xuất sắc khi thiếu sáng.",
+  "short_description_en": "High-speed ISO 800 negative with richer saturation and strong low-light latitude.",
+  "approximate": false
 }

@@ -530,5 +530,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Fujifilm",
+  "film_type": "color_negative",
+  "short_description_vi": "Âm bản ISO 400 tông xanh mát đặc trưng Fuji, chụp linh hoạt mọi điều kiện.",
+  "short_description_en": "Versatile ISO 400 daylight negative with signature cool-green Fuji rendering.",
+  "approximate": false
 }

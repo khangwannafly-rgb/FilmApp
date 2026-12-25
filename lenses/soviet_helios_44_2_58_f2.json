@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "soviet_helios_44_2_58_f2",
+  "round": 1,
+  "brand": "Soviet",
+  "display_name": "Helios 44-2 58mm f/2",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 58.0,
+  "focal_length_min_mm": 58.0,
+  "focal_length_max_mm": 58.0,
+  "aperture_min_f": 2.0,
+  "aperture_min_f_tele": 2.0,
+  "aperture_max_f": 16.0,
+  "aperture_stops": [
+    2.0,
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0
+  ],
+  "min_focus_distance_m": 0.5,
+  "aperture_blades": 8,
+  "specs_source": "KMZ/MMZ Helios 44-2 58mm f/2 M42 Biotar derivative specs (6 elements/4 groups, 8 blades, 0.50m MFD, f/2-16; PhillipReeve / JAPB)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.008,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.38,
+    "chromatic_aberration": 0.0032,
+    "flare_strength": 0.14,
+    "bokeh_style": "swirly",
+    "bokeh_swirl": 0.85,
+    "bokeh_softness": 0.08,
+    "edge_softness": 0.2
+  },
+  "source_camera": "wide_26mm"
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "pentax_smc_takumar_50_f14",
+  "round": 2,
+  "brand": "Pentax",
+  "display_name": "SMC Takumar 50mm f/1.4",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 50.0,
+  "focal_length_min_mm": 50.0,
+  "focal_length_max_mm": 50.0,
+  "aperture_min_f": 1.4,
+  "aperture_min_f_tele": 1.4,
+  "aperture_max_f": 16.0,
+  "aperture_stops": [
+    1.4,
+    2.0,
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0
+  ],
+  "min_focus_distance_m": 0.45,
+  "aperture_blades": 8,
+  "specs_source": "Asahi Pentax SMC Takumar 50mm f/1.4 M42 specs (7 elements/6 groups, 8 blades, 0.45m MFD, f/1.4-16; Kamerastore / MountLens)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.011,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.33,
+    "chromatic_aberration": 0.002,
+    "flare_strength": 0.06,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.1,
+    "bokeh_softness": 0.05,
+    "edge_softness": 0.06
+  },
+  "source_camera": "wide_26mm"
+}

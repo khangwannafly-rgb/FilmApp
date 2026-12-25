@@ -1,0 +1,403 @@
+{
+  "schema_version": 1,
+  "id": "kodak_tmax_p3200",
+  "display_name": "Kodak T-Max P3200",
+  "brand": "Kodak",
+  "film_type": "bw",
+  "manufacturer": "Kodak Alaris Inc.",
+  "publication": "F-4001 (Revised March 2018)",
+  "batch": 3,
+  "approximate": false,
+  "short_description_vi": "Đen trắng tốc độ siêu cao T-Grain (ISO thật 800, DX EI 3200), chuyên chụp đêm thiếu sáng.",
+  "short_description_en": "Ultra-fast T-Grain B&W (true ISO 800, DX EI 3200) built for low-light and night action.",
+  "iso_true": {
+    "value": 800,
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=2 (Nominal speed EI 800 in D-76 / EI 1000 in T-MAX Dev)",
+    "confidence": "datasheet"
+  },
+  "recommended_ei": {
+    "value": 3200,
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=2 (Multi-speed DX cassette rated EI 3200)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=1,8 (Panchromatic B&W, Daylight curve)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "BW",
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=4,8 (KODAK D-76 20C small tank)",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=1 (135-36 DX cassette)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=8 (Characteristic Curves D-76 10 min / 7.5 min / 6 min 20C, vector-extracted from F-4001 PDF)",
+    "confidence": "datasheet",
+    "densitometry": "Diffuse Visual",
+    "logH_ref": -1.75,
+    "logH": [
+      -3.2,
+      -3.0,
+      -2.6,
+      -2.2,
+      -1.8,
+      -1.4,
+      -1.0,
+      -0.6,
+      -0.2,
+      0.2,
+      0.6
+    ],
+    "density_bw": [
+      0.2226,
+      0.2253,
+      0.2413,
+      0.3277,
+      0.605,
+      1.0008,
+      1.3863,
+      1.7287,
+      2.0336,
+      2.3141,
+      2.6182
+    ],
+    "developer_curves_d76": {
+      "6min": [
+        0.2085,
+        0.2088,
+        0.2135,
+        0.2535,
+        0.4011,
+        0.6271,
+        0.8555,
+        1.0801,
+        1.2908,
+        1.5147,
+        1.7542
+      ],
+      "7.5min": [
+        0.2131,
+        0.2143,
+        0.2236,
+        0.2885,
+        0.498,
+        0.8061,
+        1.106,
+        1.3735,
+        1.6308,
+        1.8867,
+        2.1382
+      ],
+      "10min": [
+        0.2226,
+        0.2253,
+        0.2413,
+        0.3277,
+        0.605,
+        1.0008,
+        1.3863,
+        1.7287,
+        2.0336,
+        2.3141,
+        2.6182
+      ]
+    }
+  },
+  "spectral_sensitivity": {
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=7 (Figure F002_0547AC Spectral Sensitivity 0.3>D-min, vector-extracted from F-4001 PDF)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_pan": [
+      -2.0,
+      -2.0,
+      1.5,
+      1.4477,
+      1.3839,
+      1.3244,
+      1.2713,
+      1.2178,
+      1.1574,
+      1.0967,
+      1.0298,
+      0.9882,
+      0.9828,
+      1.0033,
+      1.0476,
+      1.0894,
+      1.1003,
+      1.0999,
+      1.1074,
+      1.1405,
+      1.1522,
+      1.1202,
+      1.0645,
+      1.0059,
+      0.9671,
+      0.9893,
+      0.9252,
+      0.479,
+      -0.1119,
+      -0.5652,
+      -0.9712,
+      -1.3835,
+      -1.7202
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Silver B&W metallic image neutral across 400-700nm (estimated)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223,
+      0.223
+    ],
+    "midscale_neutral": [
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9,
+      0.9
+    ],
+    "base_mask_rgb_density": [
+      0.223,
+      0.223,
+      0.223
+    ]
+  },
+  "granularity": {
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=7 (Image Structure D-76: Diffuse rms Granularity = 18 at net D=1.00, 48 um)",
+    "confidence": "datasheet",
+    "metric_type": "RMS_48um_D1.0",
+    "rms_granularity": 18.0,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from RMS 18.0",
+      "sigma_density_bw": 0.036,
+      "grain_clump_um": 14.5,
+      "density_dependence_gamma": 0.52
+    }
+  },
+  "mtf": {
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=7 (Figure F002_0542AC MTF Curve D-76 20C, vector-extracted)",
+    "confidence": "datasheet",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_bw": [
+      106.3,
+      111.4,
+      114.7,
+      116.2,
+      113.9,
+      101.7,
+      85.9,
+      64.2
+    ]
+  },
+  "reciprocity": {
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=3 (1/10000 to 1s None; >1s T-Grain Schwarzschild extension estimated)",
+    "confidence": "datasheet",
+    "no_compensation_range_s": [
+      0.0001,
+      1.0
+    ],
+    "long_exposure_extension": {
+      "threshold_s": 1.0,
+      "schwarzschild_p": 0.87,
+      "color_shift_per_decade_ev": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "halation": {
+    "source": "T-Max P3200 acetate base anti-halation dye (estimated)",
+    "confidence": "estimated",
+    "strength": 0.09,
+    "radius_mm_36x24": 0.24,
+    "tint_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dir_couplers": {
+    "source": "Monochrome T-Grain silver emulsion (adjacency edge effect estimated)",
+    "confidence": "estimated",
+    "interlayer_matrix": null,
+    "adjacency_strength": 0.09,
+    "adjacency_radius_mm": 0.045
+  },
+  "push_pull": {
+    "source": "https://business.kodakmoments.com/sites/default/files/files/products/F4001.pdf#page=4,8 (D-76 / T-MAX EI 400..6400 development curves)",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.14,
+        "contrast_scale": 0.86,
+        "dmin_delta": -0.01,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.18,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.24
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.36,
+        "dmin_delta": 0.05,
+        "grain_scale": 1.5
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.08,
+        "contrast_scale": 1.22,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.15
+      }
+    }
+  }
+}

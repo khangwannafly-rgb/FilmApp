@@ -528,5 +528,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Fujifilm",
+  "film_type": "slide",
+  "short_description_vi": "Slide E-6 chuẩn màu trung tính, hạt siêu mịn RMS 8 cho mọi thể loại.",
+  "short_description_en": "Balanced neutral E-6 transparency film (RMS 8) for precision color work.",
+  "approximate": false
 }

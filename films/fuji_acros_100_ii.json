@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "id": "fuji_acros_100_ii",
+  "display_name": "Fujifilm Neopan 100 Acros II",
+  "brand": "Fujifilm",
+  "film_type": "bw",
+  "manufacturer": "FUJIFILM Corporation",
+  "publication": "AF3-0258E (20.02-BX)",
+  "batch": 3,
+  "approximate": false,
+  "short_description_vi": "Đen trắng orthopanchromatic siêu mịn RMS 7, phơi sáng tới 120 giây không cần bù reciprocity!",
+  "short_description_en": "Orthopanchromatic ultra-fine-grain B&W (RMS 7) with zero reciprocity failure up to 120s!",
+  "iso_true": {
+    "value": 100,
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=1 (Section 2 Speed: ISO 100/21)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5400,
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=3 (Fig. 14 Spectrogram to Daylight 5400K, Orthopanchromatic)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "BW",
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=2,3 (D-76 7.25 min / Microfine 10 min 20C)",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=1 (Section 4: 135 36-exp)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=3 (Fig. 13 Characteristic Curves, D-76 20C 7 min small tank)",
+    "confidence": "datasheet",
+    "densitometry": "Diffuse Visual",
+    "logH_ref": -1.0,
+    "logH": [
+      -3.0,
+      -2.5,
+      -2.0,
+      -1.5,
+      -1.0,
+      -0.5,
+      0.0,
+      0.4
+    ],
+    "density_bw": [
+      0.13,
+      0.14,
+      0.22,
+      0.48,
+      0.8,
+      1.14,
+      1.5,
+      1.8
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=3 (Fig. 14 Spectral Sensitivity Curve, Orthopanchromatic 5400K — sharp red cutoff ~645nm)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_pan": [
+      -0.2,
+      -0.09,
+      0.02,
+      0.03,
+      0.04,
+      0.06,
+      0.08,
+      0.08,
+      0.08,
+      0.05,
+      0.02,
+      -0.04,
+      -0.1,
+      -0.04,
+      0.02,
+      0.09,
+      0.16,
+      0.2,
+      0.24,
+      0.27,
+      0.3,
+      0.22,
+      0.14,
+      0.16,
+      0.18,
+      0.16,
+      0.14,
+      -0.55,
+      -1.4,
+      -1.7,
+      -2.0,
+      -2.0,
+      -2.0
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Silver B&W metallic image neutral across 400-700nm (estimated)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13,
+      0.13
+    ],
+    "midscale_neutral": [
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "base_mask_rgb_density": [
+      0.13,
+      0.13,
+      0.13
+    ]
+  },
+  "granularity": {
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=3 (Section 11 Diffuse RMS Granularity = 7, Microfine, 48 um)",
+    "confidence": "datasheet",
+    "metric_type": "RMS_48um_D1.0",
+    "rms_granularity": 7.0,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from RMS 7.0",
+      "sigma_density_bw": 0.0195,
+      "grain_clump_um": 5.5,
+      "density_dependence_gamma": 0.52
+    }
+  },
+  "mtf": {
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=3 (Resolving power 60/200 lp/mm; MTF curve estimated)",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_bw": [
+      108.0,
+      108.0,
+      104.0,
+      94.0,
+      82.0,
+      64.0,
+      48.0,
+      32.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=1 (Section 5 Reciprocity: <120s none, 120-1000s +1/2 stop)",
+    "confidence": "datasheet",
+    "indicated_seconds": [
+      0.0001,
+      120.0,
+      300.0,
+      1000.0
+    ],
+    "aperture_compensation_stops": [
+      0.0,
+      0.0,
+      0.5,
+      0.5
+    ]
+  },
+  "halation": {
+    "source": "Acros II gray TAC base anti-halation (estimated)",
+    "confidence": "estimated",
+    "strength": 0.06,
+    "radius_mm_36x24": 0.18,
+    "tint_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dir_couplers": {
+    "source": "Monochrome silver emulsion (edge adjacency estimated)",
+    "confidence": "estimated",
+    "interlayer_matrix": null,
+    "adjacency_strength": 0.1,
+    "adjacency_radius_mm": 0.036
+  },
+  "push_pull": {
+    "source": "https://asset.fujifilm.com/www/ca/files/2020-07/fb477bd9803b3c27ab592edcf9f3567c/AF3-0258E_PIB-NEOPAN-100-ACROSII-135-3_data-sheet.pdf#page=2,3 (D-76 4/7/10 min curves)",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.14,
+        "contrast_scale": 0.86,
+        "dmin_delta": -0.01,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.18,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.24
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.36,
+        "dmin_delta": 0.05,
+        "grain_scale": 1.5
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.08,
+        "contrast_scale": 1.22,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.15
+      }
+    }
+  }
+}

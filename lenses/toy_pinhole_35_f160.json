@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "toy_pinhole_35_f160",
+  "round": 5,
+  "brand": "Toys",
+  "display_name": "Pinhole 35mm f/160",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 35.0,
+  "focal_length_min_mm": 35.0,
+  "focal_length_max_mm": 35.0,
+  "aperture_min_f": 160.0,
+  "aperture_min_f_tele": 160.0,
+  "aperture_max_f": 160.0,
+  "aperture_stops": [
+    160.0
+  ],
+  "min_focus_distance_m": 0.2,
+  "aperture_blades": 0,
+  "specs_source": "35mm optimal-pinhole formula d = 1.9*sqrt(f*lambda) -> ~0.22mm aperture at 35mm focal length (f/160, cos^4 falloff)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": 0.0,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.65,
+    "chromatic_aberration": 0.0,
+    "flare_strength": 0.02,
+    "bokeh_style": "pinhole",
+    "bokeh_swirl": 0.0,
+    "bokeh_softness": 0.35,
+    "edge_softness": 0.35
+  },
+  "source_camera": "wide_26mm"
+}

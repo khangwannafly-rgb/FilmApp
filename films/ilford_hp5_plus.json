@@ -383,5 +383,10 @@
         "grain_scale": 1.55
       }
     }
-  }
+  },
+  "brand": "Ilford",
+  "film_type": "bw",
+  "short_description_vi": "Đen trắng Anh Quốc đa dụng, dải sáng rộng, đẩy EI 1600 cực đẹp.",
+  "short_description_en": "All-purpose classic British ISO 400 B&W with forgiving latitude and great pushability.",
+  "approximate": false
 }

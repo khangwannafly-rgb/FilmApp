@@ -131,6 +131,11 @@ public struct FilmProfile: Codable, Identifiable, Equatable {
     public let manufacturer: String
     public let publication: String
     public let batch: Int
+    public let brand: String?
+    public let film_type: String?
+    public let short_description_vi: String?
+    public let short_description_en: String?
+    public let approximate: Bool?
     public let iso_true: SourcedNumber
     public let recommended_ei: SourcedNumber?
     public let color_balance_kelvin: SourcedNumber
@@ -145,10 +150,32 @@ public struct FilmProfile: Codable, Identifiable, Equatable {
     public let dir_couplers: DIRCouplersData
     public let push_pull: PushPullData
 
-    public var isBW: Bool { process.value.uppercased() == "BW" }
-    public var isSlide: Bool { process.value.uppercased() == "E-6" }
-    public var isColorNegative: Bool { process.value.uppercased() == "C-41" }
+    public var resolvedFilmType: String {
+        if let ft = film_type?.lowercased(), !ft.isEmpty { return ft }
+        let p = process.value.uppercased()
+        if p == "BW" { return "bw" }
+        if p == "E-6" || p == "K-14" { return "slide" }
+        if p == "C-41" && characteristic_curve.density_bw != nil { return "bw_c41" }
+        if p == "ECN-2" { return "cinema" }
+        return "color_negative"
+    }
+
+    public var isBW: Bool { resolvedFilmType == "bw" || resolvedFilmType == "bw_c41" || process.value.uppercased() == "BW" }
+    public var isBWC41: Bool { resolvedFilmType == "bw_c41" || (process.value.uppercased() == "C-41" && characteristic_curve.density_bw != nil) }
+    public var isSlide: Bool { process.value.uppercased() == "E-6" || process.value.uppercased() == "K-14" }
+    public var isK14: Bool { process.value.uppercased() == "K-14" }
+    public var isECN2: Bool { process.value.uppercased() == "ECN-2" }
+    public var isColorNegative: Bool { (process.value.uppercased() == "C-41" || process.value.uppercased() == "ECN-2") && !isBW }
+    public var isApproximate: Bool { approximate ?? false }
     public var dxISO: Double { recommended_ei?.value ?? iso_true.value }
+
+    /// Process code for Metal shader flagsB.y: 0 = C-41/BW, 1 = E-6 Slide, 2 = K-14 Slide, 3 = ECN-2 Cinema
+    public var processShaderCode: Int32 {
+        if isK14 { return 2 }
+        if isSlide { return 1 }
+        if isECN2 { return 3 }
+        return 0
+    }
 
     public var dMinRGB: SIMD3<Float> {
         let cc = characteristic_curve
@@ -263,48 +290,263 @@ public struct FilmCalibrationOverride: Codable, Equatable {
     }
 }
 
-// MARK: - Optical Lens Catalog (Matches SPEC Sections 4 & 5 and Python engine/optics.py)
+// MARK: - Data-Driven Optical Lens Catalog (Reads lenses/*.json — Adding a Lens Needs Zero Code!)
+
+public struct LensRenderingTraits: Codable, Equatable {
+    public let confidence: String
+    public let projection: String            // "rectilinear" or "fisheye"
+    public let distortion_k1: Double
+    public let distortion_k2: Double
+    public let vignette_strength: Double
+    public let chromatic_aberration: Double
+    public let flare_strength: Double
+    public let bokeh_style: String           // "standard", "swirly", "soft_focus", "plastic", "pinhole"
+    public let bokeh_swirl: Double
+    public let bokeh_softness: Double
+    public let edge_softness: Double
+
+    public static let `default` = LensRenderingTraits(
+        confidence: "estimated",
+        projection: "rectilinear",
+        distortion_k1: 0.0,
+        distortion_k2: 0.0,
+        vignette_strength: 0.30,
+        chromatic_aberration: 0.0018,
+        flare_strength: 0.05,
+        bokeh_style: "standard",
+        bokeh_swirl: 0.0,
+        bokeh_softness: 0.0,
+        edge_softness: 0.0
+    )
+}
 
 public struct VirtualLensSpec: Identifiable, Codable, Equatable {
+    public let schema_version: Int
     public let id: String
-    public let displayName: String
-    public let focalLengthMM: Double
-    public let maxAperture: Double
-    public let minAperture: Double
-    public let apertureBlades: Int
-    public let distortionK1: Double
-    public let vignetteStrength: Double
-    public let flareStrength: Double
-    public let minFocusDistanceM: Double
-    public let physicalLens: PhysicalLens
-    public let cropZoomFactor: Double
-    public let burstMergeCount: Int
-    public let apertureStops: [Double]
+    public let round: Int
+    public let brand: String
+    public let display_name: String
+    public let camera_category: String       // "slr", "pns_fixed", "pns_zoom"
+    public let is_zoom: Bool
+    public let focal_length_mm: Double
+    public let focal_length_min_mm: Double
+    public let focal_length_max_mm: Double
+    public let aperture_min_f: Double
+    public let aperture_min_f_tele: Double
+    public let aperture_max_f: Double
+    public let aperture_stops: [Double]
+    public let min_focus_distance_m: Double
+    public let aperture_blades: Int
+    public let source_camera: String
+    public let specs_source: String
+    public let rendering: LensRenderingTraits
 
-    public static let slrLenses: [VirtualLensSpec] = [
-        VirtualLensSpec(id: "slr_28_f28", displayName: "28mm f/2.8", focalLengthMM: 28, maxAperture: 2.8, minAperture: 22, apertureBlades: 6, distortionK1: -0.028, vignetteStrength: 0.38, flareStrength: 0.06, minFocusDistanceM: 0.30, physicalLens: .wide, cropZoomFactor: 28.0 / 26.0, burstMergeCount: 1, apertureStops: [2.8, 4, 5.6, 8, 11, 16, 22]),
-        VirtualLensSpec(id: "slr_35_f20", displayName: "35mm f/2", focalLengthMM: 35, maxAperture: 2.0, minAperture: 22, apertureBlades: 7, distortionK1: -0.015, vignetteStrength: 0.32, flareStrength: 0.05, minFocusDistanceM: 0.30, physicalLens: .wide, cropZoomFactor: 35.0 / 26.0, burstMergeCount: 3, apertureStops: [2.0, 2.8, 4, 5.6, 8, 11, 16, 22]),
-        VirtualLensSpec(id: "slr_50_f14", displayName: "50mm f/1.4", focalLengthMM: 50, maxAperture: 1.4, minAperture: 22, apertureBlades: 7, distortionK1: -0.008, vignetteStrength: 0.28, flareStrength: 0.07, minFocusDistanceM: 0.45, physicalLens: .wide, cropZoomFactor: 50.0 / 26.0, burstMergeCount: 3, apertureStops: [1.4, 2.0, 2.8, 4, 5.6, 8, 11, 16, 22]),
-        VirtualLensSpec(id: "slr_85_f18", displayName: "85mm f/1.8", focalLengthMM: 85, maxAperture: 1.8, minAperture: 22, apertureBlades: 8, distortionK1: 0.006, vignetteStrength: 0.24, flareStrength: 0.04, minFocusDistanceM: 0.85, physicalLens: .telephoto, cropZoomFactor: 85.0 / 77.0, burstMergeCount: 1, apertureStops: [1.8, 2.8, 4, 5.6, 8, 11, 16, 22]),
-        VirtualLensSpec(id: "slr_135_f28", displayName: "135mm f/2.8", focalLengthMM: 135, maxAperture: 2.8, minAperture: 22, apertureBlades: 9, distortionK1: 0.010, vignetteStrength: 0.22, flareStrength: 0.04, minFocusDistanceM: 1.30, physicalLens: .telephoto, cropZoomFactor: 135.0 / 77.0, burstMergeCount: 3, apertureStops: [2.8, 4, 5.6, 8, 11, 16, 22])
-    ]
+    // Backward-compatible property aliases
+    public var displayName: String { display_name }
+    public var focalLengthMM: Double { focal_length_mm }
+    public var maxAperture: Double { aperture_min_f }
+    public var minAperture: Double { aperture_max_f }
+    public var apertureBlades: Int { aperture_blades }
+    public var distortionK1: Double { rendering.distortion_k1 }
+    public var distortionK2: Double { rendering.distortion_k2 }
+    public var vignetteStrength: Double { rendering.vignette_strength }
+    public var chromaticAberration: Double { rendering.chromatic_aberration }
+    public var flareStrength: Double { rendering.flare_strength }
+    public var minFocusDistanceM: Double { min_focus_distance_m }
+    public var apertureStops: [Double] { aperture_stops }
+    public var isPinhole: Bool { rendering.bokeh_style == "pinhole" }
+    public var isFisheye: Bool { rendering.projection == "fisheye" }
 
-    public static let pnsFixed35 = VirtualLensSpec(
-        id: "pns_35_f28", displayName: "35mm f/2.8", focalLengthMM: 35, maxAperture: 2.8, minAperture: 16, apertureBlades: 5, distortionK1: -0.022, vignetteStrength: 0.42, flareStrength: 0.08, minFocusDistanceM: 0.45, physicalLens: .wide, cropZoomFactor: 35.0 / 26.0, burstMergeCount: 2, apertureStops: [2.8, 4, 5.6, 8, 11, 16]
-    )
+    /// SPEC 6-features.md §2: <26mm -> ultrawide (13mm), 26–76mm -> wide (26mm), 77mm+ -> tele (77mm).
+    public static func physicalCamera(forFocalLength focalMM: Double) -> PhysicalLens {
+        if focalMM < 26.0 { return .ultraWide }
+        if focalMM < 77.0 { return .wide }
+        return .telephoto
+    }
 
-    public static let pnsZoomSteps: [VirtualLensSpec] = [
-        VirtualLensSpec(id: "pns_zoom_38", displayName: "38mm f/3.8", focalLengthMM: 38, maxAperture: 3.8, minAperture: 16, apertureBlades: 5, distortionK1: -0.032, vignetteStrength: 0.45, flareStrength: 0.09, minFocusDistanceM: 0.60, physicalLens: .wide, cropZoomFactor: 38.0 / 26.0, burstMergeCount: 2, apertureStops: [3.8, 5.6, 8, 11, 16]),
-        VirtualLensSpec(id: "pns_zoom_50", displayName: "50mm f/5.0", focalLengthMM: 50, maxAperture: 5.0, minAperture: 16, apertureBlades: 5, distortionK1: -0.010, vignetteStrength: 0.38, flareStrength: 0.08, minFocusDistanceM: 0.65, physicalLens: .wide, cropZoomFactor: 50.0 / 26.0, burstMergeCount: 3, apertureStops: [5.0, 8, 11, 16]),
-        VirtualLensSpec(id: "pns_zoom_80", displayName: "80mm f/7.2", focalLengthMM: 80, maxAperture: 7.2, minAperture: 22, apertureBlades: 5, distortionK1: 0.014, vignetteStrength: 0.34, flareStrength: 0.08, minFocusDistanceM: 0.85, physicalLens: .telephoto, cropZoomFactor: 80.0 / 77.0, burstMergeCount: 1, apertureStops: [7.2, 11, 16, 22]),
-        VirtualLensSpec(id: "pns_zoom_90", displayName: "90mm f/8.0", focalLengthMM: 90, maxAperture: 8.0, minAperture: 22, apertureBlades: 5, distortionK1: 0.018, vignetteStrength: 0.36, flareStrength: 0.09, minFocusDistanceM: 0.90, physicalLens: .telephoto, cropZoomFactor: 90.0 / 77.0, burstMergeCount: 2, apertureStops: [8.0, 11, 16, 22])
-    ]
+    public var physicalLens: PhysicalLens {
+        Self.physicalCamera(forFocalLength: focal_length_mm)
+    }
+
+    public func cropZoomFactor(atFocalLength focalMM: Double) -> Double {
+        let cam = Self.physicalCamera(forFocalLength: focalMM)
+        return max(1.0, focalMM / cam.nominalFocalLengthMM)
+    }
+
+    public var cropZoomFactor: Double {
+        cropZoomFactor(atFocalLength: focal_length_mm)
+    }
+
+    /// Estimates effective 3:2 output megapixels from iPhone 13 Pro 12MP physical sensor (4032x2688 = 10.84MP at 1.0x).
+    public static func effectiveOutputMegapixels(atFocalLength focalMM: Double) -> Double {
+        let cam = physicalCamera(forFocalLength: focalMM)
+        let crop = max(1.0, focalMM / cam.nominalFocalLengthMM)
+        return 10.838 / (crop * crop)
+    }
+
+    public static func isUnder3MP(atFocalLength focalMM: Double) -> Bool {
+        effectiveOutputMegapixels(atFocalLength: focalMM) < 3.0
+    }
+
+    /// Variable maximum aperture across zoom range (e.g., Canon EF 28-135mm f/3.5-5.6 or PnS 38-90mm f/3.8-8.0).
+    public func maxAperture(atFocalLength focalMM: Double) -> Double {
+        guard is_zoom, focal_length_max_mm > focal_length_min_mm else { return aperture_min_f }
+        let t = max(0.0, min(1.0, (focalMM - focal_length_min_mm) / (focal_length_max_mm - focal_length_min_mm)))
+        return ((aperture_min_f + (aperture_min_f_tele - aperture_min_f) * t) * 10.0).rounded() / 10.0
+    }
+
+    public func apertureStops(atFocalLength focalMM: Double) -> [Double] {
+        guard is_zoom else { return aperture_stops }
+        let minF = maxAperture(atFocalLength: focalMM)
+        let standard: [Double] = [1.2, 1.4, 2.0, 2.8, 3.5, 4.0, 5.6, 8.0, 11.0, 16.0, 22.0]
+        var stops = [minF]
+        for s in standard where s > minF + 0.15 && s <= aperture_max_f + 0.05 {
+            stops.append(s)
+        }
+        return stops
+    }
+
+    // Dynamic JSON-backed catalogs (fallback only if running outside app bundle without resources)
+    public static var slrLenses: [VirtualLensSpec] { LensLibrary.shared.slrLenses }
+    public static var pnsFixed35: VirtualLensSpec { LensLibrary.shared.pnsFixed35 }
+    public static var pnsZoomContinuous: VirtualLensSpec { LensLibrary.shared.pnsZoomContinuous }
+
+    public static let pnsZoomSteps: [VirtualLensSpec] = {
+        let base = LensLibrary.shared.pnsZoomContinuous
+        let focals: [Double] = [38, 50, 80, 90]
+        return focals.map { f in
+            VirtualLensSpec(
+                schema_version: base.schema_version,
+                id: "pns_zoom_\(Int(f))",
+                round: base.round,
+                brand: base.brand,
+                display_name: "\(Int(f))mm f/\(String(format: "%.1f", base.maxAperture(atFocalLength: f)))",
+                camera_category: "pns_zoom",
+                is_zoom: false,
+                focal_length_mm: f,
+                focal_length_min_mm: f,
+                focal_length_max_mm: f,
+                aperture_min_f: base.maxAperture(atFocalLength: f),
+                aperture_min_f_tele: base.maxAperture(atFocalLength: f),
+                aperture_max_f: base.aperture_max_f,
+                aperture_stops: base.apertureStops(atFocalLength: f),
+                min_focus_distance_m: base.min_focus_distance_m,
+                aperture_blades: base.aperture_blades,
+                source_camera: physicalCamera(forFocalLength: f).rawValue,
+                specs_source: base.specs_source,
+                rendering: base.rendering
+            )
+        }
+    }()
 
     public static func find(by id: String?) -> VirtualLensSpec? {
         guard let id = id else { return nil }
-        let all = slrLenses + [pnsFixed35] + pnsZoomSteps
-        return all.first { $0.id == id }
+        return LensLibrary.shared.lens(for: id)
     }
+}
+
+public final class LensLibrary {
+    public static let shared = LensLibrary()
+
+    public private(set) var allLenses: [VirtualLensSpec] = []
+
+    public var slrLenses: [VirtualLensSpec] {
+        let list = allLenses.filter { $0.camera_category == "slr" }
+        return list.isEmpty ? [Self.fallbackSLR50] : list
+    }
+
+    public var pnsFixed35: VirtualLensSpec {
+        allLenses.first(where: { $0.id == "pns_fixed_35" }) ?? Self.fallbackPnS35
+    }
+
+    public var pnsZoomContinuous: VirtualLensSpec {
+        allLenses.first(where: { $0.id == "pns_zoom_38_90" }) ?? Self.fallbackPnSZoom
+    }
+
+    public init(bundle: Bundle = .main) {
+        loadBundledLenses(from: bundle)
+    }
+
+    public func loadBundledLenses(from bundle: Bundle = .main) {
+        var loaded: [VirtualLensSpec] = []
+        let decoder = JSONDecoder()
+
+        let candidates: [URL] = (bundle.urls(forResourcesWithExtension: "json", subdirectory: "lenses") ?? [])
+            + (bundle.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? [])
+
+        var seenIDs = Set<String>()
+        for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            let name = url.lastPathComponent
+            if name == "golden_reference_phase1.json" || name == "Contents.json" { continue }
+            guard let data = try? Data(contentsOf: url),
+                  let lens = try? decoder.decode(VirtualLensSpec.self, from: data) else {
+                continue
+            }
+            if !seenIDs.contains(lens.id) {
+                seenIDs.insert(lens.id)
+                loaded.append(lens)
+            }
+        }
+
+        loaded.sort {
+            if $0.round != $1.round { return $0.round < $1.round }
+            if $0.brand != $1.brand { return $0.brand < $1.brand }
+            return $0.focal_length_mm < $1.focal_length_mm
+        }
+        self.allLenses = loaded
+    }
+
+    public func lens(for id: String) -> VirtualLensSpec? {
+        if let direct = allLenses.first(where: { $0.id == id }) {
+            return direct
+        }
+        let legacyMap: [String: String] = [
+            "slr_28_f28": "nikon_28_f28",
+            "slr_35_f20": "leica_r_summicron_35_f2",
+            "slr_50_f14": "zeiss_planar_50_f14",
+            "slr_85_f18": "zeiss_planar_85_f14",
+            "slr_135_f28": "zeiss_sonnar_135_f28",
+            "pns_35_f28": "pns_fixed_35",
+            "pns_zoom_38": "pns_zoom_38_90",
+            "pns_zoom_50": "pns_zoom_38_90",
+            "pns_zoom_80": "pns_zoom_38_90",
+            "pns_zoom_90": "pns_zoom_38_90"
+        ]
+        if let mapped = legacyMap[id] {
+            return allLenses.first(where: { $0.id == mapped })
+        }
+        return nil
+    }
+
+    private static let fallbackSLR50 = VirtualLensSpec(
+        schema_version: 1, id: "zeiss_planar_50_f14", round: 1, brand: "Zeiss",
+        display_name: "Planar 50mm f/1.4", camera_category: "slr", is_zoom: false,
+        focal_length_mm: 50, focal_length_min_mm: 50, focal_length_max_mm: 50,
+        aperture_min_f: 1.4, aperture_min_f_tele: 1.4, aperture_max_f: 16,
+        aperture_stops: [1.4, 2, 2.8, 4, 5.6, 8, 11, 16], min_focus_distance_m: 0.45,
+        aperture_blades: 6, source_camera: "wide_26mm", specs_source: "Fallback Planar 50/1.4",
+        rendering: .default
+    )
+
+    private static let fallbackPnS35 = VirtualLensSpec(
+        schema_version: 1, id: "pns_fixed_35", round: 1, brand: "Compact",
+        display_name: "35mm f/2.8", camera_category: "pns_fixed", is_zoom: false,
+        focal_length_mm: 35, focal_length_min_mm: 35, focal_length_max_mm: 35,
+        aperture_min_f: 2.8, aperture_min_f_tele: 2.8, aperture_max_f: 16,
+        aperture_stops: [2.8, 4, 5.6, 8, 11, 16], min_focus_distance_m: 0.45,
+        aperture_blades: 5, source_camera: "wide_26mm", specs_source: "Fallback PnS 35/2.8",
+        rendering: .default
+    )
+
+    private static let fallbackPnSZoom = VirtualLensSpec(
+        schema_version: 1, id: "pns_zoom_38_90", round: 1, brand: "Compact",
+        display_name: "Zoom 38-90mm f/3.8-8", camera_category: "pns_zoom", is_zoom: true,
+        focal_length_mm: 38, focal_length_min_mm: 38, focal_length_max_mm: 90,
+        aperture_min_f: 3.8, aperture_min_f_tele: 8.0, aperture_max_f: 22,
+        aperture_stops: [3.8, 5.6, 8, 11, 16, 22], min_focus_distance_m: 0.60,
+        aperture_blades: 5, source_camera: "wide_26mm", specs_source: "Fallback PnS 38-90",
+        rendering: .default
+    )
 }
 
 // MARK: - Film Profile Repository

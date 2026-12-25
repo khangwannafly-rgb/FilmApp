@@ -15,6 +15,7 @@ import simd
 public struct AnalogShotParams {
     public let body: CameraBodyType
     public let lensSpec: VirtualLensSpec
+    public let actualFocalLengthMM: Double
     public let apertureVirtual: Double
     public let shutterVirtualSeconds: Double
     public let dialISO: Double
@@ -27,6 +28,40 @@ public struct AnalogShotParams {
     public let multipleExposure: Bool
     public let dateBackStamp: String?
     public let panoramaMask: Bool
+
+    public init(
+        body: CameraBodyType,
+        lensSpec: VirtualLensSpec,
+        actualFocalLengthMM: Double? = nil,
+        apertureVirtual: Double,
+        shutterVirtualSeconds: Double,
+        dialISO: Double,
+        filmTrueISO: Double,
+        sceneKelvin: Double,
+        focusDistanceM: Double,
+        useFlash: Bool,
+        redEyePreFlash: Bool,
+        lensCapOn: Bool,
+        multipleExposure: Bool,
+        dateBackStamp: String?,
+        panoramaMask: Bool
+    ) {
+        self.body = body
+        self.lensSpec = lensSpec
+        self.actualFocalLengthMM = actualFocalLengthMM ?? lensSpec.focalLengthMM
+        self.apertureVirtual = apertureVirtual
+        self.shutterVirtualSeconds = shutterVirtualSeconds
+        self.dialISO = dialISO
+        self.filmTrueISO = filmTrueISO
+        self.sceneKelvin = sceneKelvin
+        self.focusDistanceM = focusDistanceM
+        self.useFlash = useFlash
+        self.redEyePreFlash = redEyePreFlash
+        self.lensCapOn = lensCapOn
+        self.multipleExposure = multipleExposure
+        self.dateBackStamp = dateBackStamp
+        self.panoramaMask = panoramaMask
+    }
 }
 
 private final class RawBurstDelegate: NSObject, AVCapturePhotoCaptureDelegate {
@@ -71,6 +106,8 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
 
     @Published public private(set) var isRunning: Bool = false
     @Published public private(set) var isShooting: Bool = false
+    @Published public private(set) var activePhysicalLens: PhysicalLens = .wide
+    @Published public private(set) var isTransitioningSensor: Bool = false
     @Published public private(set) var telemetry = LiveMeterTelemetry()
     @Published public var lastError: String? = nil
 
@@ -131,7 +168,15 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
             guard let self = self else { return }
             // Avoid jarring AVFoundation session reconfiguration when virtual lenses share the same physical sensor
             if self.activeLens == lens && self.currentDevice != nil && self.session.isRunning {
+                DispatchQueue.main.async {
+                    if self.activePhysicalLens != lens {
+                        self.activePhysicalLens = lens
+                    }
+                }
                 return
+            }
+            DispatchQueue.main.async {
+                self.isTransitioningSensor = true
             }
             self.activeLens = lens
             self.configureAndRunOnSessionQueue(physicalLens: lens, previewCropZoom: previewCropZoom)
@@ -264,12 +309,19 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                 self.session.startRunning()
             }
             DispatchQueue.main.async {
+                self.activePhysicalLens = physicalLens
                 self.isRunning = self.session.isRunning
                 self.startTelemetryTimer()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                    self.isTransitioningSensor = false
+                }
             }
         } catch {
             AppLogger.shared.error("AnalogCam", "Configure failed: \(error.localizedDescription)")
-            DispatchQueue.main.async { self.lastError = error.localizedDescription }
+            DispatchQueue.main.async {
+                self.isTransitioningSensor = false
+                self.lastError = error.localizedDescription
+            }
         }
     }
 
@@ -408,7 +460,7 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     depthFileName: nil,
                     cameraBody: params.body,
                     lensID: params.lensSpec.id,
-                    focalLengthMM: params.lensSpec.focalLengthMM,
+                    focalLengthMM: params.actualFocalLengthMM,
                     apertureVirtual: params.apertureVirtual,
                     shutterVirtualSeconds: params.shutterVirtualSeconds,
                     dialISO: params.dialISO,
@@ -500,7 +552,7 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     depthFileName: nil,
                     cameraBody: params.body,
                     lensID: params.lensSpec.id,
-                    focalLengthMM: params.lensSpec.focalLengthMM,
+                    focalLengthMM: params.actualFocalLengthMM,
                     apertureVirtual: params.apertureVirtual,
                     shutterVirtualSeconds: params.shutterVirtualSeconds,
                     dialISO: params.dialISO,

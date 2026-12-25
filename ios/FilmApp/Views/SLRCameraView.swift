@@ -25,13 +25,21 @@ private enum SLROverlayMode {
     case filmCarousel
 }
 
+private enum SLRRightAxisMode {
+    case focus
+    case zoom
+}
+
 public struct SLRCameraView: View {
     @ObservedObject var store: FilmRollStore
     @ObservedObject var l10n: LanguageManager
     @StateObject private var cam = AnalogCaptureController()
 
-    // Mechanical SLR Controls State
-    @State private var activeLens: VirtualLensSpec = VirtualLensSpec.slrLenses[2] // 50mm f/1.4
+    // Mechanical SLR Controls State (Data-driven from LensLibrary!)
+    @State private var activeLens: VirtualLensSpec = LensLibrary.shared.lens(for: "zeiss_planar_50_f14") ?? VirtualLensSpec.slrLenses[0]
+    @State private var currentFocalMM: Double = 50.0
+    @State private var zoomPinchStartFocal: Double? = nil
+    @State private var rightAxisMode: SLRRightAxisMode = .focus
     @State private var apertureIndex: Int = 2 // f/2.8
     @State private var shutterIndex: Int = 8  // 1/125s
     @State private var focusStepIndex: Int = 11 // ~2.0m
@@ -39,6 +47,7 @@ public struct SLRCameraView: View {
     @State private var dialISO: Double = 400
     @State private var exposureCompEV: Double = 0.0
     @State private var wasInFocus: Bool = false
+    @State private var lensMountAnimating: Bool = false
 
     @State private var lensCapOn: Bool = false
     @State private var shutterLocked: Bool = false
@@ -89,13 +98,51 @@ public struct SLRCameraView: View {
 
     private var activeRoll: FilmRoll? { store.activeRoll(for: .slrManual) }
 
+    private var effectiveFocalMM: Double {
+        activeLens.is_zoom ? currentFocalMM : activeLens.focal_length_mm
+    }
+
+    private var activeApertureStops: [Double] {
+        activeLens.apertureStops(atFocalLength: effectiveFocalMM)
+    }
+
     private var currentAperture: Double {
-        let stops = activeLens.apertureStops
-        return stops[min(apertureIndex, stops.count - 1)]
+        let stops = activeApertureStops
+        return stops[min(apertureIndex, max(0, stops.count - 1))]
+    }
+
+    /// Preview crop scale matched strictly to the ACTUALLY running physical camera (eliminates 77mm FOV jump!)
+    private var livePreviewCropScale: CGFloat {
+        let baseFocal = cam.activePhysicalLens.nominalFocalLengthMM
+        return CGFloat(max(1.0, min(6.0, effectiveFocalMM / max(baseFocal, 1.0))))
+    }
+
+    private var effectiveOutputMP: Double {
+        VirtualLensSpec.effectiveOutputMegapixels(atFocalLength: effectiveFocalMM)
+    }
+
+    private var isLowResolutionUnder3MP: Bool {
+        VirtualLensSpec.isUnder3MP(atFocalLength: effectiveFocalMM)
+    }
+
+    private var zoomIndexBinding: Binding<Int> {
+        Binding<Int>(
+            get: {
+                let minF = Int(round(activeLens.focal_length_min_mm))
+                let maxF = Int(round(activeLens.focal_length_max_mm))
+                return max(0, min(maxF - minF, Int(round(currentFocalMM)) - minF))
+            },
+            set: { newIdx in
+                let minF = activeLens.focal_length_min_mm
+                let maxF = activeLens.focal_length_max_mm
+                applyZoomFocalLength(min(maxF, max(minF, minF + Double(newIdx))))
+            }
+        )
     }
 
     /// Logarithmic helicoid focus distance curve matching authentic 35mm SLR focus throws
     private var focusDistanceM: Double {
+        if activeLens.isPinhole { return 5.0 }
         let minD = activeLens.minFocusDistanceM
         let maxD = 15.0
         let t = Double(max(0, min(focusStopCount - 1, focusStepIndex))) / Double(focusStopCount - 1)
@@ -103,7 +150,7 @@ public struct SLRCameraView: View {
     }
 
     private var focusReadoutText: String {
-        if focusStepIndex >= focusStopCount - 1 { return "∞" }
+        if activeLens.isPinhole || focusStepIndex >= focusStopCount - 1 { return "∞" }
         let d = focusDistanceM
         return d < 1.0 ? String(format: "%.2fm", d) : String(format: "%.1fm", d)
     }
@@ -173,30 +220,49 @@ public struct SLRCameraView: View {
             }
             .allowsHitTesting(false)
 
-            // LAYER 3: Right-Edge Slim Vertical Gesture Dial (Focus — Mockup B Dual-Axis!)
+            // LAYER 3: Right-Edge Slim Vertical Gesture Dial (Focus / Free Zoom — Mockup B Dual-Axis!)
             if activeOverlay == .none {
                 HStack {
                     Spacer()
-                    SlimVerticalGestureDial(
-                        axisLabel: l10n.string("ui.focus_short"),
-                        readoutText: focusReadoutText,
-                        isAccentActive: isInFocus,
-                        itemCount: focusStopCount,
-                        selectedIndex: $focusStepIndex,
-                        tickSound: .apertureClick,
-                        stepPoints: 12,
-                        onIndexChanged: { _ in
-                            cam.applyManualFocus(distanceMeters: focusDistanceM, minFocusM: activeLens.minFocusDistanceM)
-                            let nowInFocus = isInFocus
-                            if nowInFocus && !wasInFocus {
-                                audio.play(.focusSnapTick)
+                    if activeLens.is_zoom && rightAxisMode == .zoom {
+                        let zCount = max(2, Int(round(activeLens.focal_length_max_mm - activeLens.focal_length_min_mm)) + 1)
+                        SlimVerticalGestureDial(
+                            axisLabel: l10n.string("ui.zoom_short"),
+                            readoutText: "\(Int(round(effectiveFocalMM)))mm",
+                            isAccentActive: true,
+                            itemCount: zCount,
+                            selectedIndex: zoomIndexBinding,
+                            tickSound: .apertureClick,
+                            stepPoints: 5,
+                            onAxisTap: { rightAxisMode = .focus }
+                        )
+                        .frame(height: 230)
+                        .padding(.trailing, 10)
+                        .padding(.bottom, 64)
+                    } else {
+                        SlimVerticalGestureDial(
+                            axisLabel: l10n.string("ui.focus_short"),
+                            readoutText: focusReadoutText,
+                            isAccentActive: isInFocus,
+                            itemCount: focusStopCount,
+                            selectedIndex: $focusStepIndex,
+                            tickSound: .apertureClick,
+                            stepPoints: 12,
+                            onAxisTap: activeLens.is_zoom ? { rightAxisMode = .zoom } : nil,
+                            onIndexChanged: { _ in
+                                guard !activeLens.isPinhole else { return }
+                                cam.applyManualFocus(distanceMeters: focusDistanceM, minFocusM: activeLens.minFocusDistanceM)
+                                let nowInFocus = isInFocus
+                                if nowInFocus && !wasInFocus {
+                                    audio.play(.focusSnapTick)
+                                }
+                                wasInFocus = nowInFocus
                             }
-                            wasInFocus = nowInFocus
-                        }
-                    )
-                    .frame(height: 230)
-                    .padding(.trailing, 10)
-                    .padding(.bottom, 64)
+                        )
+                        .frame(height: 230)
+                        .padding(.trailing, 10)
+                        .padding(.bottom, 64)
+                    }
                 }
             }
 
@@ -347,17 +413,32 @@ public struct SLRCameraView: View {
         return GeometryReader { geo in
             ZStack {
                 CameraPreviewView(session: cam.session, videoGravity: .resizeAspectFill)
-                    .scaleEffect(CGFloat(activeLens.cropZoomFactor))
+                    .scaleEffect(livePreviewCropScale)
+                    .blur(radius: cam.isTransitioningSensor ? 6 : 0)
+                    .opacity(lensMountAnimating ? 0.35 : 1.0)
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
+                    .animation(.easeOut(duration: 0.14), value: cam.isTransitioningSensor)
 
-                // Tap-to-spot-meter anywhere on viewfinder
+                // Tap-to-spot-meter + 2-finger Pinch Free Zoom (on zoom lenses)
                 Color.clear
                     .contentShape(Rectangle())
                     .gesture(
+                        MagnificationGesture()
+                            .onChanged { scale in
+                                guard activeLens.is_zoom, activeOverlay == .none else { return }
+                                if zoomPinchStartFocal == nil { zoomPinchStartFocal = currentFocalMM }
+                                let target = (zoomPinchStartFocal ?? currentFocalMM) * Double(scale)
+                                applyZoomFocalLength(target)
+                            }
+                            .onEnded { _ in
+                                zoomPinchStartFocal = nil
+                            }
+                    )
+                    .simultaneousGesture(
                         DragGesture(minimumDistance: 0)
                             .onEnded { val in
-                                guard !lensCapOn, activeOverlay == .none else { return }
+                                guard !lensCapOn, activeOverlay == .none, abs(val.translation.width) < 6, abs(val.translation.height) < 6 else { return }
                                 let pt = val.location
                                 let nx = max(0.05, min(0.95, pt.x / max(geo.size.width, 1)))
                                 let ny = max(0.05, min(0.95, pt.y / max(geo.size.height, 1)))
@@ -649,6 +730,13 @@ public struct SLRCameraView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .modernGlass(cornerRadius: 16)
+        } else if isLowResolutionUnder3MP {
+            Label(String(format: "%@ (%.1fMP)", l10n.string("ui.low_res_warning"), effectiveOutputMP), systemImage: "exclamationmark.triangle.fill")
+                .font(.caption2.monospaced().bold())
+                .foregroundColor(ModernCameraTheme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .modernGlass(cornerRadius: 16)
         }
     }
 
@@ -669,7 +757,7 @@ public struct SLRCameraView: View {
                     label: l10n.string("ui.aperture_short"),
                     valueText: apertureText,
                     isAccentValue: true,
-                    itemCount: activeLens.apertureStops.count,
+                    itemCount: activeApertureStops.count,
                     selectedIndex: $apertureIndex,
                     tickSound: .apertureClick,
                     stepPoints: 22
@@ -702,10 +790,10 @@ public struct SLRCameraView: View {
                     }
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(l10n.string("ui.lens_short"))
+                        Text(activeLens.brand.uppercased())
                             .font(.system(size: 9, weight: .semibold, design: .monospaced))
                             .foregroundColor(ModernCameraTheme.textMuted)
-                        Text(activeLens.displayName)
+                        Text(activeLens.is_zoom ? "\(Int(round(effectiveFocalMM)))mm" : activeLens.displayName)
                             .font(.caption.monospaced().bold())
                             .foregroundColor(.white)
                             .lineLimit(1)
@@ -830,10 +918,30 @@ public struct SLRCameraView: View {
     // MARK: - Actions
 
     private func selectLens(_ lens: VirtualLensSpec) {
-        audio.play(.apertureClick)
+        withAnimation(.easeInOut(duration: 0.14)) { lensMountAnimating = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            withAnimation(.easeOut(duration: 0.18)) { lensMountAnimating = false }
+        }
         activeLens = lens
-        apertureIndex = min(apertureIndex, lens.apertureStops.count - 1)
-        cam.switchPhysicalLens(lens.physicalLens, previewCropZoom: lens.cropZoomFactor)
+        currentFocalMM = lens.focal_length_mm
+        rightAxisMode = lens.is_zoom ? .zoom : .focus
+        let stops = lens.apertureStops(atFocalLength: currentFocalMM)
+        apertureIndex = min(apertureIndex, max(0, stops.count - 1))
+        let targetCam = VirtualLensSpec.physicalCamera(forFocalLength: currentFocalMM)
+        cam.switchPhysicalLens(targetCam, previewCropZoom: lens.cropZoomFactor(atFocalLength: currentFocalMM))
+    }
+
+    private func applyZoomFocalLength(_ rawFocal: Double) {
+        let clamped = max(activeLens.focal_length_min_mm, min(activeLens.focal_length_max_mm, rawFocal))
+        let rounded = clamped.rounded()
+        guard abs(rounded - currentFocalMM) >= 0.5 else { return }
+        currentFocalMM = rounded
+        let stops = activeLens.apertureStops(atFocalLength: rounded)
+        apertureIndex = min(apertureIndex, max(0, stops.count - 1))
+        let desiredCam = VirtualLensSpec.physicalCamera(forFocalLength: rounded)
+        if desiredCam != cam.activePhysicalLens {
+            cam.switchPhysicalLens(desiredCam, previewCropZoom: activeLens.cropZoomFactor(atFocalLength: rounded))
+        }
     }
 
     private func showToast(_ text: String) {
@@ -921,6 +1029,7 @@ public struct SLRCameraView: View {
         let params = AnalogShotParams(
             body: .slrManual,
             lensSpec: activeLens,
+            actualFocalLengthMM: effectiveFocalMM,
             apertureVirtual: currentAperture,
             shutterVirtualSeconds: shotShutter,
             dialISO: dialISO,

@@ -169,3 +169,6 @@
 "ui.no_film_short" = "LẮP PHIM";
 "ui.section_camera_switches" = "Công tắc cơ khí";
 "ui.dof_preview" = "Xem trước DOF";
+"ui.lens_release" = "Tháo ngàm";
+"ui.lens_unlocked" = "Đã mở ngàm";
+"ui.low_res_warning" = "Độ phân giải < 3MP";

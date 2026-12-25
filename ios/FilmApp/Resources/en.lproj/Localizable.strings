@@ -169,3 +169,6 @@
 "ui.no_film_short" = "LOAD FILM";
 "ui.section_camera_switches" = "Mechanical Switches";
 "ui.dof_preview" = "DOF Preview";
+"ui.lens_release" = "Release";
+"ui.lens_unlocked" = "Unlocked";
+"ui.low_res_warning" = "Output < 3MP";

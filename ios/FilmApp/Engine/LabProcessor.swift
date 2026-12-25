@@ -81,6 +81,7 @@ public final class LabProcessor: ObservableObject {
                     req.shutterVirtualSeconds = frame.shutterVirtualSeconds
                     req.apertureVirtual = frame.apertureVirtual
                     req.focusDistanceM = frame.focusDistanceM
+                    req.focalLengthOverrideMM = frame.focalLengthMM
                     req.lensSpec = lensSpec
                     req.enableOptics = !frame.lensCapWasOn
                     req.enableHalation = true
@@ -107,7 +108,7 @@ public final class LabProcessor: ObservableObject {
                         negInTex = inTex
                     } else {
                         let firstURL = rawDir.appendingPathComponent(frame.rawFileNames[0])
-                        let crop = lensSpec?.cropZoomFactor ?? 1.0
+                        let crop = lensSpec?.cropZoomFactor(atFocalLength: frame.focalLengthMM) ?? 1.0
                         inTex = try engine.loadLinearTextureFromDNG(url: firstURL, cropZoomFactor: crop, maxDimension: 3000)
                         // Lightweight 900px negative strip (~11x fewer pixels than full-res 3000px!)
                         negInTex = try engine.loadLinearTextureFromDNG(url: firstURL, cropZoomFactor: crop, maxDimension: 900)
@@ -235,6 +236,7 @@ public final class LabProcessor: ObservableObject {
                 req.shutterVirtualSeconds = frame.shutterVirtualSeconds
                 req.apertureVirtual = frame.apertureVirtual
                 req.focusDistanceM = frame.focusDistanceM
+                req.focalLengthOverrideMM = frame.focalLengthMM
                 req.lensSpec = lensSpec
                 req.enableOptics = !frame.lensCapWasOn
                 req.enableHalation = true
@@ -256,7 +258,7 @@ public final class LabProcessor: ObservableObject {
                     inTex = try engine.makeLinearFloatTexture(width: 600, height: 400, rgbaFloats: blackRGBA)
                 } else {
                     let firstURL = rawDir.appendingPathComponent(frame.rawFileNames[0])
-                    let crop = lensSpec?.cropZoomFactor ?? 1.0
+                    let crop = lensSpec?.cropZoomFactor(atFocalLength: frame.focalLengthMM) ?? 1.0
                     inTex = try engine.loadLinearTextureFromDNG(url: firstURL, cropZoomFactor: crop, maxDimension: 3000)
                     if frame.rawFileNames.count > 1 {
                         let secondURL = rawDir.appendingPathComponent(frame.rawFileNames[1])

@@ -404,5 +404,10 @@
         "grain_scale": 1.45
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "bw",
+  "short_description_vi": "Đen trắng T-Grain ISO 100 siêu mịn RMS 8, sắc nét cho kiến trúc và studio.",
+  "short_description_en": "Ultra-fine T-Grain ISO 100 B&W (RMS 8) with crisp resolution for architecture.",
+  "approximate": false
 }

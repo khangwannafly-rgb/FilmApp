@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "toy_plastic_32_f8",
+  "round": 5,
+  "brand": "Toys",
+  "display_name": "Plastic Lens 32mm f/8",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 32.0,
+  "focal_length_min_mm": 32.0,
+  "focal_length_max_mm": 32.0,
+  "aperture_min_f": 8.0,
+  "aperture_min_f_tele": 8.0,
+  "aperture_max_f": 11.0,
+  "aperture_stops": [
+    8.0,
+    11.0
+  ],
+  "min_focus_distance_m": 1.0,
+  "aperture_blades": 1,
+  "specs_source": "Single-element plastic meniscus toy-camera optical archetype (32mm f/8-11 fixed stop, estimated specs)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.065,
+    "distortion_k2": -0.025,
+    "vignette_strength": 0.72,
+    "chromatic_aberration": 0.0095,
+    "flare_strength": 0.18,
+    "bokeh_style": "plastic",
+    "bokeh_swirl": 0.15,
+    "bokeh_softness": 0.22,
+    "edge_softness": 0.65
+  },
+  "source_camera": "wide_26mm"
+}

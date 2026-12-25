@@ -35,6 +35,9 @@ targets:
       - path: films
         type: folder
         buildPhase: resources
+      - path: lenses
+        type: folder
+        buildPhase: resources
       - path: tests/golden_reference_phase1.json
         buildPhase: resources
     settings:

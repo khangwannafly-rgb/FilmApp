@@ -499,5 +499,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "CineStill",
+  "film_type": "color_negative",
+  "short_description_vi": "Đèn đêm tungsten 3200K bỏ remjet — đèn neon bừng quầng halation đỏ rực.",
+  "short_description_en": "Remjet-free 3200K tungsten stock famed for glowing red neon halation at night.",
+  "approximate": false
 }

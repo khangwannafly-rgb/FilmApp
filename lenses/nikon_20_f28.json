@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "nikon_20_f28",
+  "round": 4,
+  "brand": "Nikon",
+  "display_name": "Nikkor 20mm f/2.8",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 20.0,
+  "focal_length_min_mm": 20.0,
+  "focal_length_max_mm": 20.0,
+  "aperture_min_f": 2.8,
+  "aperture_min_f_tele": 2.8,
+  "aperture_max_f": 22.0,
+  "aperture_stops": [
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0,
+    22.0
+  ],
+  "min_focus_distance_m": 0.25,
+  "aperture_blades": 7,
+  "specs_source": "Nikon AI-S Nikkor 20mm f/2.8 CRC specs (12 elements/9 groups, 7 blades, 0.25m MFD, f/2.8-22; Kamerastore / MomentCorp)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.032,
+    "distortion_k2": 0.008,
+    "vignette_strength": 0.4,
+    "chromatic_aberration": 0.0026,
+    "flare_strength": 0.06,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.0,
+    "bokeh_softness": 0.02,
+    "edge_softness": 0.05
+  },
+  "source_camera": "ultrawide_13mm"
+}

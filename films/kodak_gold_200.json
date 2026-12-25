@@ -607,5 +607,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "short_description_vi": "Âm bản nắng ấm hoài cổ — sắc vàng mật ong dễ mến cho ảnh đời thường.",
+  "short_description_en": "Warm golden everyday negative with nostalgic sunlit tones and pleasing saturation.",
+  "approximate": false
 }

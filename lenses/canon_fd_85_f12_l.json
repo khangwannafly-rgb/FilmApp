@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "canon_fd_85_f12_l",
+  "round": 3,
+  "brand": "Canon",
+  "display_name": "FD 85mm f/1.2 L",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 85.0,
+  "focal_length_min_mm": 85.0,
+  "focal_length_max_mm": 85.0,
+  "aperture_min_f": 1.2,
+  "aperture_min_f_tele": 1.2,
+  "aperture_max_f": 16.0,
+  "aperture_stops": [
+    1.2,
+    1.4,
+    2.0,
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0
+  ],
+  "min_focus_distance_m": 0.9,
+  "aperture_blades": 8,
+  "specs_source": "Canon New FD 85mm f/1.2 L official Canon Camera Museum specs (8 elements/6 groups, aspherical, 8 blades, 0.90m MFD, f/1.2-16)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": 0.005,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.36,
+    "chromatic_aberration": 0.0028,
+    "flare_strength": 0.06,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.05,
+    "bokeh_softness": 0.09,
+    "edge_softness": 0.04
+  },
+  "source_camera": "tele_77mm"
+}

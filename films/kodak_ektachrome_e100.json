@@ -582,5 +582,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "slide",
+  "short_description_vi": "Slide dương bản trong trẻo, sắc trắng tinh khiết, màu trung tính hiện đại.",
+  "short_description_en": "Crisp, neutral modern E-6 slide with clean whites and virtually grainless detail.",
+  "approximate": false
 }

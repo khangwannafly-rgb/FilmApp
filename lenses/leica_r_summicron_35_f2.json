@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "leica_r_summicron_35_f2",
+  "round": 1,
+  "brand": "Leica R",
+  "display_name": "Summicron 35mm f/2",
+  "camera_category": "slr",
+  "is_zoom": false,
+  "focal_length_mm": 35.0,
+  "focal_length_min_mm": 35.0,
+  "focal_length_max_mm": 35.0,
+  "aperture_min_f": 2.0,
+  "aperture_min_f_tele": 2.0,
+  "aperture_max_f": 16.0,
+  "aperture_stops": [
+    2.0,
+    2.8,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0
+  ],
+  "min_focus_distance_m": 0.3,
+  "aperture_blades": 6,
+  "specs_source": "Leica Summicron-R 35mm f/2 Type II specs (6 elements/6 groups, 6 blades, 0.30m MFD, f/2-16; JuzaPhoto)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.014,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.28,
+    "chromatic_aberration": 0.0014,
+    "flare_strength": 0.04,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.05,
+    "bokeh_softness": 0.02,
+    "edge_softness": 0.03
+  },
+  "source_camera": "wide_26mm"
+}

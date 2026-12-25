@@ -585,5 +585,10 @@
         "grain_scale": 1.55
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "bw",
+  "short_description_vi": "Đen trắng báo chí kinh điển — hạt bạc giàu cá tính, tương phản đậm sâu.",
+  "short_description_en": "Iconic photojournalist B&W with classic cubic silver grain and rich shadow punch.",
+  "approximate": false
 }

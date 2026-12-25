@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "id": "kodak_pro_image_100",
+  "display_name": "Kodak Pro Image 100",
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "manufacturer": "Eastman Kodak Company",
+  "publication": "E-4L (July 1997, archived official)",
+  "batch": 3,
+  "approximate": false,
+  "short_description_vi": "Âm bản chân dung ISO 100 tông da ấm, độ bão hòa đẹp, chịu nhiệt phòng tốt.",
+  "short_description_en": "Portrait & social ISO 100 color negative with warm flesh tones and pleasing saturation.",
+  "iso_true": {
+    "value": 100,
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=1 (EI 100 Daylight)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=1 (Daylight or Electronic Flash)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "C-41",
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=2 (Process C-41)",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=4 (135-36 cassette)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=3 (Figure F009_0052AC Characteristic Curves, vector-extracted from E-4L PDF, Status M, C-41); Gray Card Red 1.03-1.23 (#page=2)",
+    "confidence": "datasheet",
+    "densitometry": "Status M",
+    "logH_ref": -0.893,
+    "gray_card_18pct_red_density_range": [
+      1.03,
+      1.23
+    ],
+    "logH": [
+      -3.0,
+      -2.5,
+      -2.0,
+      -1.5,
+      -1.0,
+      -0.5,
+      0.0,
+      0.5,
+      0.85
+    ],
+    "density_r": [
+      0.2525,
+      0.3003,
+      0.5023,
+      0.7814,
+      1.0694,
+      1.3517,
+      1.6334,
+      1.8994,
+      2.0337
+    ],
+    "density_g": [
+      0.7069,
+      0.7561,
+      0.9486,
+      1.2357,
+      1.5427,
+      1.8466,
+      2.1428,
+      2.4275,
+      2.585
+    ],
+    "density_b": [
+      0.9605,
+      1.0063,
+      1.233,
+      1.573,
+      1.9347,
+      2.287,
+      2.6355,
+      2.9655,
+      3.1434
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=3 (Figure F009_0055AC Spectral-Sensitivity Curves, vector-extracted, Status M, D=0.2>D-min)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_blue": [
+      -1.0851,
+      -0.9516,
+      -0.5281,
+      0.108,
+      0.3312,
+      0.4168,
+      0.466,
+      0.4154,
+      0.4284,
+      0.5214,
+      0.0776,
+      -0.847,
+      -1.3491,
+      -1.6781,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0
+    ],
+    "log_s_green": [
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -1.298,
+      -1.2393,
+      -1.1717,
+      -1.1249,
+      -0.8426,
+      -0.4204,
+      -0.2296,
+      -0.0966,
+      0.0328,
+      0.2288,
+      0.4013,
+      0.3992,
+      0.3196,
+      0.2441,
+      -0.1203,
+      -1.1131,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0
+    ],
+    "log_s_red": [
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0,
+      -1.388,
+      -1.3344,
+      -1.2079,
+      -1.0609,
+      -0.8883,
+      -0.5386,
+      -0.1604,
+      0.0427,
+      0.1978,
+      0.2924,
+      0.3556,
+      0.2151,
+      -0.3825,
+      -1.1944,
+      -3.0,
+      -3.0,
+      -3.0,
+      -3.0
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=3 (Figure F009_0053AC Spectral-Dye-Density Curves, vector-extracted, C-41)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      2.1228,
+      1.1051,
+      0.9583,
+      0.9656,
+      0.9673,
+      0.9468,
+      0.9093,
+      0.8639,
+      0.818,
+      0.7754,
+      0.7512,
+      0.747,
+      0.7263,
+      0.6962,
+      0.6804,
+      0.6727,
+      0.664,
+      0.6223,
+      0.5258,
+      0.4021,
+      0.3048,
+      0.2573,
+      0.2433,
+      0.2457,
+      0.2601,
+      0.2769,
+      0.2949,
+      0.3091,
+      0.3208,
+      0.3311,
+      0.3359
+    ],
+    "midscale_neutral": [
+      2.4949,
+      1.8199,
+      1.7996,
+      1.9506,
+      1.9988,
+      1.9895,
+      1.9299,
+      1.8266,
+      1.6932,
+      1.5722,
+      1.5138,
+      1.5233,
+      1.5533,
+      1.5921,
+      1.6331,
+      1.6177,
+      1.5049,
+      1.3131,
+      1.0917,
+      0.899,
+      0.7806,
+      0.7647,
+      0.8146,
+      0.8862,
+      0.9713,
+      1.0613,
+      1.1519,
+      1.2382,
+      1.3057,
+      1.3517,
+      1.3783
+    ],
+    "base_mask_rgb_density": [
+      0.253,
+      0.707,
+      0.961
+    ]
+  },
+  "granularity": {
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=4 (Print Grain Index = 43 at 4x6, 65 at 8x10, 94 at 16x20)",
+    "confidence": "datasheet",
+    "metric_type": "PGI_4x6",
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from published PGI_4x6 (43.0)",
+      "sigma_density_r": 0.0118,
+      "sigma_density_g": 0.0134,
+      "sigma_density_b": 0.0167,
+      "grain_clump_um": 8.0,
+      "density_dependence_gamma": 0.44
+    },
+    "pgi_4x6": 43.0
+  },
+  "mtf": {
+    "source": "E-4L omits MTF chart; estimated for Kodak ISO 100 C-41 class",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_r": [
+      104.0,
+      104.0,
+      99.8,
+      85.3,
+      68.6,
+      45.8,
+      31.2,
+      17.7
+    ],
+    "response_g": [
+      100.0,
+      100.0,
+      96.0,
+      82.0,
+      66.0,
+      44.0,
+      30.0,
+      17.0
+    ],
+    "response_b": [
+      88.0,
+      88.0,
+      84.5,
+      72.2,
+      58.1,
+      38.7,
+      26.4,
+      15.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://dreamartemis.wordpress.com/wp-content/uploads/2014/01/kodak-proimage-100.pdf#page=2 (No filter corrections or exposure compensation from 1/10000s to 10s; >10s estimated)",
+    "confidence": "datasheet",
+    "no_compensation_range_s": [
+      0.0001,
+      10.0
+    ],
+    "long_exposure_extension": {
+      "threshold_s": 10.0,
+      "schwarzschild_p": 0.85,
+      "color_shift_per_decade_ev": [
+        0.0,
+        0.04,
+        0.08
+      ]
+    }
+  },
+  "halation": {
+    "source": "Standard C-41 anti-halation undercoat (estimated)",
+    "confidence": "estimated",
+    "strength": 0.11,
+    "radius_mm_36x24": 0.25,
+    "tint_rgb": [
+      1.0,
+      0.28,
+      0.06
+    ]
+  },
+  "dir_couplers": {
+    "source": "Kodak Gold/Pro Image family C-41 DIR couplers (estimated)",
+    "confidence": "estimated",
+    "interlayer_matrix": [
+      [
+        1.06,
+        -0.04,
+        -0.02
+      ],
+      [
+        -0.03,
+        1.05,
+        -0.02
+      ],
+      [
+        -0.02,
+        -0.04,
+        1.06
+      ]
+    ],
+    "adjacency_strength": 0.08,
+    "adjacency_radius_mm": 0.042
+  },
+  "push_pull": {
+    "source": "Standard C-41 push/pull estimate",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.12,
+        "contrast_scale": 0.9,
+        "dmin_delta": -0.02,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.13,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.22
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.26,
+        "dmin_delta": 0.06,
+        "grain_scale": 1.48
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.1,
+        "contrast_scale": 1.35,
+        "dmin_delta": 0.04,
+        "grain_scale": 1.28,
+        "channel_contrast": [
+          1.42,
+          1.28,
+          1.22
+        ],
+        "channel_shift_logH": [
+          -0.12,
+          -0.04,
+          0.09
+        ]
+      }
+    }
+  }
+}

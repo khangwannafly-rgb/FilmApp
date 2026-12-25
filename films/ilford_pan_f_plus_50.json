@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "id": "ilford_pan_f_plus_50",
+  "display_name": "Ilford Pan F Plus 50",
+  "brand": "Ilford",
+  "film_type": "bw",
+  "manufacturer": "HARMAN technology Limited (ILFORD PHOTO)",
+  "publication": "PAN F PLUS Technical Information (Nov/Dec 2018)",
+  "batch": 3,
+  "approximate": false,
+  "short_description_vi": "Đen trắng ISO 50 hạt siêu mịn, tương phản cao và độ sắc nét viền đỉnh cao.",
+  "short_description_en": "Ultra-fine-grain ISO 50 B&W with crisp edge acutance and rich, punchy tonal contrast.",
+  "iso_true": {
+    "value": 50,
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf#page=1 (ISO 50 Daylight)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf#page=1 (Panchromatic B&W)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "BW",
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf (ILFOTEC HC 1+31 4 min 20C (#page=4))",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf#page=1 (135 cassettes)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf (Characteristic Curve, ILFOTEC HC 1+31 4 min 20C (#page=4); relative logH anchored to ISO 50 logH_ref=-0.54)",
+    "confidence": "datasheet",
+    "densitometry": "Diffuse Visual",
+    "logH_ref": -0.54,
+    "logH": [
+      -3.29,
+      -2.79,
+      -2.29,
+      -1.79,
+      -1.29,
+      -0.79,
+      -0.29,
+      0.21,
+      0.71,
+      1.01
+    ],
+    "density_bw": [
+      0.08,
+      0.08,
+      0.09,
+      0.14,
+      0.32,
+      0.6,
+      0.96,
+      1.35,
+      1.75,
+      2.0
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf (Wedge spectrogram to tungsten light 2850K)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_pan": [
+      -0.8,
+      -0.575,
+      -0.35,
+      -0.265,
+      -0.18,
+      -0.14,
+      -0.1,
+      -0.12,
+      -0.14,
+      -0.13,
+      -0.12,
+      -0.17,
+      -0.22,
+      -0.17,
+      -0.12,
+      -0.11,
+      -0.1,
+      -0.085,
+      -0.07,
+      -0.055,
+      -0.04,
+      -0.02,
+      0.0,
+      -0.07,
+      -0.14,
+      -0.18,
+      -0.22,
+      -0.8733,
+      -1.4667,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Neutral monochrome optical density (silver, estimated)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08,
+      0.08
+    ],
+    "midscale_neutral": [
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84
+    ],
+    "base_mask_rgb_density": [
+      0.08,
+      0.08,
+      0.08
+    ]
+  },
+  "granularity": {
+    "source": "ILFORD Ilford Pan F Plus 50 datasheet omits numeric RMS; estimated for emulsion class",
+    "confidence": "estimated",
+    "metric_type": "RMS_48um_D1.0",
+    "rms_granularity": 6.5,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from RMS 6.5",
+      "sigma_density_bw": 0.0187,
+      "grain_clump_um": 5.2,
+      "density_dependence_gamma": 0.52
+    }
+  },
+  "mtf": {
+    "source": "ILFORD Ilford Pan F Plus 50 datasheet omits MTF chart; estimated for emulsion class",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_bw": [
+      108.0,
+      108.0,
+      105.0,
+      95.0,
+      84.0,
+      66.0,
+      50.0,
+      34.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf#page=2 (Exact formula Ta = Tm^1.33, safe 1/10000 to 0.5s)",
+    "confidence": "datasheet",
+    "indicated_seconds": [
+      0.0001,
+      0.5,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+    ],
+    "aperture_compensation_stops": [
+      0.0,
+      0.0,
+      0.33,
+      0.66,
+      0.99,
+      1.32,
+      1.65,
+      1.98,
+      2.31
+    ]
+  },
+  "halation": {
+    "source": "ILFORD 35mm acetate base anti-halation (Ilford Pan F Plus 50, estimated)",
+    "confidence": "estimated",
+    "strength": 0.08,
+    "radius_mm_36x24": 0.2,
+    "tint_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dir_couplers": {
+    "source": "Monochrome emulsion (edge adjacency estimated)",
+    "confidence": "estimated",
+    "interlayer_matrix": null,
+    "adjacency_strength": 0.08,
+    "adjacency_radius_mm": 0.04
+  },
+  "push_pull": {
+    "source": "https://125px.com/docs/film/ilford/PAN_F_Plus.pdf (ILFOTEC HC 1+31 4 min 20C (#page=4))",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.12,
+        "contrast_scale": 0.9,
+        "dmin_delta": -0.02,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.13,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.22
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.26,
+        "dmin_delta": 0.06,
+        "grain_scale": 1.48
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.1,
+        "contrast_scale": 1.35,
+        "dmin_delta": 0.04,
+        "grain_scale": 1.28,
+        "channel_contrast": [
+          1.42,
+          1.28,
+          1.22
+        ],
+        "channel_shift_logH": [
+          -0.12,
+          -0.04,
+          0.09
+        ]
+      }
+    }
+  }
+}

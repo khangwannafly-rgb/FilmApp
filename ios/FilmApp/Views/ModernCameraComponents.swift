@@ -310,7 +310,7 @@ public struct SlimVerticalGestureDial: View {
     }
 }
 
-// MARK: - Swipeable Lens Card Carousel Overlay (Translucent Glass Deck)
+// MARK: - Swipeable Lens Card Carousel Overlay (Grouped by Brand + Release/Twist Mount Animation)
 
 public struct LensCarouselOverlay: View {
     public let lenses: [VirtualLensSpec]
@@ -319,18 +319,25 @@ public struct LensCarouselOverlay: View {
     public let onSelect: (VirtualLensSpec) -> Void
     public let onClose: () -> Void
 
-    @State private var selectedGroup: String = "ALL"
+    @State private var selectedBrand: String = "ALL"
+    @State private var mountReleased: Bool = false
+    @State private var mountRotationDeg: Double = 0
 
-    private var groups: [String] {
-        ["ALL", "Wide 26mm", "Tele 77mm"]
+    private var brands: [String] {
+        let preferredOrder = ["Nikon", "Canon", "Zeiss", "Leica R", "Pentax", "Minolta", "Olympus", "Soviet", "Toys"]
+        var unique: [String] = []
+        for b in preferredOrder where lenses.contains(where: { $0.brand == b }) {
+            unique.append(b)
+        }
+        for l in lenses where !unique.contains(l.brand) {
+            unique.append(l.brand)
+        }
+        return ["ALL"] + unique
     }
 
     private var filteredLenses: [VirtualLensSpec] {
-        switch selectedGroup {
-        case "Wide 26mm": return lenses.filter { $0.physicalLens == .wide }
-        case "Tele 77mm": return lenses.filter { $0.physicalLens == .telephoto }
-        default: return lenses
-        }
+        if selectedBrand == "ALL" { return lenses }
+        return lenses.filter { $0.brand == selectedBrand }
     }
 
     public init(
@@ -348,10 +355,10 @@ public struct LensCarouselOverlay: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(l10n.string("ui.lens_carousel_title"))
+                    Text("\(l10n.string("ui.lens_carousel_title")) (\(filteredLenses.count))")
                         .font(.subheadline.bold())
                         .foregroundColor(.white)
                     Text(l10n.string("ui.lens_film_safe_hint"))
@@ -359,6 +366,28 @@ public struct LensCarouselOverlay: View {
                         .foregroundColor(ModernCameraTheme.textSecondary)
                 }
                 Spacer()
+
+                // Physical Bayonet Release Button (press release -> twist off -> mount!)
+                Button {
+                    MechanicalAudioHaptics.shared.play(.lensReleaseClick)
+                    withAnimation(.interactiveSpring(response: 0.25, dampingFraction: 0.78)) {
+                        mountReleased.toggle()
+                        mountRotationDeg = mountReleased ? -65.0 : 0.0
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "camera.aperture")
+                            .rotationEffect(.degrees(mountRotationDeg))
+                        Text(mountReleased ? l10n.string("ui.lens_unlocked") : l10n.string("ui.lens_release"))
+                    }
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
+                    .background(mountReleased ? ModernCameraTheme.accent : Color.white.opacity(0.12))
+                    .foregroundColor(mountReleased ? .black : .white)
+                    .clipShape(Capsule())
+                }
+
                 Button(l10n.string("capture.error_dismiss")) {
                     onClose()
                 }
@@ -366,21 +395,23 @@ public struct LensCarouselOverlay: View {
                 .foregroundColor(ModernCameraTheme.accent)
             }
 
-            // Sensor / Group filter pills
-            HStack(spacing: 6) {
-                ForEach(groups, id: \.self) { grp in
-                    let active = selectedGroup == grp
-                    Button {
-                        MechanicalAudioHaptics.shared.play(.apertureClick)
-                        selectedGroup = grp
-                    } label: {
-                        Text(grp == "ALL" ? l10n.string("roll.filter_all") : grp)
-                            .font(.caption2.monospaced().bold())
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(active ? ModernCameraTheme.accent : Color.white.opacity(0.10))
-                            .foregroundColor(active ? .black : .white)
-                            .clipShape(Capsule())
+            // Scrollable Brand Group Filter Pills
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(brands, id: \.self) { brand in
+                        let active = selectedBrand == brand
+                        Button {
+                            MechanicalAudioHaptics.shared.play(.apertureClick)
+                            selectedBrand = brand
+                        } label: {
+                            Text(brand == "ALL" ? l10n.string("roll.filter_all") : brand)
+                                .font(.caption2.monospaced().bold())
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(active ? ModernCameraTheme.accent : Color.white.opacity(0.10))
+                                .foregroundColor(active ? .black : .white)
+                                .clipShape(Capsule())
+                        }
                     }
                 }
             }
@@ -390,33 +421,51 @@ public struct LensCarouselOverlay: View {
                 HStack(spacing: 12) {
                     ForEach(filteredLenses) { lens in
                         let isMounted = lens.id == activeLensID
+                        let under3MP = !lens.is_zoom && VirtualLensSpec.isUnder3MP(atFocalLength: lens.focal_length_mm)
                         Button {
-                            onSelect(lens)
+                            performBayonetMount(lens)
                         } label: {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 7) {
                                 HStack {
-                                    Text(lens.physicalLens == .telephoto ? "TELE 77mm" : "WIDE 26mm")
+                                    Text(lens.brand.uppercased())
                                         .font(.system(size: 10, weight: .bold, design: .monospaced))
                                         .foregroundColor(isMounted ? ModernCameraTheme.accent : ModernCameraTheme.textSecondary)
                                     Spacer()
-                                    Text("\(lens.apertureBlades) \(l10n.string("ui.blades"))")
-                                        .font(.system(size: 10, design: .monospaced))
-                                        .foregroundColor(ModernCameraTheme.textMuted)
+                                    if lens.is_zoom {
+                                        Text("ZOOM")
+                                            .font(.system(size: 9, weight: .black, design: .monospaced))
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 2)
+                                            .background(ModernCameraTheme.accent.opacity(0.25))
+                                            .foregroundColor(ModernCameraTheme.accent)
+                                            .clipShape(Capsule())
+                                    } else {
+                                        Text(lens.apertureBlades > 0 ? "\(lens.apertureBlades) \(l10n.string("ui.blades"))" : "PINHOLE")
+                                            .font(.system(size: 10, design: .monospaced))
+                                            .foregroundColor(ModernCameraTheme.textMuted)
+                                    }
                                 }
 
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Text("\(Int(lens.focalLengthMM))mm")
-                                        .font(.system(size: 26, weight: .bold, design: .monospaced))
-                                        .monospacedDigit()
-                                        .foregroundColor(.white)
-                                    Text(String(format: "f/%.1f", lens.maxAperture))
-                                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                                        .foregroundColor(ModernCameraTheme.accent)
+                                Text(lens.display_name)
+                                    .font(.system(size: 14, weight: .bold))
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+
+                                HStack(spacing: 6) {
+                                    Text(sensorShortName(lens.physicalLens))
+                                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                        .foregroundColor(ModernCameraTheme.textSecondary)
+                                    if under3MP {
+                                        Text(String(format: "⚠ %.1fMP", VirtualLensSpec.effectiveOutputMegapixels(atFocalLength: lens.focal_length_mm)))
+                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                            .foregroundColor(ModernCameraTheme.accent)
+                                    }
                                 }
 
-                                Text(String(format: "Min %.2fm • f/%.1f–f/%.0f", lens.minFocusDistanceM, lens.maxAperture, lens.minAperture))
-                                    .font(.system(size: 10, design: .monospaced))
-                                    .foregroundColor(ModernCameraTheme.textSecondary)
+                                Text(String(format: "Min %.2fm • %@ • %@", lens.minFocusDistanceM, lens.rendering.bokeh_style, lens.rendering.confidence))
+                                    .font(.system(size: 9, design: .monospaced))
+                                    .foregroundColor(ModernCameraTheme.textMuted)
+                                    .lineLimit(1)
 
                                 HStack {
                                     Text(isMounted ? l10n.string("ui.lens_mounted") : l10n.string("ui.lens_mount_action"))
@@ -429,8 +478,8 @@ public struct LensCarouselOverlay: View {
                                     Spacer()
                                 }
                             }
-                            .padding(14)
-                            .frame(width: 204, alignment: .leading)
+                            .padding(13)
+                            .frame(width: 214, alignment: .leading)
                             .background(Color.white.opacity(isMounted ? 0.12 : 0.05))
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             .overlay(
@@ -446,6 +495,39 @@ public struct LensCarouselOverlay: View {
         }
         .padding(16)
         .modernGlass(cornerRadius: 26, strong: true)
+    }
+
+    private func performBayonetMount(_ lens: VirtualLensSpec) {
+        if !mountReleased {
+            MechanicalAudioHaptics.shared.play(.lensReleaseClick)
+            withAnimation(.interactiveSpring(response: 0.16, dampingFraction: 0.8)) {
+                mountReleased = true
+                mountRotationDeg = -65.0
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                MechanicalAudioHaptics.shared.play(.lensTwistMount)
+                withAnimation(.interactiveSpring(response: 0.24, dampingFraction: 0.78)) {
+                    mountRotationDeg = 0.0
+                    mountReleased = false
+                }
+                onSelect(lens)
+            }
+        } else {
+            MechanicalAudioHaptics.shared.play(.lensTwistMount)
+            withAnimation(.interactiveSpring(response: 0.24, dampingFraction: 0.78)) {
+                mountRotationDeg = 0.0
+                mountReleased = false
+            }
+            onSelect(lens)
+        }
+    }
+
+    private func sensorShortName(_ cam: PhysicalLens) -> String {
+        switch cam {
+        case .ultraWide: return "UW 13mm RAW"
+        case .telephoto: return "TELE 77mm RAW"
+        case .wide, .lidarWide: return "WIDE 26mm RAW"
+        }
     }
 }
 
@@ -548,9 +630,12 @@ public struct FilmCarouselOverlay: View {
             let okBrand = (brandFilter == "ALL") || (shortBrand(for: p) == brandFilter)
             let okType: Bool
             switch typeFilter {
-            case "C-41": okType = p.isColorNegative
-            case "E-6": okType = p.isSlide
-            case "B&W": okType = p.isBW
+            case "C-41": okType = p.process.value.uppercased() == "C-41" && !p.isBW
+            case "ECN-2": okType = p.isECN2
+            case "E-6": okType = p.process.value.uppercased() == "E-6"
+            case "K-14": okType = p.isK14
+            case "B&W": okType = p.isBW && !p.isBWC41
+            case "B&W C-41": okType = p.isBWC41
             default: okType = true
             }
             let iso = p.dxISO
@@ -627,7 +712,7 @@ public struct FilmCarouselOverlay: View {
             // Combined Compact Filters: Brand · Type · ISO
             HStack(spacing: 6) {
                 filterMenu(title: brandFilter == "ALL" ? l10n.string("ui.filter_brand") : brandFilter, options: brandOptions, selection: $brandFilter)
-                filterMenu(title: typeFilter == "ALL" ? l10n.string("ui.filter_type") : typeFilter, options: ["ALL", "C-41", "E-6", "B&W"], selection: $typeFilter)
+                filterMenu(title: typeFilter == "ALL" ? l10n.string("ui.filter_type") : typeFilter, options: ["ALL", "C-41", "ECN-2", "E-6", "K-14", "B&W", "B&W C-41"], selection: $typeFilter)
                 filterMenu(title: isoFilter == "ALL" ? "ISO" : "ISO \(isoFilter)", options: ["ALL", "≤100", "200", "400", "800+"], selection: $isoFilter)
                 Spacer()
                 // 24 / 36 exp quick selector
@@ -664,10 +749,21 @@ public struct FilmCarouselOverlay: View {
                             VStack(alignment: .leading, spacing: 7) {
                                 FilmOriginalBoxArt(profile: profile)
 
-                                Text(profile.display_name)
-                                    .font(.caption.bold())
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
+                                HStack(spacing: 4) {
+                                    Text(profile.display_name)
+                                        .font(.caption.bold())
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                    if profile.isApproximate {
+                                        Text("APPROX")
+                                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(ModernCameraTheme.accent.opacity(0.28))
+                                            .foregroundColor(ModernCameraTheme.accent)
+                                            .clipShape(Capsule())
+                                    }
+                                }
 
                                 Text(shortDescription(for: profile))
                                     .font(.system(size: 10))
@@ -772,16 +868,29 @@ public struct FilmCarouselOverlay: View {
     }
 
     private func shortBrand(for profile: FilmProfile) -> String {
+        if let b = profile.brand, !b.isEmpty { return b }
         let m = profile.manufacturer.lowercased()
         if m.contains("kodak") { return "Kodak" }
         if m.contains("fuji") { return "Fujifilm" }
         if m.contains("ilford") || m.contains("harman") { return "Ilford" }
         if m.contains("cinestill") { return "CineStill" }
+        if m.contains("foma") { return "Foma" }
         return profile.manufacturer
     }
 
     private func shortDescription(for profile: FilmProfile) -> String {
         let vi = l10n.current == .vietnamese
+        if vi, let d = profile.short_description_vi, !d.isEmpty { return d }
+        if !vi, let d = profile.short_description_en, !d.isEmpty { return d }
+        if profile.isK14 {
+            return vi ? "Slide K-14 cổ điển, sắc nét cao và màu sắc huyền thoại." : "Archival K-14 reversal slide with iconic sharpness & rich dyes."
+        }
+        if profile.isECN2 {
+            return vi ? "Phim điện ảnh ECN-2 dải sáng rộng, có lớp remjet chống halation." : "ECN-2 cinema negative with huge dynamic range & remjet."
+        }
+        if profile.isBWC41 {
+            return vi ? "Đen trắng chromogenic tráng C-41, hạt mịn mượt, dải sáng rộng." : "Chromogenic B&W in C-41 chemistry, smooth fine grain."
+        }
         if profile.isSlide {
             return vi ? "Phim dương bản E-6, tương phản cao, cháy sáng sớm." : "E-6 reversal slide, rich contrast, tight highlights."
         }

@@ -33,16 +33,47 @@ class FilmStock:
         return str(self.data["process"]["value"])
 
     @property
+    def film_type(self) -> str:
+        if "film_type" in self.data:
+            return str(self.data["film_type"]).lower()
+        p = self.process.upper()
+        if p == "BW":
+            return "bw"
+        if p in ("E-6", "K-14"):
+            return "slide"
+        if p == "C-41" and "density_bw" in self.data.get("characteristic_curve", {}):
+            return "bw_c41"
+        if p == "ECN-2":
+            return "cinema"
+        return "color_negative"
+
+    @property
     def is_bw(self) -> bool:
-        return self.process.upper() == "BW"
+        return self.film_type in ("bw", "bw_c41") or self.process.upper() == "BW"
+
+    @property
+    def is_bw_c41(self) -> bool:
+        return self.film_type == "bw_c41" or (self.process.upper() == "C-41" and "density_bw" in self.data.get("characteristic_curve", {}))
 
     @property
     def is_slide(self) -> bool:
-        return self.process.upper() == "E-6"
+        return self.process.upper() in ("E-6", "K-14")
+
+    @property
+    def is_k14(self) -> bool:
+        return self.process.upper() == "K-14"
+
+    @property
+    def is_ecn2(self) -> bool:
+        return self.process.upper() == "ECN-2"
 
     @property
     def is_color_negative(self) -> bool:
-        return self.process.upper() == "C-41"
+        return self.process.upper() in ("C-41", "ECN-2") and not self.is_bw
+
+    @property
+    def is_approximate(self) -> bool:
+        return bool(self.data.get("approximate", False))
 
     @property
     def iso_true(self) -> float:

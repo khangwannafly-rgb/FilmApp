@@ -1,0 +1,375 @@
+{
+  "schema_version": 1,
+  "id": "ilford_delta_400",
+  "display_name": "Ilford Delta 400",
+  "brand": "Ilford",
+  "film_type": "bw",
+  "manufacturer": "HARMAN technology Limited (ILFORD PHOTO)",
+  "publication": "DELTA 400 PROFESSIONAL Technical Information (Nov 2018)",
+  "batch": 3,
+  "approximate": false,
+  "short_description_vi": "Tinh thể lõi-vỏ ISO 400 hiện đại — hạt mịn hơn HP5+, đẩy tốt lên tới EI 3200.",
+  "short_description_en": "Modern core-shell ISO 400 B&W — finer grain than classic 400 stocks, pushes cleanly to 3200.",
+  "iso_true": {
+    "value": 400,
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf#page=1 (ISO 400 Daylight)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf#page=1 (Panchromatic B&W)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "BW",
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf (ID-11 stock 8 min 24C, Gbar=0.62 (#page=6))",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      24,
+      36
+    ],
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf#page=1 (135 cassettes)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf (Characteristic Curve, ID-11 stock 8 min 24C, Gbar=0.62 (#page=6); relative logH anchored to ISO 400 logH_ref=-1.44)",
+    "confidence": "datasheet",
+    "densitometry": "Diffuse Visual",
+    "logH_ref": -1.44,
+    "logH": [
+      -3.44,
+      -2.94,
+      -2.44,
+      -1.94,
+      -1.44,
+      -0.94,
+      -0.44,
+      0.06,
+      0.56,
+      0.86
+    ],
+    "density_bw": [
+      0.24,
+      0.25,
+      0.34,
+      0.56,
+      0.9,
+      1.24,
+      1.6,
+      1.92,
+      2.16,
+      2.26
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf (Wedge spectrogram to tungsten light 2850K)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_pan": [
+      -0.7,
+      -0.45,
+      -0.2,
+      -0.15,
+      -0.1,
+      -0.09,
+      -0.08,
+      -0.07,
+      -0.06,
+      -0.07,
+      -0.08,
+      -0.1,
+      -0.12,
+      -0.1,
+      -0.08,
+      -0.05,
+      -0.02,
+      -0.01,
+      0.0,
+      0.0,
+      0.0,
+      -0.01,
+      -0.02,
+      -0.02,
+      -0.02,
+      -0.015,
+      -0.01,
+      -0.055,
+      -0.1,
+      -0.65,
+      -1.2,
+      -1.7333,
+      -2.0
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Neutral monochrome optical density (silver, estimated)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24,
+      0.24
+    ],
+    "midscale_neutral": [
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84,
+      0.84
+    ],
+    "base_mask_rgb_density": [
+      0.24,
+      0.24,
+      0.24
+    ]
+  },
+  "granularity": {
+    "source": "ILFORD Ilford Delta 400 datasheet omits numeric RMS; estimated for emulsion class",
+    "confidence": "estimated",
+    "metric_type": "RMS_48um_D1.0",
+    "rms_granularity": 11.0,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from RMS 11.0",
+      "sigma_density_bw": 0.0255,
+      "grain_clump_um": 8.8,
+      "density_dependence_gamma": 0.52
+    }
+  },
+  "mtf": {
+    "source": "ILFORD Ilford Delta 400 datasheet omits MTF chart; estimated for emulsion class",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_bw": [
+      102.0,
+      102.0,
+      96.0,
+      84.0,
+      70.0,
+      50.0,
+      34.0,
+      20.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf#page=2 (Exact formula Ta = Tm^1.41, safe 1/10000 to 0.5s)",
+    "confidence": "datasheet",
+    "indicated_seconds": [
+      0.0001,
+      0.5,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      64.0,
+      128.0
+    ],
+    "aperture_compensation_stops": [
+      0.0,
+      0.0,
+      0.41,
+      0.82,
+      1.23,
+      1.64,
+      2.05,
+      2.46,
+      2.87
+    ]
+  },
+  "halation": {
+    "source": "ILFORD 35mm acetate base anti-halation (Ilford Delta 400, estimated)",
+    "confidence": "estimated",
+    "strength": 0.08,
+    "radius_mm_36x24": 0.2,
+    "tint_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dir_couplers": {
+    "source": "Monochrome emulsion (edge adjacency estimated)",
+    "confidence": "estimated",
+    "interlayer_matrix": null,
+    "adjacency_strength": 0.08,
+    "adjacency_radius_mm": 0.04
+  },
+  "push_pull": {
+    "source": "https://125px.com/docs/film/ilford/DELTA_400.pdf (ID-11 stock 8 min 24C, Gbar=0.62 (#page=6))",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.12,
+        "contrast_scale": 0.9,
+        "dmin_delta": -0.02,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.13,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.22
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.26,
+        "dmin_delta": 0.06,
+        "grain_scale": 1.48
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.1,
+        "contrast_scale": 1.35,
+        "dmin_delta": 0.04,
+        "grain_scale": 1.28,
+        "channel_contrast": [
+          1.42,
+          1.28,
+          1.22
+        ],
+        "channel_shift_logH": [
+          -0.12,
+          -0.04,
+          0.09
+        ]
+      }
+    }
+  }
+}

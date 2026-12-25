@@ -618,5 +618,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "short_description_vi": "Âm bản chân dung siêu mịn ISO 160, sắc màu dịu nhẹ và da mượt mà.",
+  "short_description_en": "Ultra-fine-grain ISO 160 portrait negative with delicate contrast and smooth skin.",
+  "approximate": false
 }

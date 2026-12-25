@@ -615,5 +615,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "short_description_vi": "Chuẩn vàng chân dung — màu da tự nhiên, chịu quá sáng xuất sắc.",
+  "short_description_en": "Gold-standard portrait negative with natural skin tones and immense overexposure latitude.",
+  "approximate": false
 }

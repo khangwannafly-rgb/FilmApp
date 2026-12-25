@@ -1,12 +1,13 @@
 # Tài liệu Nguồn Datasheet Chính Hãng & Giấy Phép Thư Viện (FilmApp)
 
-Tài liệu này tuân thủ nghiêm ngặt **Mục 9 (Luật cứng)** trong [SPEC.md](SPEC.md) và [AGENTS.md](../AGENTS.md):
-- Mọi tham số cuộn phim đều truy xuất từ datasheet chính hãng; mọi giá trị ước lượng đều gắn nhãn `"confidence": "estimated"`.
-- Báo cáo rõ giấy phép của toàn bộ thư viện, công cụ, profile và âm thanh. **0 dòng code GPL/LGPL**.
+Tài liệu này tuân thủ nghiêm ngặt **Mục 9 (Luật cứng)** trong [SPEC.md](SPEC.md), [AGENTS.md](../AGENTS.md) và [docs/spec/6-features.md](spec/6-features.md):
+- Mọi tham số cuộn phim đều truy xuất từ datasheet chính hãng/lưu trữ chính hãng; mọi giá trị ước lượng đều gắn nhãn `"confidence": "estimated"`. **Không bịa số liệu phim.**
+- Mọi ống kính đều ghi nguồn thông số quang học (`specs_source`); đặc tính render chưa có phép đo phòng thí nghiệm gắn nhãn `"confidence": "estimated"`.
+- Báo cáo rõ giấy phép của toàn bộ thư viện, công cụ, profile và âm thanh. **0 dòng code GPL/LGPL.**
 
 ---
 
-## 1. Danh mục 16 cuộn phim & Nguồn Datasheet Chính Hãng
+## 1. Danh mục 37 cuộn phim & Nguồn Datasheet Chính Hãng
 
 ### Đợt 1 (3 cuộn chuẩn hóa cốt lõi)
 | Mã profile | Tên hiển thị | Hãng & Tài liệu | Quy trình | ISO thật / DX | Cân bằng màu | Độ tin cậy đường cong |
@@ -15,41 +16,73 @@ Tài liệu này tuân thủ nghiêm ngặt **Mục 9 (Luật cứng)** trong [S
 | `kodak_gold_200` | Kodak Gold 200 | Kodak Alaris `E-7022` (Rev. Feb 2016) | C-41 | 200 | 5500K | `datasheet` (vector PDF) |
 | `kodak_trix_400` | Kodak Tri-X 400 | Kodak Alaris `F-4017` (Rev. Feb 2016) | B&W | 400 | 5500K | `datasheet` (vector PDF) |
 
-### Đợt 2 (13 cuộn mở rộng sau khi Đợt 1 qua nghiệm thu)
+### Đợt 2 (13 cuộn mở rộng nền tảng)
 | Mã profile | Tên hiển thị | Hãng & Tài liệu | Quy trình | ISO thật / DX | Cân bằng màu | Độ tin cậy đường cong |
 |---|---|---|---|---|---|---|
 | `kodak_portra_160` | Kodak Portra 160 | Kodak Alaris `E-4051` (Rev. Feb 2016) | C-41 | 160 | 5500K | `datasheet` (vector PDF) |
-| `kodak_portra_800` | Kodak Portra 800 | Kodak Alaris `E-4040` (Rev. Feb 2016) | C-41 | 800 | 5500K | `datasheet` (vector PDF, có cả Push 1/2) |
+| `kodak_portra_800` | Kodak Portra 800 | Kodak Alaris `E-4040` (Rev. Feb 2016) | C-41 | 800 | 5500K | `datasheet` (vector PDF) |
 | `kodak_ektar_100` | Kodak Ektar 100 | Kodak Alaris `E-4046` (Rev. Feb 2016) | C-41 | 100 | 5500K | `datasheet` (vector PDF) |
 | `kodak_ultramax_400` | Kodak UltraMax 400 | Kodak Alaris `E-7023` (Rev. Feb 2016) | C-41 | 400 | 5500K | `datasheet` (vector PDF) |
-| `fujifilm_400` | Fujifilm 400 (Superia X-TRA 400) | FUJIFILM `AF3-151E` (Superia X-TRA 400 [CH]) | C-41 | 400 | 5500K | `datasheet` (số hóa lưới PDF) |
+| `fujifilm_400` | Fujifilm 400 (Superia X-TRA 400) | FUJIFILM `AF3-151E` | C-41 | 400 | 5500K | `datasheet` (số hóa lưới PDF) |
 | `cinestill_800t` | CineStill 800T (Vision3 500T Base) | Eastman Kodak `H-1-5219` (Mar 2022, bỏ remjet) | C-41 | 500 / EI 800 | 3200K | `datasheet` (gốc 5219) + halation `estimated` |
 | `kodak_ektachrome_e100` | Kodak Ektachrome E100 | Kodak Alaris `E-4000` (Rev. Aug 2018) | E-6 | 100 | 5500K | `datasheet` (vector PDF, Status A) |
 | `fuji_velvia_50` | Fujichrome Velvia 50 | FUJIFILM `AF3-0221E2` (RVP50) | E-6 | 50 | 5500K | `datasheet` (số hóa lưới PDF, Status A) |
 | `fuji_provia_100f` | Fujichrome Provia 100F | FUJIFILM `AF3-036E` (RDP III) | E-6 | 100 | 5500K | `datasheet` (số hóa lưới PDF, Status A) |
 | `kodak_tmax_100` | Kodak T-Max 100 | Kodak Alaris `F-4016` (Rev. Oct 2007) | B&W | 100 | 5500K | `datasheet` (số hóa lưới PDF D-76) |
 | `kodak_tmax_400` | Kodak T-Max 400 | Kodak Alaris `F-4043` (Rev. Feb 2016) | B&W | 400 | 5500K | `datasheet` (vector PDF D-76) |
-| `ilford_hp5_plus` | Ilford HP5 Plus 400 | HARMAN / ILFORD `HP5-Plus_201811.pdf` (Nov 2018) | B&W | 400 | 5500K | `datasheet` ($T_a = T_m^{1.31}$) |
-| `ilford_delta_3200` | Ilford Delta 3200 Professional | HARMAN / ILFORD `Delta-3200_201811.pdf` (Nov 2018) | B&W | 1000 / EI 3200 | 5500K | `datasheet` ($T_a = T_m^{1.33}$, 4 đường DD-X) |
+| `ilford_hp5_plus` | Ilford HP5 Plus 400 | HARMAN / ILFORD `HP5-Plus` (Nov 2018) | B&W | 400 | 5500K | `datasheet` ($T_a = T_m^{1.31}$) |
+| `ilford_delta_3200` | Ilford Delta 3200 Professional | HARMAN / ILFORD `Delta-3200` (Nov 2018) | B&W | 1000 / EI 3200 | 5500K | `datasheet` ($T_a = T_m^{1.33}$) |
 
-> [!NOTE]
-> Các tham số không công bố dạng số trong datasheet (như cường độ halation, ma trận ức chế chéo DIR couplers, kích thước cụm hạt `grain_clump_um` quy đổi sang không gian mật độ 36×24mm, MTF của Gold 200 / UltraMax 400 / HP5 Plus / Delta 3200) đều ghi rõ `"confidence": "estimated"` cùng lý do trong từng file JSON tại thư mục `films/`.
+### Đợt 3 — Mở rộng Feature Update v6 (21 cuộn mới số hóa từ datasheet PDF chính hãng / lưu trữ)
+| Mã profile | Tên hiển thị | Hãng & Tài liệu | Quy trình | ISO thật / DX | Cân bằng màu | Độ tin cậy đường cong |
+|---|---|---|---|---|---|---|
+| `kodak_vision3_500t` | Kodak Vision3 500T | Eastman Kodak `H-1-5219` (Mar 2022) | **ECN-2** | 500 | 3200K | `datasheet` (số hóa PDF, remjet active) |
+| `kodak_vision3_50d` | Kodak Vision3 50D | Eastman Kodak `H-1-5203` / `TI-2657` (Mar 2022) | **ECN-2** | 50 | 5500K | `datasheet` (số hóa PDF, RMS ~4.5) |
+| `kodak_vision3_250d` | Kodak Vision3 250D | Eastman Kodak `5207/7207` (`K-1166`, 2025) | **ECN-2** | 250 | 5500K | `datasheet` (số hóa PDF, 10s +1 stop) |
+| `kodak_vision3_200t` | Kodak Vision3 200T | Eastman Kodak `H-1-5213` (Mar 2022) | **ECN-2** | 200 | 3200K | `datasheet` (số hóa PDF) |
+| `cinestill_50d` | CineStill 50D | Dựa trên Kodak `H-1-5203` (bỏ remjet, C-41) | C-41 | 50 | 5500K | `datasheet` (gốc 5203) + halation `estimated` |
+| `kodak_kodachrome_64` | Kodak Kodachrome 64 | Eastman Kodak `E-88` (Jun 2009, lưu trữ) | **K-14** | 64 | 5500K | `datasheet` (**vector PDF**, RMS 10) |
+| `kodak_tmax_p3200` | Kodak T-Max P3200 | Kodak Alaris `F-4001` (Rev. Mar 2018) | B&W | 800 / EI 3200 | 5500K | `datasheet` (**vector PDF**, RMS 18) |
+| `kodak_pro_image_100` | Kodak Pro Image 100 | Eastman Kodak `E-4L` (Jul 1997, lưu trữ) | C-41 | 100 | 5500K | `datasheet` (**vector PDF**, Gray Card R 1.03–1.23) |
+| `fuji_c200` | Fujicolor C200 | FUJIFILM `AF3-0249E` (`17.05-BX`) | C-41 | 200 | 5500K | `datasheet` (số hóa PDF, RMS 4) |
+| `fuji_superia_xtra_400` | Fujifilm Superia X-Tra 400 | FUJIFILM `AF3-151E` | C-41 | 400 | 5500K | `datasheet` (số hóa PDF, 4th color layer) |
+| `fuji_pro_400h` | Fujicolor Pro 400H | FUJIFILM `AF3-176E` (lưu trữ) | C-41 | 400 | 5500K | `datasheet` (số hóa PDF, RMS 4, 4th cyan layer) |
+| `fuji_velvia_100` | Fujichrome Velvia 100 | FUJIFILM `AF3-202E` (RVP100) | E-6 | 100 | 5500K | `datasheet` (số hóa PDF, RMS 8) |
+| `fuji_astia_100f` | Fujichrome Astia 100F | FUJIFILM `AF3-149E` (RAP100F, lưu trữ) | E-6 | 100 | 5500K | `datasheet` (số hóa PDF, RMS 7) |
+| `fuji_acros_100_ii` | Fujifilm Neopan 100 Acros II | FUJIFILM `AF3-0258E` (`20.02-BX`) | B&W | 100 | 5400K | `datasheet` (số hóa PDF, RMS 7, <120s 0 reciprocity) |
+| `ilford_xp2_super` | Ilford XP2 Super 400 | HARMAN / ILFORD `XP2 SUPER` (Nov 2018) | **B&W C-41** | 400 | 5500K | `datasheet` ($T_a = T_m^{1.31}$) |
+| `ilford_pan_f_plus_50` | Ilford Pan F Plus 50 | HARMAN / ILFORD `PAN F PLUS` (Dec 2018) | B&W | 50 | 5500K | `datasheet` ($T_a = T_m^{1.33}$) |
+| `ilford_fp4_plus` | Ilford FP4 Plus 125 | HARMAN / ILFORD `FP4 PLUS` (Nov 2018) | B&W | 125 | 5500K | `datasheet` ($T_a = T_m^{1.26}$) |
+| `ilford_delta_100` | Ilford Delta 100 | HARMAN / ILFORD `DELTA 100` (Nov 2018) | B&W | 100 | 5500K | `datasheet` ($T_a = T_m^{1.26}$) |
+| `ilford_delta_400` | Ilford Delta 400 | HARMAN / ILFORD `DELTA 400` (Nov 2018) | B&W | 400 | 5500K | `datasheet` ($T_a = T_m^{1.41}$) |
+| `foma_fomapan_100` | Fomapan 100 Classic | FOMA BOHEMIA `FOMAPAN 100` (05/22) | B&W | 100 | 5500K | `datasheet` (RMS 13.5, Schwarzschild 1/10/100s) |
+| `foma_fomapan_400` | Fomapan 400 Action | FOMA BOHEMIA `FOMAPAN 400` (04/23) | B&W | 400 | 5500K | `datasheet` (RMS 17.5, Schwarzschild 1/10/100s) |
+
+> [!IMPORTANT]
+> **6 cuộn phim KHÔNG có datasheet đường cong D-log E chính thức từ nhà sản xuất** (`Kodak ColorPlus 200`, `CineStill 400D`, `Agfa Vista 200`, `Harman Phoenix 200`, `Lomography Color Negative 400`, `LomoChrome Purple`) **CHƯA được tạo** để tuân thủ Luật cứng #1 — chỉ bổ sung gắn nhãn `"approximate"` sau khi người dùng xác nhận đồng ý.
 
 ---
 
-## 2. Giấy phép Thư viện, Công cụ & Tài nguyên Âm thanh
+## 2. Danh mục 24 Ống kính Data-Driven (`lenses/*.json`) & Nguồn Thông Số
+
+- Toàn bộ 22 ống kính SLR (`Nikon` 4, `Canon` 3, `Zeiss` 5, `Leica R` 2, `Pentax` 1, `Minolta` 1, `Olympus` 1, `Soviet` 2, `Toys` 3) và 2 ống kính Point-and-Shoot (`pns_fixed_35.json`, `pns_zoom_38_90.json`) được định nghĩa hoàn toàn trong `lenses/*.json`.
+- **Nguồn thông số cơ học** (tiêu cự, dải khẩu, khoảng lấy nét gần nhất, số lá khẩu): trích dẫn công khai từ tài liệu chính hãng/lưu trữ ống kính (`Nikon Imaging / MIR`, `Canon Camera Museum`, `Zeiss Contax C/Y datasheets`, `Leica R lens datasheets`, `Pentax Forums / Asahi Optical`, `Minolta SR / Rokkor files`, `Olympus OM Zuiko`, `KMZ Zenit / LZOS`, `Holga/Lomo/pinhole optical geometry`) trong trường `specs_source` của từng file JSON.
+- **Đặc tính quang học mô phỏng** (`distortion_k1/k2`, `vignette_strength`, `chromatic_aberration`, `flare_strength`, `bokeh_swirl/softness`, `edge_softness`): gắn rõ `"confidence": "estimated"` trong từng file JSON.
+- **Tên hiển thị**: chỉ dùng chữ thuần trong JSON (`display_name`) để người dùng tự đổi tên nếu muốn; **0 logo hay hình vẽ sao chép từ hãng**.
+
+---
+
+## 3. Giấy phép Thư viện, Công cụ & Tài nguyên Âm thanh
 
 ### Ứng dụng iOS (`ios/FilmApp/`)
 - **100% khung Apple SDK gốc (Apple SDK License):** `SwiftUI`, `UIKit`, `AVFoundation`, `CoreImage`, `Metal`, `CoreMotion`, `CoreHaptics`, `Photos`, `UserNotifications`, `UniformTypeIdentifiers`, `simd`. **Không phụ thuộc bất kỳ gói CocoaPods hay Swift Package bên thứ ba nào.**
-- **Âm thanh cơ khí (`Core/MechanicalAudioHaptics.swift`):** **100% tự tổng hợp PCM bằng toán học** (procedural synthesis ngay trên iPhone, không sao chép hay tải file âm thanh bản quyền của bất kỳ hãng máy ảnh nào). Toàn quyền sở hữu bởi dự án FilmApp.
+- **Âm thanh cơ khí (`Core/MechanicalAudioHaptics.swift`):** **100% tự tổng hợp PCM bằng toán học** (gồm màn trập, gương lật, cần lên phim, vòng khẩu/tốc/nét, và tiếng khóa ngàm bayonet tháo/lắp ống kính `.lensReleaseClick` / `.lensTwistMount`), không sao chép âm thanh bản quyền hãng.
+- **Box art thẻ phim (`Views/ModernCameraComponents.swift`):** 100% đồ họa hình học SwiftUI nguyên bản, không dùng hình/logo hộp phim có bản quyền.
 - **Lưu trữ & ZIP (`Core/StorageManager.swift`):** Tự viết hoàn toàn bằng Swift (PKZIP Store mode + IEEE 802.3 CRC-32), 0 thư viện ngoài.
-- **TIFF 16-bit (`Engine/MetalFilmEngine.swift`):** Tự viết bộ mã hóa TIFF 16-bit RGB không nén theo chuẩn TIFF 6.0, 0 thư viện ngoài.
-- **CIEDE2000 (`Engine/ColorCheckerCalibrator.swift`):** Tự cài đặt theo công thức chuẩn học thuật Sharma, Wu & Dalal (2005), 0 thư viện ngoài.
+- **TIFF 16-bit (`Engine/MetalFilmEngine.swift`):** Tự viết bộ mã hóa TIFF 16-bit RGB không nén chuẩn TIFF 6.0.
+- **CIEDE2000 (`Engine/ColorCheckerCalibrator.swift`):** Tự cài đặt theo Sharma, Wu & Dalal (2005).
 
-### Engine Tham Chiếu Python & Build CI (chỉ dùng trên Windows / GitHub Actions)
-- **XcodeGen** (MIT License) — chỉ dùng lúc sinh `.xcodeproj` trên GitHub Actions, không nhúng vào binary iOS.
-- **NumPy** (BSD-3-Clause License) — toán học ma trận trên Windows.
-- **SciPy** (BSD-3-Clause License) — nội suy PCHIP, lọc Gaussian và tối ưu least-squares trên Windows.
-- **Pillow** (MIT-CMU / HPND License) — đọc/ghi JPEG kiểm thử trên Windows.
-- **rawpy** (MIT License, wrap LibRaw CDDL-1.0/LGPL-2.1) — chỉ dùng chạy script thử nghiệm offline trên máy tính Windows của bạn, **KHÔNG liên kết vào ứng dụng iOS** (iOS dùng `CIRAWFilter` gốc của Apple).
-- **Xác nhận tuân thủ Luật cứng #3:** Dự án **KHÔNG chứa hay sao chép bất kỳ mã nguồn GPL/GPLv3 nào** (không dùng `spektrafilm` hay bất kỳ repo GPL nào).
+### Engine Tham Chiếu Python & Build CI (chỉ chạy trên Windows / GitHub Actions)
+- **XcodeGen** (MIT License) — sinh `.xcodeproj` tự động trên GitHub Actions, không nhúng vào binary iOS.
+- **NumPy** (BSD-3-Clause), **SciPy** (BSD-3-Clause), **Pillow** (MIT-CMU / HPND), **rawpy** (MIT wrapper cho LibRaw, chỉ chạy offline trên Windows, KHÔNG liên kết vào iOS).
+- **Xác nhận tuân thủ Luật cứng #3:** Dự án **KHÔNG chứa hay sao chép bất kỳ mã nguồn GPL/GPLv3 nào**.

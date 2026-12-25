@@ -7,7 +7,7 @@ final class FilmAppFullTests: XCTestCase {
 
     func testAll16BundledFilmProfilesLoadAndValidate() {
         let profiles = FilmProfileLibrary(bundle: .main).profiles
-        XCTAssertEqual(profiles.count, 16, "Expected all 16 official film profiles (3 Batch 1 + 13 Batch 2) bundled in FilmApp.app")
+        XCTAssertGreaterThanOrEqual(profiles.count, 37, "Expected all 37 official-datasheet film profiles bundled in FilmApp.app")
 
         let ids = Set(profiles.map(\.id))
         let expected: Set<String> = [
@@ -15,9 +15,15 @@ final class FilmAppFullTests: XCTestCase {
             "kodak_portra_160", "kodak_portra_800", "kodak_ektar_100",
             "kodak_ultramax_400", "fujifilm_400", "cinestill_800t",
             "kodak_ektachrome_e100", "fuji_velvia_50", "fuji_provia_100f",
-            "kodak_tmax_100", "kodak_tmax_400", "ilford_hp5_plus", "ilford_delta_3200"
+            "kodak_tmax_100", "kodak_tmax_400", "ilford_hp5_plus", "ilford_delta_3200",
+            "kodak_vision3_500t", "kodak_vision3_50d", "kodak_vision3_250d", "kodak_vision3_200t",
+            "cinestill_50d", "kodak_kodachrome_64", "kodak_tmax_p3200", "kodak_pro_image_100",
+            "fuji_c200", "fuji_superia_xtra_400", "fuji_pro_400h", "fuji_velvia_100",
+            "fuji_astia_100f", "fuji_acros_100_ii", "ilford_pan_f_plus_50", "ilford_fp4_plus",
+            "ilford_delta_100", "ilford_delta_400", "ilford_xp2_super",
+            "foma_fomapan_100", "foma_fomapan_400"
         ]
-        XCTAssertEqual(ids, expected)
+        XCTAssertTrue(expected.isSubset(of: ids), "Missing film profiles: \(expected.subtracting(ids))")
 
         // Verify Delta 3200 true ISO 1000 vs DX EI 3200 and CineStill 800T 3200K Tungsten
         if let delta = profiles.first(where: { $0.id == "ilford_delta_3200" }) {
@@ -29,6 +35,48 @@ final class FilmAppFullTests: XCTestCase {
             XCTAssertEqual(cs.dxISO, 800.0, accuracy: 1e-6)
             XCTAssertEqual(cs.color_balance_kelvin.value, 3200.0, accuracy: 1e-6)
             XCTAssertGreaterThan(cs.halation.strength, 0.3)
+        }
+        // Verify new processes: ECN-2, K-14, B&W C-41
+        if let v500 = profiles.first(where: { $0.id == "kodak_vision3_500t" }) {
+            XCTAssertTrue(v500.isECN2)
+            XCTAssertEqual(v500.processShaderCode, 3)
+            XCTAssertLessThan(v500.halation.strength, 0.1)
+        }
+        if let k64 = profiles.first(where: { $0.id == "kodak_kodachrome_64" }) {
+            XCTAssertTrue(k64.isK14)
+            XCTAssertTrue(k64.isSlide)
+            XCTAssertEqual(k64.processShaderCode, 2)
+        }
+        if let xp2 = profiles.first(where: { $0.id == "ilford_xp2_super" }) {
+            XCTAssertTrue(xp2.isBWC41)
+            XCTAssertTrue(xp2.isBW)
+            XCTAssertEqual(xp2.process.value, "C-41")
+        }
+    }
+
+    func testDataDrivenLensLibraryCameraRoutingFreeZoomAndLowMPWarning() {
+        let lib = LensLibrary(bundle: .main)
+        XCTAssertGreaterThanOrEqual(lib.slrLenses.count, 22, "Expected all 22 data-driven SLR lenses loaded from lenses/*.json")
+
+        // Focal length -> physical camera rule (<26mm ultrawide, 26-76mm wide, 77mm+ tele)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 16), .ultraWide)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 20), .ultraWide)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 26), .wide)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 50), .wide)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 76), .wide)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 77), .telephoto)
+        XCTAssertEqual(VirtualLensSpec.physicalCamera(forFocalLength: 135), .telephoto)
+
+        // Variable zoom lens (Canon EF 28-135mm f/3.5-5.6)
+        if let efZoom = lib.lens(for: "canon_ef_28_135_f35_56") {
+            XCTAssertTrue(efZoom.is_zoom)
+            XCTAssertEqual(efZoom.maxAperture(atFocalLength: 28), 3.5, accuracy: 0.05)
+            XCTAssertEqual(efZoom.maxAperture(atFocalLength: 135), 5.6, accuracy: 0.05)
+            XCTAssertTrue(VirtualLensSpec.isUnder3MP(atFocalLength: 75))   // 75/26 = 2.88x -> 1.30MP < 3MP!
+            XCTAssertFalse(VirtualLensSpec.isUnder3MP(atFocalLength: 77))  // Tele 77mm -> 1.0x -> 10.84MP!
+            XCTAssertFalse(VirtualLensSpec.isUnder3MP(atFocalLength: 135)) // 135/77 = 1.75x -> 3.53MP >= 3MP!
+        } else {
+            XCTFail("canon_ef_28_135_f35_56 missing from LensLibrary")
         }
     }
 

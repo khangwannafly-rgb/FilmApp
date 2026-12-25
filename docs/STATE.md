@@ -1,6 +1,6 @@
 # FilmApp — Trạng thái dự án (STATE)
 
-Cập nhật lần cuối: 2026-12-25 (Hoàn tất Bước 2 — Modern UI Mockup B)
+Cập nhật lần cuối: 2026-12-25 (Hoàn tất Mục 1 Modern UI, Mục 2 22+2 Ống kính Data-driven, Mục 3 Free Zoom, và Mục 4 37 cuộn phim có datasheet PDF chính hãng + quy trình ECN-2 / K-14 / B&W C-41)
 
 ---
 
@@ -9,51 +9,60 @@ Cập nhật lần cuối: 2026-12-25 (Hoàn tất Bước 2 — Modern UI Mocku
 - [AGENTS.md](../AGENTS.md) — Luật cứng và nguyên tắc bắt buộc.
 - [docs/SPEC.md](SPEC.md) — Đặc tả nền tảng (GĐ 0 → GĐ 5).
 - [docs/spec/6-features.md](spec/6-features.md) — Bản cập nhật tính năng (ghi đè đặc tả cũ ở các điểm khác biệt).
-- `docs/spec/2-film.md` — **Chưa có trong repo**; hiện áp dụng quy tắc số liệu phim của `docs/SPEC.md` + `AGENTS.md` + `docs/spec/6-features.md`.
+- [docs/DATASHEETS-AND-LICENSES.md](DATASHEETS-AND-LICENSES.md) — Toàn bộ nguồn datasheet phim, nguồn thông số 22+2 ống kính và giấy phép thư viện/âm thanh.
+- `docs/spec/2-film.md` — **Chưa có trong repo**; áp dụng nguyên tắc số liệu phim từ `docs/SPEC.md` + `AGENTS.md` + `docs/spec/6-features.md`.
 
 ---
 
-## 2. Trạng thái nghiệm thu nền tảng & Đợt 1
+## 2. Trạng thái kiểm chứng trung thực (Windows vs macOS CI vs iPhone 13 Pro)
 
 | Hạng mục | Windows (Python / Static) | macOS CI (`macos-15`) | iPhone 13 Pro thật |
 |---|---|---|---|
-| GĐ 0–5 + tối ưu `de5c951` | PASS (`verify_phase0.py` + 15/15 unittest) | **Chưa chạy / chưa xác nhận** | **Chưa chạy / chưa xác nhận** |
-| **Phim Đợt 1** (`Portra 400`, `Gold 200`, `Tri-X 400`) | **PASS** (gray card ±0.10, −3..+5 stop, hạt 36×24mm, ISO ×2 = −1 stop, WB cố định, golden 45 ca) | **Chưa nghiệm thu** | **Chưa nghiệm thu** |
-| Metal GPU Self-Test (45 ca) | Golden vectors đã xuất (`tests/golden_reference_phase1.json`) | **Chưa chạy XCTest Simulator** | **Chưa chạy trên chip A15** |
+| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (37 phim JSON + Swift Codable, 24 ống kính JSON, 30 trường Metal↔Swift, 161/161 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | **Chưa chạy lần cập nhật này** | — |
+| Unit tests Python (`unittest discover`) | **PASS 20/20** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`) | **Chưa chạy lần cập nhật này** | — |
+| **Phim Đợt 1** (`Portra 400`, `Gold 200`, `Tri-X 400`) | **PASS** (gray card ±0.10, −3..+5 stop, hạt 36×24mm, ISO ×2 = −1 stop, WB cố định, golden 45 ca) | **Chưa nghiệm thu trên iOS** | **Chưa nghiệm thu trên máy thật** |
+| Biên dịch Swift/Metal + XCTest + `.ipa` | Không có Xcode trên Windows | **Chưa chạy sau commit mới** | **Chưa cài thử trên iPhone 13 Pro** |
 
 ---
 
 ## 3. Hiện trạng mã nguồn theo 4 mục của `docs/spec/6-features.md`
 
-### Mục 1 — Modern UI
-- **Trạng thái:** Đã hoàn tất code **Bước 2** theo **Mockup B (*Tactile Dual-Axis*)**, màu nhấn duy nhất `#F59E0B` (đã kiểm tra tĩnh & unit test trên Windows; **chưa kiểm chứng biên dịch Xcode/iPhone 13 Pro thật**).
-- **Đã có:**
-  - `ios/FilmApp/Views/ModernCameraComponents.swift`: hệ kính mờ `.modernGlass`, `SlimHorizontalGestureDial`, `SlimVerticalGestureDial` (detent ticks + âm thanh + CoreHaptics + lò xo 120Hz), `LensCarouselOverlay`, `FilmCarouselOverlay` (lọc Hãng/Loại/ISO + artwork hình học nguyên bản).
-  - `ios/FilmApp/Camera/CameraPreviewView.swift`: thêm `videoGravity` hỗ trợ full-screen `.resizeAspectFill`.
-  - `ios/FilmApp/Views/SLRCameraView.swift` & `PointAndShootView.swift`: khung ngắm toàn màn hình quang học tự nhiên (không phủ màu phim), thanh dial dọc Nét/Zoom cạnh phải, 2 thanh dial ngang Khẩu/Tốc ở đáy, carousel vuốt ngang ống kính & phim.
+### Mục 1 — Modern UI (Hoàn tất code theo Mockup B)
+- Full-screen viewfinder quang học tự nhiên (`.resizeAspectFill`), **tuyệt đối không phủ màu phim lên khung ngắm**.
+- Kính mờ `.modernGlass`, chữ số lớn rõ (`monospacedDigit`), 1 màu nhấn duy nhất (`#F59E0B`), lò xo mượt 120Hz.
+- Thanh dial cử chỉ mỏng (`SlimHorizontalGestureDial`, `SlimVerticalGestureDial`) cho Khẩu, Tốc, Nét, Zoom có vạch detent, âm thanh cơ khí tự tổng hợp & CoreHaptics.
+- Carousel thẻ vuốt ngang cho chọn ống kính & chọn phim.
 
-### Mục 2 — Data-driven Lenses (0/22 ống kính theo danh sách mới)
-- **Trạng thái:** Chưa bắt đầu (chờ xong Modern UI).
-- **Hiện có:** 5 ống SLR generic + 1 ống PnS 35mm + 4 bậc PnS zoom đang hard-code trong `FilmProfileLoader.swift` & `engine/optics.py`. Chưa có `lenses/*.json`, chưa có CA / flare trong Metal / bokeh theo lá khẩu / fisheye / toy / pinhole, chưa nối camera `<26mm` Ultra-Wide trong `AnalogCaptureController`, chưa cảnh báo `<3MP`, chưa có animation + âm thanh tháo/lắp ống kính.
+### Mục 2 — Data-driven Lenses (Hoàn tất 22/22 SLR + 2 PnS = 24 file `lenses/*.json`)
+- Kiến trúc hoàn toàn data-driven: 1 file JSON / ống kính trong `lenses/`, thêm ống mới không cần sửa code; `project.yml` đã đóng gói thư mục `lenses/`.
+- Toàn bộ 22 ống SLR trải 9 hãng (`Nikon` 4, `Canon` 3, `Zeiss` 5, `Leica R` 2, `Pentax` 1, `Minolta` 1, `Olympus` 1, `Soviet` 2, `Toys` 3) + `pns_fixed_35.json` + `pns_zoom_38_90.json`. Tên hiển thị chỉ dạng chữ nằm trong JSON (0 logo/artwork sao chép), có trích dẫn `specs_source` và gắn nhãn `"confidence": "estimated"` cho đặc tính quang học chưa có đo lab.
+- Quang học nâng cấp đồng bộ giữa Python (`engine/optics.py`) và Metal (`FilmPipelineShaders.metal`, 30 trường SIMD4): méo fisheye/k1+k2, quang sai màu ngang (CA), flare/veiling glare vùng sáng gắt, bokeh xoáy (Helios/Jupiter), soft-focus glow, viền mềm ống nhựa, nhiễu xạ + suy giảm $\cos^4\theta$ lỗ kim pinhole.
+- Đổi ống kính có nút mở ngàm bayonet → xoay tháo → khóa lắp (animation + âm thanh `.lensReleaseClick` / `.lensTwistMount`), nhóm theo hãng, **tuyệt đối không ảnh hưởng cuộn phim đang lắp**.
+- Chọn camera vật lý theo tiêu cự: `<26mm` Ultra-Wide 13mm, `26–76mm` Wide 26mm, `77mm+` Tele 77mm (chỉ RAW từ camera vật lý, cấm virtual multi-cam); cảnh báo `<3MP` tự động khi crop vượt ngưỡng.
 
-### Mục 3 — Free Zoom
-- **Trạng thái:** Chưa bắt đầu.
-- **Hiện có:** SLR chưa hỗ trợ ống zoom biến thiên khẩu (`EF 28-135 f/3.5-5.6`); PnS đang dùng zoom nhảy 4 bậc (`38/50/80/90mm`); đổi camera vật lý Wide ↔ Tele tại mốc `77mm` hiện còn khựng ~200–350ms.
+### Mục 3 — Free Zoom (Hoàn tất SLR `EF 28–135mm` & PnS `38–90mm`)
+- SLR: `Canon EF 28-135mm f/3.5-5.6` zoom liên tục bằng dial dọc (nút chuyển `NÉT ↔ ZOOM`) hoặc chụm 2 ngón (pinch), khẩu tối đa nội suy liên tục `f/3.5–5.6`.
+- Point-and-Shoot: thay zoom nhảy 4 bậc bằng zoom liên tục `38–90mm` (`f/3.8–8.0`), điều khiển bằng dial dọc hoặc chụm 2 ngón.
+- Chuyển camera vật lý Wide (`<77mm`) ↔ Tele (`≥77mm`) kèm bù zoom FOV và hiệu ứng làm mờ ngắn che điểm chuyển để tránh giật hình trên khung ngắm (cần kiểm chứng thực tế trên iPhone 13 Pro).
 
-### Mục 4 — Films (16 cuộn hiện có trong `films/`, thiếu 26 cuộn theo danh sách mới)
-- **Trạng thái:** Chưa bắt đầu đợt mở rộng mới (Đợt 1 chưa nghiệm thu trên phần cứng iPhone 13 Pro).
-- **Hiện có (16 cuộn):**
-  - Đợt 1 (3): `kodak_portra_400`, `kodak_gold_200`, `kodak_trix_400`
-  - Đã có khớp danh sách mới (12): `kodak_portra_160`, `kodak_portra_800`, `kodak_ektar_100`, `kodak_ultramax_400`, `kodak_ektachrome_e100`, `kodak_tmax_100`, `kodak_tmax_400`, `cinestill_800t`, `fuji_velvia_50`, `fuji_provia_100f`, `ilford_hp5_plus`, `ilford_delta_3200`
-  - Khác danh sách mới (1): `fujifilm_400`
-- **Còn thiếu (26 cuộn + quy trình mới):** `ECN-2`, `K-14`, tách `film_type` cho `XP2 Super` (B&W trong C-41), đảo phổ `LomoChrome Purple`, siêu dữ liệu thẻ phim (`brand`, `film_type`, `short_description`, `approximate`, original box art), bộ lọc `brand + type + ISO`, và công cụ render so sánh 4 cuộn/đợt trên cùng 1 ảnh mẫu.
-
----
-
-## 4. Lộ trình thực hiện từng bước (1 bước / lượt duyệt)
-
-- [x] **Bước 1:** Khởi tạo `docs/STATE.md` + Trình bày **2 bản Mockup cho Mục 1 (Modern UI)** → Người dùng đã chọn **Mockup B (*Tactile Dual-Axis*)**.
-- [x] **Bước 2:** Code **Modern UI theo Mockup B** (full-screen viewfinder, translucent panels, 1 màu nhấn `#F59E0B`, slim gesture dials dọc/ngang 120Hz có detent + sound + haptics, swipeable card carousels cho lens & film, giữ tuyệt đối không phủ màu phim lên viewfinder) + checklist test. *(Đã kiểm tra tĩnh trên Windows; chờ test trên macOS CI & iPhone 13 Pro thật.)*
-- [ ] **Bước 3:** Kiến trúc **Data-driven Lenses (`lenses/*.json`)** + nâng cấp quang học (CA, flare, bokeh, fisheye/toy/pinhole, camera `<26 / 26–76 / 77+`, cảnh báo `<3MP`, animation + âm thanh tháo/lắp ống) + **Đợt ống kính 1 (5 ống khác hãng)**.
-- [ ] **Bước 4–7:** Các đợt ống kính tiếp theo (5 ống/đợt) + **Mục 3 Free Zoom** (SLR `EF 28-135` & PnS `38–90mm` liên tục, chuyển Wide ↔ Tele mốc 77mm mượt không nhảy khung hình).
-- [ ] **Bước 8+:** Nâng cấp engine quy trình `ECN-2`, `K-14`, `B&W C-41 (XP2)` + schema thẻ phim & bộ lọc + **Đợt phim 4 cuộn/lần** kèm ảnh render so sánh trên cùng 1 ảnh mẫu.
+### Mục 4 — Films (37/43 cuộn đã số hóa từ datasheet PDF chính hãng; 6 cuộn chờ duyệt `"approximate"`)
+- Đã bổ sung đầy đủ quy trình hóa học mới đồng bộ Python + Metal:
+  - **`ECN-2`** (đường cong in 2383 cinema & DI scan, remjet giữ halation cực thấp).
+  - **`K-14`** (Kodachrome 64 slide quy đổi Status A → E.N.D. trung tính + độ tương phản chiếu K-14).
+  - **`B&W C-41` (`bw_c41`)** cho `Ilford XP2 Super 400`.
+- Đã cập nhật bộ lọc Film Picker theo **Hãng / Loại (`C-41`, `ECN-2`, `E-6`, `K-14`, `B&W`, `B&W C-41`) / ISO**, thẻ có ISO, loại, 24/36 kiểu, mô tả ngắn song ngữ, box art hình học nguyên bản và nhãn `APPROX` sẵn sàng.
+- **37 cuộn phim đã có trong `films/` (100% số hóa từ PDF datasheet chính hãng/lưu trữ, 0 bịa số liệu):**
+  - 16 cuộn nền tảng (Đợt 1 & Đợt 2): `Portra 400`, `Gold 200`, `Tri-X 400`, `Portra 160`, `Portra 800`, `Ektar 100`, `UltraMax 400`, `Fujifilm 400`, `CineStill 800T`, `Ektachrome E100`, `Velvia 50`, `Provia 100F`, `T-Max 100`, `T-Max 400`, `HP5 Plus`, `Delta 3200`.
+  - **21 cuộn mới số hóa (5 đợt, đã xuất 6 ảnh lưới so sánh 4 cuộn trên cùng 1 ảnh mẫu tại `captures/comparisons/`):**
+    - Đợt 1 (`round1_processes_contrast.jpg`): `Kodak Vision3 500T` (`H-1-5219`), `Kodak Kodachrome 64` (`E-88` vector PDF), `Ilford XP2 Super 400` (`Nov 2018`), `Fujicolor Pro 400H` (`AF3-176E`).
+    - Đợt 2 (`round2_extremes.jpg`): `Kodak Vision3 50D` (`H-1-5203`), `Kodak T-Max P3200` (`F-4001` vector PDF), `Fujichrome Velvia 100` (`AF3-202E`), `Fomapan 100 Classic` (`FOMA 05/22`).
+    - Đợt 3 (`round3_daylight_portraits.jpg`): `Kodak Vision3 250D` (`5207/7207`), `Fujichrome Astia 100F` (`AF3-149E`), `Ilford Pan F Plus 50` (`Dec 2018`), `Fujifilm Superia X-Tra 400` (`AF3-151E`).
+    - Đợt 4 (`round4_tungsten_halation_bw.jpg`): `Kodak Vision3 200T` (`H-1-5213`), `CineStill 50D` (`H-1-5203` bỏ remjet), `Ilford FP4 Plus 125` (`Nov 2018`), `Fomapan 400 Action` (`FOMA 04/23`).
+    - Đợt 5 (`round5_finegrain_classics.jpg` & `round5b_ilford_family.jpg`): `Kodak Pro Image 100` (`E-4L` vector PDF), `Fujicolor C200` (`AF3-0249E`), `Fujifilm Neopan 100 Acros II` (`AF3-0258E`), `Ilford Delta 100` (`Nov 2018`), `Ilford Delta 400` (`Nov 2018`).
+- **6 cuộn CHƯA TẠO do hãng KHÔNG công bố datasheet đường cong D-log E chính thức (dừng lại chờ người dùng duyệt gắn nhãn `"approximate"` theo Luật cứng #1):**
+  1. `Kodak ColorPlus 200`
+  2. `CineStill 400D`
+  3. `Agfa Vista 200`
+  4. `Harman Phoenix 200`
+  5. `Lomography Color Negative 400`
+  6. `LomoChrome Purple`

@@ -616,5 +616,10 @@
         ]
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "color_negative",
+  "short_description_vi": "Âm bản ISO 400 đa dụng màu tươi rực, sắc nét cho du lịch và đường phố.",
+  "short_description_en": "Punchy all-purpose ISO 400 color negative with bright colors for travel and street.",
+  "approximate": false
 }

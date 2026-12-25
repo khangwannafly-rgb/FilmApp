@@ -67,7 +67,8 @@ public struct PointAndShootView: View {
     @StateObject private var cam = AnalogCaptureController()
 
     @State private var selectedBody: CameraBodyType = .pnsFixed35
-    @State private var zoomStepIndex: Int = 0 // 0:38, 1:50, 2:80, 3:90
+    @State private var pnsZoomFocalMM: Double = 38.0 // Continuous 38..90mm Free Zoom!
+    @State private var pinchStartFocal: Double? = nil
     @State private var lensCoverOpen: Bool = false
     @State private var coverDragOffset: CGFloat = 0
     @State private var flashMode: PnSFlashMode = .auto
@@ -95,7 +96,28 @@ public struct PointAndShootView: View {
 
     private var activeLens: VirtualLensSpec {
         if selectedBody == .pnsFixed35 { return VirtualLensSpec.pnsFixed35 }
-        return VirtualLensSpec.pnsZoomSteps[zoomStepIndex]
+        return VirtualLensSpec.pnsZoomContinuous
+    }
+
+    private var effectiveFocalMM: Double {
+        selectedBody == .pnsFixed35 ? activeLens.focal_length_mm : pnsZoomFocalMM
+    }
+
+    /// Preview crop scale matched strictly to the ACTUALLY running physical camera (zero FOV jump across 77mm!)
+    private var livePreviewCropScale: CGFloat {
+        let baseFocal = cam.activePhysicalLens.nominalFocalLengthMM
+        return CGFloat(max(1.0, min(4.0, effectiveFocalMM / max(baseFocal, 1.0))))
+    }
+
+    private var isLowResolutionUnder3MP: Bool {
+        VirtualLensSpec.isUnder3MP(atFocalLength: effectiveFocalMM)
+    }
+
+    private var pnsZoomIndexBinding: Binding<Int> {
+        Binding<Int>(
+            get: { max(0, min(52, Int(round(pnsZoomFocalMM)) - 38)) },
+            set: { newIdx in applyPnSZoom(38.0 + Double(newIdx)) }
+        )
     }
 
     /// Automatic DX-code ISO (defaults to ISO 100 if no DX canister)
@@ -104,7 +126,7 @@ public struct PointAndShootView: View {
     /// Program Line AE: maps scene EV + DX ISO -> authentic compact aperture & shutter speed
     private var programLineExposure: (aperture: Double, shutter: Double, willFireFlash: Bool) {
         let evTarget = cam.liveEV100 + log2(dxISO / 100.0)
-        let fMin = activeLens.maxAperture
+        let fMin = activeLens.maxAperture(atFocalLength: effectiveFocalMM)
         let fMax = activeLens.minAperture
         let slowLimit = (flashMode == .slowSync) ? 0.5 : (1.0 / 30.0)
         let fastLimit = 1.0 / 500.0
@@ -143,24 +165,20 @@ public struct PointAndShootView: View {
             .ignoresSafeArea()
             .allowsHitTesting(false)
 
-            // LAYER 2: Right-Edge Slim Vertical Zoom Dial (Zoom Body Only)
+            // LAYER 2: Right-Edge Slim Vertical Continuous Free-Zoom Dial (38–90mm)
             if selectedBody == .pnsZoom && lensCoverOpen && !showingFilmCarousel {
                 HStack {
                     Spacer()
                     SlimVerticalGestureDial(
                         axisLabel: l10n.string("ui.zoom_short"),
-                        readoutText: "\(Int(activeLens.focalLengthMM))mm",
+                        readoutText: "\(Int(round(pnsZoomFocalMM)))mm",
                         isAccentActive: true,
-                        itemCount: VirtualLensSpec.pnsZoomSteps.count,
-                        selectedIndex: $zoomStepIndex,
-                        tickSound: .pnsMotorAdvance,
-                        stepPoints: 26,
-                        onIndexChanged: { idx in
-                            let step = VirtualLensSpec.pnsZoomSteps[idx]
-                            cam.switchPhysicalLens(step.physicalLens, previewCropZoom: step.cropZoomFactor)
-                        }
+                        itemCount: 53,
+                        selectedIndex: pnsZoomIndexBinding,
+                        tickSound: .apertureClick,
+                        stepPoints: 6
                     )
-                    .frame(height: 196)
+                    .frame(height: 210)
                     .padding(.trailing, 10)
                     .padding(.bottom, 54)
                 }
@@ -233,13 +251,26 @@ public struct PointAndShootView: View {
             ZStack {
                 if lensCoverOpen {
                     CameraPreviewView(session: cam.session, videoGravity: .resizeAspectFill)
-                        .scaleEffect(CGFloat(activeLens.cropZoomFactor))
+                        .scaleEffect(livePreviewCropScale)
+                        .blur(radius: cam.isTransitioningSensor ? 6 : 0)
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
+                        .animation(.easeOut(duration: 0.14), value: cam.isTransitioningSensor)
 
-                    // Tap anywhere to lock Zone-AF / AE
+                    // Tap to AF/AE lock + 2-finger Pinch Free Zoom (38–90mm continuous)
                     Color.clear
                         .contentShape(Rectangle())
+                        .gesture(
+                            MagnificationGesture()
+                                .onChanged { scale in
+                                    guard selectedBody == .pnsZoom, !showingFilmCarousel else { return }
+                                    if pinchStartFocal == nil { pinchStartFocal = pnsZoomFocalMM }
+                                    applyPnSZoom((pinchStartFocal ?? pnsZoomFocalMM) * Double(scale))
+                                }
+                                .onEnded { _ in
+                                    pinchStartFocal = nil
+                                }
+                        )
                         .onTapGesture { location in
                             guard !showingFilmCarousel else { return }
                             let nx = max(0.1, min(0.9, location.x / max(geo.size.width, 1)))
@@ -394,7 +425,7 @@ public struct PointAndShootView: View {
                         .font(.caption2.bold())
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text("DX \(Int(dxISO)) • \(Int(activeLens.focalLengthMM))mm")
+                    Text("DX \(Int(dxISO)) • \(Int(round(effectiveFocalMM)))mm")
                         .font(.system(size: 10, design: .monospaced))
                         .monospacedDigit()
                         .foregroundColor(ModernCameraTheme.accent)
@@ -436,7 +467,8 @@ public struct PointAndShootView: View {
             isHalfPressed = false
             afLockedDistanceM = nil
             if lensCoverOpen {
-                cam.switchPhysicalLens(activeLens.physicalLens, previewCropZoom: activeLens.cropZoomFactor)
+                let targetCam = VirtualLensSpec.physicalCamera(forFocalLength: effectiveFocalMM)
+                cam.switchPhysicalLens(targetCam, previewCropZoom: activeLens.cropZoomFactor(atFocalLength: effectiveFocalMM))
             }
         } label: {
             Text(title)
@@ -479,6 +511,13 @@ public struct PointAndShootView: View {
                     .foregroundColor(.black)
                     .clipShape(Capsule())
             }
+        } else if lensCoverOpen && isLowResolutionUnder3MP {
+            Label(String(format: "%@ (%.1fMP)", l10n.string("ui.low_res_warning"), VirtualLensSpec.effectiveOutputMegapixels(atFocalLength: effectiveFocalMM)), systemImage: "exclamationmark.triangle.fill")
+                .font(.caption2.monospaced().bold())
+                .foregroundColor(ModernCameraTheme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .modernGlass(cornerRadius: 16)
         }
     }
 
@@ -627,13 +666,23 @@ public struct PointAndShootView: View {
 
     // MARK: - Actions
 
+    private func applyPnSZoom(_ rawFocal: Double) {
+        let clamped = max(38.0, min(90.0, rawFocal)).rounded()
+        guard abs(clamped - pnsZoomFocalMM) >= 0.5 else { return }
+        pnsZoomFocalMM = clamped
+        let desiredCam = VirtualLensSpec.physicalCamera(forFocalLength: clamped)
+        if desiredCam != cam.activePhysicalLens {
+            cam.switchPhysicalLens(desiredCam, previewCropZoom: activeLens.cropZoomFactor(atFocalLength: clamped))
+        }
+    }
+
     private func toggleLensCover(open: Bool) {
         audio.play(open ? .pnsMotorAdvance : .lensCapToggle)
         withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
             lensCoverOpen = open
         }
         if open {
-            cam.start(physicalLens: activeLens.physicalLens)
+            cam.start(physicalLens: VirtualLensSpec.physicalCamera(forFocalLength: effectiveFocalMM))
         } else {
             isHalfPressed = false
             afLockedDistanceM = nil
@@ -698,6 +747,7 @@ public struct PointAndShootView: View {
         let params = AnalogShotParams(
             body: selectedBody,
             lensSpec: activeLens,
+            actualFocalLengthMM: effectiveFocalMM,
             apertureVirtual: prog.aperture,
             shutterVirtualSeconds: prog.shutter,
             dialISO: dxISO,

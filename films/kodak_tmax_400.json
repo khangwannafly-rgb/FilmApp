@@ -529,5 +529,10 @@
         "grain_scale": 1.5
       }
     }
-  }
+  },
+  "brand": "Kodak",
+  "film_type": "bw",
+  "short_description_vi": "Đen trắng T-Grain ISO 400 hạt mịn nhất phân khúc, sắc nét và đẩy sáng tốt.",
+  "short_description_en": "Sharpest, finest-grain 400-speed T-Grain B&W with clean neutral gradations.",
+  "approximate": false
 }

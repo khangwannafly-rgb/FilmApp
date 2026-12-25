@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "canon_ef_28_135_f35_56",
+  "round": 2,
+  "brand": "Canon",
+  "display_name": "EF 28-135mm f/3.5-5.6",
+  "camera_category": "slr",
+  "is_zoom": true,
+  "focal_length_mm": 50.0,
+  "focal_length_min_mm": 28.0,
+  "focal_length_max_mm": 135.0,
+  "aperture_min_f": 3.5,
+  "aperture_min_f_tele": 5.6,
+  "aperture_max_f": 22.0,
+  "aperture_stops": [
+    3.5,
+    4.0,
+    5.6,
+    8.0,
+    11.0,
+    16.0,
+    22.0
+  ],
+  "min_focus_distance_m": 0.5,
+  "aperture_blades": 6,
+  "specs_source": "Canon EF 28-135mm f/3.5-5.6 IS USM official specs (16 elements/12 groups, 6 blades, 0.50m MFD; Canon HK / PhotographyLife)",
+  "rendering": {
+    "confidence": "estimated",
+    "projection": "rectilinear",
+    "distortion_k1": -0.018,
+    "distortion_k2": 0.0,
+    "vignette_strength": 0.32,
+    "chromatic_aberration": 0.0026,
+    "flare_strength": 0.07,
+    "bokeh_style": "standard",
+    "bokeh_swirl": 0.0,
+    "bokeh_softness": 0.03,
+    "edge_softness": 0.07
+  },
+  "source_camera": "wide_26mm"
+}
