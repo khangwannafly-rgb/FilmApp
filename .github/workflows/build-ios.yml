@@ -125,6 +125,8 @@ jobs:
           test -f "$APP_PATH/films/kodak_vision3_500t.json"
           test -f "$APP_PATH/films/kodak_kodachrome_64.json"
           test -f "$APP_PATH/films/ilford_xp2_super.json"
+          test -f "$APP_PATH/films/harman_phoenix_200.json"
+          test -f "$APP_PATH/films/lomochrome_purple.json"
           test -d "$APP_PATH/lenses"
           test -f "$APP_PATH/lenses/nikon_16_f28_fisheye.json"
           test -f "$APP_PATH/lenses/canon_ef_28_135_f35_56.json"
@@ -132,7 +134,7 @@ jobs:
           FILM_COUNT=$(ls "$APP_PATH/films"/*.json | wc -l | tr -d ' ')
           LENS_COUNT=$(ls "$APP_PATH/lenses"/*.json | wc -l | tr -d ' ')
           echo "Verified Metal library + $FILM_COUNT film JSONs + $LENS_COUNT lens JSONs + golden reference inside FilmApp.app"
-          test "$FILM_COUNT" -ge 37
+          test "$FILM_COUNT" -ge 43
           test "$LENS_COUNT" -ge 24
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
           FILE_SHARING=$(/usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$APP_PATH/Info.plist")

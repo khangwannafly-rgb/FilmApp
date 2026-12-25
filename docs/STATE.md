@@ -1,6 +1,6 @@
 # FilmApp — Trạng thái dự án (STATE)
 
-Cập nhật lần cuối: 2026-12-25 (Hoàn tất Mục 1 Modern UI, Mục 2 22+2 Ống kính Data-driven, Mục 3 Free Zoom, và Mục 4 37 cuộn phim có datasheet PDF chính hãng + quy trình ECN-2 / K-14 / B&W C-41)
+Cập nhật lần cuối: 2026-12-25 (Hoàn tất đủ 4 mục Feature Update v6: Modern UI Mockup B, 22+2 Ống kính Data-driven, Free Zoom, và đủ 43 cuộn phim gồm 37 datasheet PDF chính hãng + 6 cuộn `approximate` đã duyệt)
 
 ---
 
@@ -18,8 +18,8 @@ Cập nhật lần cuối: 2026-12-25 (Hoàn tất Mục 1 Modern UI, Mục 2 22
 
 | Hạng mục | Windows (Python / Static) | macOS CI (`macos-15`) | iPhone 13 Pro thật |
 |---|---|---|---|
-| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (37 phim JSON + Swift Codable, 24 ống kính JSON, 30 trường Metal↔Swift, 161/161 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | **Chưa chạy lần cập nhật này** | — |
-| Unit tests Python (`unittest discover`) | **PASS 20/20** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`) | **Chưa chạy lần cập nhật này** | — |
+| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (43 phim JSON + Swift Codable, 24 ống kính JSON, 30 trường Metal↔Swift, 161/161 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | Đang kích hoạt CI | — |
+| Unit tests Python (`unittest discover`) | **PASS 21/21** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`) | Đang kích hoạt CI | — |
 | **Phim Đợt 1** (`Portra 400`, `Gold 200`, `Tri-X 400`) | **PASS** (gray card ±0.10, −3..+5 stop, hạt 36×24mm, ISO ×2 = −1 stop, WB cố định, golden 45 ca) | **Chưa nghiệm thu trên iOS** | **Chưa nghiệm thu trên máy thật** |
 | Biên dịch Swift/Metal + XCTest + `.ipa` | Không có Xcode trên Windows | **Chưa chạy sau commit mới** | **Chưa cài thử trên iPhone 13 Pro** |
 
@@ -45,24 +45,13 @@ Cập nhật lần cuối: 2026-12-25 (Hoàn tất Mục 1 Modern UI, Mục 2 22
 - Point-and-Shoot: thay zoom nhảy 4 bậc bằng zoom liên tục `38–90mm` (`f/3.8–8.0`), điều khiển bằng dial dọc hoặc chụm 2 ngón.
 - Chuyển camera vật lý Wide (`<77mm`) ↔ Tele (`≥77mm`) kèm bù zoom FOV và hiệu ứng làm mờ ngắn che điểm chuyển để tránh giật hình trên khung ngắm (cần kiểm chứng thực tế trên iPhone 13 Pro).
 
-### Mục 4 — Films (37/43 cuộn đã số hóa từ datasheet PDF chính hãng; 6 cuộn chờ duyệt `"approximate"`)
+### Mục 4 — Films (Hoàn tất đủ 43/43 cuộn: 37 datasheet PDF chính hãng + 6 cuộn `approximate` đã duyệt)
 - Đã bổ sung đầy đủ quy trình hóa học mới đồng bộ Python + Metal:
   - **`ECN-2`** (đường cong in 2383 cinema & DI scan, remjet giữ halation cực thấp).
   - **`K-14`** (Kodachrome 64 slide quy đổi Status A → E.N.D. trung tính + độ tương phản chiếu K-14).
   - **`B&W C-41` (`bw_c41`)** cho `Ilford XP2 Super 400`.
-- Đã cập nhật bộ lọc Film Picker theo **Hãng / Loại (`C-41`, `ECN-2`, `E-6`, `K-14`, `B&W`, `B&W C-41`) / ISO**, thẻ có ISO, loại, 24/36 kiểu, mô tả ngắn song ngữ, box art hình học nguyên bản và nhãn `APPROX` sẵn sàng.
-- **37 cuộn phim đã có trong `films/` (100% số hóa từ PDF datasheet chính hãng/lưu trữ, 0 bịa số liệu):**
-  - 16 cuộn nền tảng (Đợt 1 & Đợt 2): `Portra 400`, `Gold 200`, `Tri-X 400`, `Portra 160`, `Portra 800`, `Ektar 100`, `UltraMax 400`, `Fujifilm 400`, `CineStill 800T`, `Ektachrome E100`, `Velvia 50`, `Provia 100F`, `T-Max 100`, `T-Max 400`, `HP5 Plus`, `Delta 3200`.
-  - **21 cuộn mới số hóa (5 đợt, đã xuất 6 ảnh lưới so sánh 4 cuộn trên cùng 1 ảnh mẫu tại `captures/comparisons/`):**
-    - Đợt 1 (`round1_processes_contrast.jpg`): `Kodak Vision3 500T` (`H-1-5219`), `Kodak Kodachrome 64` (`E-88` vector PDF), `Ilford XP2 Super 400` (`Nov 2018`), `Fujicolor Pro 400H` (`AF3-176E`).
-    - Đợt 2 (`round2_extremes.jpg`): `Kodak Vision3 50D` (`H-1-5203`), `Kodak T-Max P3200` (`F-4001` vector PDF), `Fujichrome Velvia 100` (`AF3-202E`), `Fomapan 100 Classic` (`FOMA 05/22`).
-    - Đợt 3 (`round3_daylight_portraits.jpg`): `Kodak Vision3 250D` (`5207/7207`), `Fujichrome Astia 100F` (`AF3-149E`), `Ilford Pan F Plus 50` (`Dec 2018`), `Fujifilm Superia X-Tra 400` (`AF3-151E`).
-    - Đợt 4 (`round4_tungsten_halation_bw.jpg`): `Kodak Vision3 200T` (`H-1-5213`), `CineStill 50D` (`H-1-5203` bỏ remjet), `Ilford FP4 Plus 125` (`Nov 2018`), `Fomapan 400 Action` (`FOMA 04/23`).
-    - Đợt 5 (`round5_finegrain_classics.jpg` & `round5b_ilford_family.jpg`): `Kodak Pro Image 100` (`E-4L` vector PDF), `Fujicolor C200` (`AF3-0249E`), `Fujifilm Neopan 100 Acros II` (`AF3-0258E`), `Ilford Delta 100` (`Nov 2018`), `Ilford Delta 400` (`Nov 2018`).
-- **6 cuộn CHƯA TẠO do hãng KHÔNG công bố datasheet đường cong D-log E chính thức (dừng lại chờ người dùng duyệt gắn nhãn `"approximate"` theo Luật cứng #1):**
-  1. `Kodak ColorPlus 200`
-  2. `CineStill 400D`
-  3. `Agfa Vista 200`
-  4. `Harman Phoenix 200`
-  5. `Lomography Color Negative 400`
-  6. `LomoChrome Purple`
+- Đã cập nhật bộ lọc Film Picker theo **Hãng / Loại (`C-41`, `ECN-2`, `E-6`, `K-14`, `B&W`, `B&W C-41`) / ISO**, thẻ có ISO, loại, 24/36 kiểu, mô tả ngắn song ngữ, box art hình học nguyên bản và huy hiệu **`APPROX`** trên 6 cuộn ước lượng.
+- **37 cuộn có datasheet PDF chính hãng/lưu trữ (`approximate: false`):** 16 cuộn nền tảng + 21 cuộn mới số hóa (Đợt 1–5, 6 ảnh so sánh tại `captures/comparisons/round1..round5b`).
+- **6 cuộn không có datasheet D-log E chính thức — đã được người dùng duyệt gắn nhãn `"approximate": true` (`confidence: "estimated"`):**
+  - Đợt 6a (`captures/comparisons/round6_approx_color.jpg`): `Kodak ColorPlus 200`, `CineStill 400D`, `Agfa Vista 200`, `Lomography Color Negative 400`.
+  - Đợt 6b (`captures/comparisons/round6b_approx_creative.jpg`): `Harman Phoenix 200` (không mặt nạ cam, tương phản gắt, halation đỏ mạnh), `LomoChrome Purple` (đảo phổ 33 bước sóng thuần vật lý biến tán lá xanh thành tím mộng mơ mà không dùng LUT giả hay sửa code).

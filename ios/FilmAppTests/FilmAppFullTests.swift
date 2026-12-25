@@ -7,7 +7,7 @@ final class FilmAppFullTests: XCTestCase {
 
     func testAll16BundledFilmProfilesLoadAndValidate() {
         let profiles = FilmProfileLibrary(bundle: .main).profiles
-        XCTAssertGreaterThanOrEqual(profiles.count, 37, "Expected all 37 official-datasheet film profiles bundled in FilmApp.app")
+        XCTAssertGreaterThanOrEqual(profiles.count, 43, "Expected all 43 film profiles (37 official datasheet + 6 approved approximate) bundled in FilmApp.app")
 
         let ids = Set(profiles.map(\.id))
         let expected: Set<String> = [
@@ -21,7 +21,9 @@ final class FilmAppFullTests: XCTestCase {
             "fuji_c200", "fuji_superia_xtra_400", "fuji_pro_400h", "fuji_velvia_100",
             "fuji_astia_100f", "fuji_acros_100_ii", "ilford_pan_f_plus_50", "ilford_fp4_plus",
             "ilford_delta_100", "ilford_delta_400", "ilford_xp2_super",
-            "foma_fomapan_100", "foma_fomapan_400"
+            "foma_fomapan_100", "foma_fomapan_400",
+            "kodak_colorplus_200", "cinestill_400d", "agfa_vista_200",
+            "harman_phoenix_200", "lomography_cn_400", "lomochrome_purple"
         ]
         XCTAssertTrue(expected.isSubset(of: ids), "Missing film profiles: \(expected.subtracting(ids))")
 

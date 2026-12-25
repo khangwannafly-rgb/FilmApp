@@ -1,0 +1,498 @@
+{
+  "schema_version": 1,
+  "id": "cinestill_400d",
+  "display_name": "CineStill 400D",
+  "brand": "CineStill",
+  "film_type": "color_negative",
+  "manufacturer": "CineStill Film",
+  "publication": "No official D-log E datasheet published (user-approved approximate profile)",
+  "batch": 4,
+  "approximate": true,
+  "short_description_vi": "Âm bản ánh sáng ngày EI 400 bỏ remjet — màu điện ảnh ấm dịu kèm quầng halation đỏ (APPROX).",
+  "short_description_en": "Remjet-free daylight cinema-style EI 400 negative with warm highlights and glowing red halation (approximate).",
+  "iso_true": {
+    "value": 250,
+    "source": "Estimated true daylight base speed ~ISO 250 rated at EI 400 in C-41 (approximate)",
+    "confidence": "estimated"
+  },
+  "recommended_ei": {
+    "value": 400,
+    "source": "CineStill 400D official box DX rating EI 400",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "CineStill 400D Daylight 5500K",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "C-41",
+    "source": "CineStill 400D standard Process C-41",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "CineStill 400D 135-36 cassette",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "Estimated (user-approved approximate): remjet-free daylight cinema emulsion cross-processed in C-41 (wide highlight latitude)",
+    "confidence": "estimated",
+    "densitometry": "Status M",
+    "logH_ref": -1.3,
+    "logH": [
+      -3.7,
+      -3.1,
+      -2.5,
+      -1.9,
+      -1.3,
+      -0.7,
+      -0.1,
+      0.5,
+      1.1
+    ],
+    "density_r": [
+      0.2,
+      0.22,
+      0.3,
+      0.53,
+      0.84,
+      1.17,
+      1.5,
+      1.8,
+      2.08
+    ],
+    "density_g": [
+      0.56,
+      0.59,
+      0.71,
+      1.0,
+      1.36,
+      1.72,
+      2.07,
+      2.4,
+      2.69
+    ],
+    "density_b": [
+      0.87,
+      0.91,
+      1.05,
+      1.35,
+      1.72,
+      2.09,
+      2.44,
+      2.77,
+      3.04
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "Estimated (approximate): daylight cinema negative spectral sensitivity",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_blue": [
+      0.55,
+      0.675,
+      0.8,
+      0.825,
+      0.85,
+      0.835,
+      0.82,
+      0.8,
+      0.78,
+      0.615,
+      0.45,
+      0.025,
+      -0.4,
+      -0.8,
+      -1.2,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5
+    ],
+    "log_s_green": [
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -0.8,
+      -0.35,
+      0.1,
+      0.225,
+      0.35,
+      0.485,
+      0.62,
+      0.57,
+      0.52,
+      0.3,
+      0.08,
+      -0.41,
+      -0.9,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5
+    ],
+    "log_s_red": [
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.5,
+      -1.0,
+      -0.55,
+      -0.1,
+      0.1,
+      0.3,
+      0.39,
+      0.48,
+      0.53,
+      0.58,
+      0.5,
+      0.42,
+      -0.14,
+      -0.7,
+      -1.5,
+      -1.5
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Estimated cinema-to-C-41 dye densities (approximate)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      1.02,
+      1.0025,
+      0.985,
+      0.9675,
+      0.95,
+      0.925,
+      0.9,
+      0.875,
+      0.85,
+      0.8175,
+      0.785,
+      0.7525,
+      0.72,
+      0.7025,
+      0.685,
+      0.6675,
+      0.65,
+      0.5625,
+      0.475,
+      0.3875,
+      0.3,
+      0.28,
+      0.26,
+      0.24,
+      0.22,
+      0.2175,
+      0.215,
+      0.2125,
+      0.21,
+      0.205,
+      0.2
+    ],
+    "midscale_neutral": [
+      1.8,
+      1.83,
+      1.86,
+      1.89,
+      1.92,
+      1.87,
+      1.82,
+      1.77,
+      1.72,
+      1.68,
+      1.64,
+      1.6,
+      1.56,
+      1.565,
+      1.57,
+      1.575,
+      1.58,
+      1.4225,
+      1.265,
+      1.1075,
+      0.95,
+      0.9825,
+      1.015,
+      1.0475,
+      1.08,
+      1.1225,
+      1.165,
+      1.2075,
+      1.25,
+      1.265,
+      1.28
+    ],
+    "base_mask_rgb_density": [
+      0.2,
+      0.56,
+      0.87
+    ]
+  },
+  "granularity": {
+    "source": "Estimated fine cinema-derived grain in C-41 (approximate)",
+    "confidence": "estimated",
+    "metric_type": "RMS_estimated",
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from published RMS_estimated (7.5)",
+      "sigma_density_r": 0.015,
+      "sigma_density_g": 0.017,
+      "sigma_density_b": 0.0213,
+      "grain_clump_um": 9.0,
+      "density_dependence_gamma": 0.44
+    },
+    "rms_granularity": 7.5
+  },
+  "mtf": {
+    "source": "Estimated daylight cinema MTF (approximate)",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_r": [
+      104.0,
+      104.0,
+      100.9,
+      89.4,
+      74.9,
+      49.9,
+      32.2,
+      19.8
+    ],
+    "response_g": [
+      100.0,
+      100.0,
+      97.0,
+      86.0,
+      72.0,
+      48.0,
+      31.0,
+      19.0
+    ],
+    "response_b": [
+      88.0,
+      88.0,
+      85.4,
+      75.7,
+      63.4,
+      42.2,
+      27.3,
+      16.7
+    ]
+  },
+  "reciprocity": {
+    "source": "Estimated daylight cinema reciprocity (approximate, safe 1/1000 to 1s)",
+    "confidence": "estimated",
+    "no_compensation_range_s": [
+      0.001,
+      1.0
+    ],
+    "long_exposure_extension": {
+      "threshold_s": 1.0,
+      "schwarzschild_p": 0.87,
+      "color_shift_per_decade_ev": [
+        0.0,
+        0.04,
+        0.07
+      ]
+    }
+  },
+  "halation": {
+    "source": "Remjet carbon backing omitted for C-41 — pronounced red-orange specular halation (estimated)",
+    "confidence": "estimated",
+    "strength": 0.38,
+    "radius_mm_36x24": 0.5,
+    "tint_rgb": [
+      1.0,
+      0.24,
+      0.04
+    ]
+  },
+  "dir_couplers": {
+    "source": "Estimated cinema-in-C-41 interlayer DIR matrix (approximate)",
+    "confidence": "estimated",
+    "interlayer_matrix": [
+      [
+        1.08,
+        -0.05,
+        -0.03
+      ],
+      [
+        -0.03,
+        1.07,
+        -0.04
+      ],
+      [
+        -0.02,
+        -0.04,
+        1.06
+      ]
+    ],
+    "adjacency_strength": 0.09,
+    "adjacency_radius_mm": 0.045
+  },
+  "push_pull": {
+    "source": "Estimated C-41 push/pull (approximate)",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.12,
+        "contrast_scale": 0.9,
+        "dmin_delta": -0.02,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.13,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.22
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.26,
+        "dmin_delta": 0.06,
+        "grain_scale": 1.48
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.1,
+        "contrast_scale": 1.35,
+        "dmin_delta": 0.04,
+        "grain_scale": 1.28,
+        "channel_contrast": [
+          1.42,
+          1.28,
+          1.22
+        ],
+        "channel_shift_logH": [
+          -0.12,
+          -0.04,
+          0.09
+        ]
+      }
+    }
+  }
+}

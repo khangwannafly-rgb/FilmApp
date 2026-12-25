@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "id": "harman_phoenix_200",
+  "display_name": "Harman Phoenix 200",
+  "brand": "Harman",
+  "film_type": "color_negative",
+  "manufacturer": "HARMAN technology Limited",
+  "publication": "HARMAN Phoenix 200 Guide (no D-log E curve published; user-approved approximate profile)",
+  "batch": 4,
+  "approximate": true,
+  "short_description_vi": "Âm bản thử nghiệm không lớp mặt nạ cam — tương phản rất gắt, hạt to cá tính và halation mạnh (APPROX).",
+  "short_description_en": "Experimental maskless C-41 negative — steep high contrast, bold visible grain and strong halation (approximate).",
+  "iso_true": {
+    "value": 125,
+    "source": "Estimated effective foot speed ~125-200 per HARMAN Phoenix 200 exposure guide (box EI 200)",
+    "confidence": "estimated"
+  },
+  "recommended_ei": {
+    "value": 200,
+    "source": "HARMAN Phoenix 200 official DX rating ISO 200/24",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "HARMAN Phoenix 200 Daylight",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "C-41",
+    "source": "HARMAN Phoenix 200 standard C-41 processing",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "HARMAN Phoenix 200 135-36 cassette",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "Estimated (user-approved approximate): maskless clear-violet base (Dmin ~0.22-0.28), steep contrast (~0.92 gamma), narrow highlight shoulder",
+    "confidence": "estimated",
+    "densitometry": "Status M",
+    "logH_ref": -1.05,
+    "logH": [
+      -3.0,
+      -2.5,
+      -2.0,
+      -1.6,
+      -1.3,
+      -1.05,
+      -0.75,
+      -0.4,
+      0.0,
+      0.5
+    ],
+    "density_r": [
+      0.22,
+      0.24,
+      0.34,
+      0.56,
+      0.84,
+      1.12,
+      1.46,
+      1.82,
+      2.12,
+      2.24
+    ],
+    "density_g": [
+      0.28,
+      0.3,
+      0.41,
+      0.64,
+      0.92,
+      1.19,
+      1.52,
+      1.86,
+      2.14,
+      2.25
+    ],
+    "density_b": [
+      0.25,
+      0.27,
+      0.37,
+      0.59,
+      0.86,
+      1.12,
+      1.42,
+      1.74,
+      2.02,
+      2.14
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "Estimated (approximate): high-contrast experimental dye sensitization with warm orange-red bias & deep cyan-blue",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_blue": [
+      -1.8,
+      -0.5,
+      -0.05,
+      0.4,
+      0.5067,
+      0.6133,
+      0.72,
+      0.704,
+      0.688,
+      0.5475,
+      0.2825,
+      -0.1125,
+      -0.6375,
+      -0.9,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8
+    ],
+    "log_s_green": [
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -0.9,
+      -0.5914,
+      -0.2829,
+      0.0257,
+      0.2567,
+      0.41,
+      0.5633,
+      0.655,
+      0.685,
+      0.57,
+      0.31,
+      -0.09,
+      -0.63,
+      -0.9,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8
+    ],
+    "log_s_red": [
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -1.8,
+      -0.8,
+      -0.48,
+      -0.16,
+      0.16,
+      0.38,
+      0.5,
+      0.62,
+      0.69,
+      0.71,
+      0.61,
+      0.39,
+      -0.015,
+      -0.605,
+      -0.9,
+      -1.8
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "Estimated maskless HARMAN Phoenix 200 clear-purple base dye densities (approximate)",
+    "confidence": "estimated",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.28,
+      0.2725,
+      0.265,
+      0.2575,
+      0.25,
+      0.2525,
+      0.255,
+      0.2575,
+      0.26,
+      0.27,
+      0.28,
+      0.29,
+      0.3,
+      0.295,
+      0.29,
+      0.285,
+      0.28,
+      0.265,
+      0.25,
+      0.235,
+      0.22,
+      0.2175,
+      0.215,
+      0.2125,
+      0.21,
+      0.2075,
+      0.205,
+      0.2025,
+      0.2,
+      0.2,
+      0.2
+    ],
+    "midscale_neutral": [
+      1.05,
+      1.075,
+      1.1,
+      1.125,
+      1.15,
+      1.1375,
+      1.125,
+      1.1125,
+      1.1,
+      1.105,
+      1.11,
+      1.115,
+      1.12,
+      1.11,
+      1.1,
+      1.09,
+      1.08,
+      1.035,
+      0.99,
+      0.945,
+      0.9,
+      0.9125,
+      0.925,
+      0.9375,
+      0.95,
+      0.9675,
+      0.985,
+      1.0025,
+      1.02,
+      1.01,
+      1.0
+    ],
+    "base_mask_rgb_density": [
+      0.22,
+      0.28,
+      0.25
+    ]
+  },
+  "granularity": {
+    "source": "Estimated pronounced visible grain characteristic of Phoenix 200 (approximate)",
+    "confidence": "estimated",
+    "metric_type": "RMS_estimated",
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated on 36x24mm gate from published RMS_estimated (12.0)",
+      "sigma_density_r": 0.0197,
+      "sigma_density_g": 0.0224,
+      "sigma_density_b": 0.028,
+      "grain_clump_um": 12.2,
+      "density_dependence_gamma": 0.44
+    },
+    "rms_granularity": 12.0
+  },
+  "mtf": {
+    "source": "Estimated experimental coarse-grain MTF (approximate)",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_r": [
+      99.8,
+      97.8,
+      87.4,
+      70.7,
+      54.1,
+      33.3,
+      20.8,
+      11.4
+    ],
+    "response_g": [
+      96.0,
+      94.0,
+      84.0,
+      68.0,
+      52.0,
+      32.0,
+      20.0,
+      11.0
+    ],
+    "response_b": [
+      84.5,
+      82.7,
+      73.9,
+      59.8,
+      45.8,
+      28.2,
+      17.6,
+      9.7
+    ]
+  },
+  "reciprocity": {
+    "source": "Estimated per HARMAN Phoenix 200 shooting guide (safe 1/10000 to 1s; >1s Schwarzschild estimated)",
+    "confidence": "estimated",
+    "no_compensation_range_s": [
+      0.0001,
+      1.0
+    ],
+    "long_exposure_extension": {
+      "threshold_s": 1.0,
+      "schwarzschild_p": 0.8,
+      "color_shift_per_decade_ev": [
+        0.04,
+        0.0,
+        0.08
+      ]
+    }
+  },
+  "halation": {
+    "source": "HARMAN Phoenix 200 minimal anti-halation layer — strong fiery red-orange highlight halation (estimated)",
+    "confidence": "estimated",
+    "strength": 0.36,
+    "radius_mm_36x24": 0.46,
+    "tint_rgb": [
+      1.0,
+      0.26,
+      0.03
+    ]
+  },
+  "dir_couplers": {
+    "source": "Estimated maskless strong color cross-talk & punchy reds/amber (approximate)",
+    "confidence": "estimated",
+    "interlayer_matrix": [
+      [
+        1.15,
+        -0.09,
+        -0.06
+      ],
+      [
+        -0.04,
+        1.1,
+        -0.06
+      ],
+      [
+        -0.03,
+        -0.07,
+        1.1
+      ]
+    ],
+    "adjacency_strength": 0.12,
+    "adjacency_radius_mm": 0.052
+  },
+  "push_pull": {
+    "source": "Estimated C-41 push/pull (approximate)",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.12,
+        "contrast_scale": 0.9,
+        "dmin_delta": -0.02,
+        "grain_scale": 0.9
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.18,
+        "contrast_scale": 1.13,
+        "dmin_delta": 0.02,
+        "grain_scale": 1.22
+      },
+      "push_2": {
+        "speed_shift_logH": -0.32,
+        "contrast_scale": 1.26,
+        "dmin_delta": 0.06,
+        "grain_scale": 1.48
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.1,
+        "contrast_scale": 1.35,
+        "dmin_delta": 0.04,
+        "grain_scale": 1.28,
+        "channel_contrast": [
+          1.42,
+          1.28,
+          1.22
+        ],
+        "channel_shift_logH": [
+          -0.12,
+          -0.04,
+          0.09
+        ]
+      }
+    }
+  }
+}

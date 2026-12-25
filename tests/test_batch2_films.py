@@ -142,6 +142,8 @@ class TestBatch2AndAll16Films(unittest.TestCase):
 
     def test_06_spectral_peaks_physically_valid_across_all_16_stocks(self) -> None:
         for stock in list_film_stocks():
+            if stock.data.get("false_color"):
+                continue  # False-color emulsions (e.g. LomoChrome Purple) intentionally swap spectral peaks
             ss = stock.data["spectral_sensitivity"]
             wl = ss["wavelengths_nm"]
             if stock.is_bw:

@@ -320,7 +320,7 @@ def check_all_16_film_profiles_and_golden() -> None:
               f"films/{jf.name} dir_couplers missing Swift Codable key")
 
     check(EXPECTED_16_FILMS.issubset(found_ids), f"films/ missing core 16 stocks: {EXPECTED_16_FILMS - found_ids}")
-    check(len(found_ids) >= 37, f"Expected >=37 official-datasheet film profiles in films/, found {len(found_ids)}")
+    check(len(found_ids) >= 43, f"Expected >=43 film profiles (37 datasheet + 6 approximate) in films/, found {len(found_ids)}")
 
     # Verify data-driven lenses/*.json catalog (Section 2 & 3 of 6-features.md)
     lenses_dir = ROOT / "lenses"
@@ -431,7 +431,7 @@ def main() -> int:
         print(f"FAILED with {len(ERRORS)} error(s).")
         return 1
 
-    print("[PASS] All Phases 0-5 + Feature Update v6 docs, 37 film JSONs, 24 lens JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
+    print("[PASS] All Phases 0-5 + Feature Update v6 docs, 43 film JSONs (37 datasheet + 6 approx), 24 lens JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
     return 0
 
 

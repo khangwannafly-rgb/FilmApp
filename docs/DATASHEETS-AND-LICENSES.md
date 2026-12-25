@@ -7,7 +7,7 @@ Tài liệu này tuân thủ nghiêm ngặt **Mục 9 (Luật cứng)** trong [S
 
 ---
 
-## 1. Danh mục 37 cuộn phim & Nguồn Datasheet Chính Hãng
+## 1. Danh mục 43 cuộn phim (37 Datasheet Chính Hãng + 6 Approximate Đã Duyệt)
 
 ### Đợt 1 (3 cuộn chuẩn hóa cốt lõi)
 | Mã profile | Tên hiển thị | Hãng & Tài liệu | Quy trình | ISO thật / DX | Cân bằng màu | Độ tin cậy đường cong |
@@ -58,8 +58,17 @@ Tài liệu này tuân thủ nghiêm ngặt **Mục 9 (Luật cứng)** trong [S
 | `foma_fomapan_100` | Fomapan 100 Classic | FOMA BOHEMIA `FOMAPAN 100` (05/22) | B&W | 100 | 5500K | `datasheet` (RMS 13.5, Schwarzschild 1/10/100s) |
 | `foma_fomapan_400` | Fomapan 400 Action | FOMA BOHEMIA `FOMAPAN 400` (04/23) | B&W | 400 | 5500K | `datasheet` (RMS 17.5, Schwarzschild 1/10/100s) |
 
-> [!IMPORTANT]
-> **6 cuộn phim KHÔNG có datasheet đường cong D-log E chính thức từ nhà sản xuất** (`Kodak ColorPlus 200`, `CineStill 400D`, `Agfa Vista 200`, `Harman Phoenix 200`, `Lomography Color Negative 400`, `LomoChrome Purple`) **CHƯA được tạo** để tuân thủ Luật cứng #1 — chỉ bổ sung gắn nhãn `"approximate"` sau khi người dùng xác nhận đồng ý.
+### Đợt 4 — 6 cuộn gắn nhãn `"approximate": true` (đã được người dùng xác nhận đồng ý)
+Các hãng không công bố datasheet đường cong D-log E chính thức cho 6 cuộn sau; toàn bộ đường cong nhạy sáng / phổ / hạt đều gắn rõ `"confidence": "estimated"` và `"approximate": true` (hiện huy hiệu `APPROX` trong app):
+
+| Mã profile | Tên hiển thị | Ghi chú nguồn thực tế & cơ sở ước lượng | Quy trình | ISO thật / DX | Cân bằng màu | Nhãn thẻ |
+|---|---|---|---|---|---|---|
+| `kodak_colorplus_200` | Kodak ColorPlus 200 | Hộp chính hãng ISO 200 C-41; đường cong ước lượng ấm kiểu Kodacolor | C-41 | 200 | 5500K | `APPROX` (`estimated`) |
+| `cinestill_400d` | CineStill 400D | Hộp chính hãng EI 400 C-41 bỏ remjet; đường cong ước lượng hệ cinema daylight + halation đỏ | C-41 | 250 / EI 400 | 5500K | `APPROX` (`estimated`) |
+| `agfa_vista_200` | Agfa Vista 200 | Sản phẩm đã ngừng bán ISO 200 C-41; đường cong ước lượng sắc đỏ rực | C-41 | 200 | 5500K | `APPROX` (`estimated`) |
+| `harman_phoenix_200` | Harman Phoenix 200 | Dựa theo hướng dẫn HARMAN (đế trong không mặt nạ cam, tương phản gắt, halation mạnh) | C-41 | 125 / EI 200 | 5500K | `APPROX` (`estimated`) |
+| `lomography_cn_400` | Lomography Color Negative 400 | Hộp chính hãng ISO 400 C-41; đường cong ước lượng bão hòa rực | C-41 | 400 | 5500K | `APPROX` (`estimated`) |
+| `lomochrome_purple` | LomoChrome Purple | Hộp chính hãng XR 100–400 C-41; đảo phổ 33 bước sóng ước lượng biến lá xanh thành tím | C-41 | 400 | 5500K | `APPROX` (`estimated`) |
 
 ---
 

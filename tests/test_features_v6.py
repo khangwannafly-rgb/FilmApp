@@ -102,10 +102,13 @@ class TestFeatureUpdateV6(unittest.TestCase):
 
     def test_05_all_37_official_datasheet_films_and_new_processes(self) -> None:
         stocks = list_film_stocks()
-        self.assertGreaterEqual(len(stocks), 37)
+        self.assertGreaterEqual(len(stocks), 43)
+        official_count = 0
         for s in stocks:
             self.assertEqual(validate_film_profile(s.data), [], f"Schema invalid for {s.id}")
-            self.assertFalse(s.is_approximate, f"Official-datasheet stock {s.id} must not be marked approximate")
+            if not s.is_approximate:
+                official_count += 1
+        self.assertGreaterEqual(official_count, 37)
 
         # Verify ECN-2 (Vision3 500T vs CineStill 800T remjet halation difference)
         v500 = load_film_stock("kodak_vision3_500t")
@@ -156,6 +159,38 @@ class TestFeatureUpdateV6(unittest.TestCase):
         d400 = load_film_stock("ilford_delta_400")
         expected_d400 = 2.0 ** (-math.log2((16.0 ** 1.41) / 16.0))
         self.assertAlmostEqual(float(d400.reciprocity_effective_multiplier(16.0)[0]), expected_d400, places=2)
+
+    def test_06_six_user_approved_approximate_films_and_lomochrome_purple(self) -> None:
+        approx_ids = [
+            "kodak_colorplus_200",
+            "cinestill_400d",
+            "agfa_vista_200",
+            "harman_phoenix_200",
+            "lomography_cn_400",
+            "lomochrome_purple",
+        ]
+        for fid in approx_ids:
+            s = load_film_stock(fid)
+            self.assertTrue(s.is_approximate, f"{fid} must carry approximate=True")
+            self.assertEqual(s.data["characteristic_curve"]["confidence"], "estimated")
+
+        # Harman Phoenix 200: maskless base (no heavy orange B-mask) + strong halation
+        ph = load_film_stock("harman_phoenix_200")
+        self.assertLess(ph.base_mask_rgb_density[2], 0.35)
+        self.assertGreater(ph.data["halation"]["strength"], 0.30)
+
+        # LomoChrome Purple: pure 33-band spectral shift turns green foliage violet/purple while keeping neutral gray neutral
+        lp = load_film_stock("lomochrome_purple")
+        gray = make_gray_card_image(16, 16, reflectance=0.18)
+        res_gray = develop_linear_image(gray, DevelopOptions(film_id="lomochrome_purple", enable_grain=False, enable_halation=False), stock=lp)
+        g_m = np.mean(res_gray.output_srgb, axis=(0, 1))
+        self.assertLess(float(np.max(g_m) - np.min(g_m)), 0.04)
+
+        leaf = np.full((16, 16, 3), [0.06, 0.26, 0.05], dtype=np.float32)
+        res_leaf = develop_linear_image(leaf, DevelopOptions(film_id="lomochrome_purple", enable_grain=False, enable_halation=False), stock=lp)
+        l_rgb = np.mean(res_leaf.output_srgb, axis=(0, 1))
+        self.assertGreater(l_rgb[0], l_rgb[1] + 0.12, f"LomoChrome Purple leaf R should exceed G: {l_rgb}")
+        self.assertGreater(l_rgb[2], l_rgb[1] + 0.12, f"LomoChrome Purple leaf B should exceed G: {l_rgb}")
 
 
 if __name__ == "__main__":
