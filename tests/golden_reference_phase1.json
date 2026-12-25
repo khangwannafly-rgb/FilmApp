@@ -1,0 +1,4083 @@
+{
+  "schema_version": 1,
+  "description": "Deterministic Python reference golden vectors for iOS Metal Self-Test verification (SPEC Section 10)",
+  "cases": [
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "print",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.57525,
+            1.03041,
+            1.38009
+          ],
+          "expected_srgb": [
+            0.21331,
+            0.19573,
+            0.15864
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.28927,
+            0.72109,
+            1.00725
+          ],
+          "expected_srgb": [
+            0.08611,
+            0.06976,
+            0.03746
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.48608,
+            0.48608,
+            0.48608
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.78662,
+            0.79493,
+            0.84127
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.81255,
+            1.18783,
+            1.46803
+          ],
+          "expected_srgb": [
+            0.41256,
+            0.31148,
+            0.2063
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.46807,
+            1.01377,
+            1.1812
+          ],
+          "expected_srgb": [
+            0.15231,
+            0.18765,
+            0.07448
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.51087,
+            1.11678,
+            1.62758
+          ],
+          "expected_srgb": [
+            0.16883,
+            0.25329,
+            0.34811
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.76722,
+            1.00533,
+            1.20464
+          ],
+          "expected_srgb": [
+            0.37036,
+            0.17615,
+            0.07571
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "print",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.48608,
+            0.48608,
+            0.48608
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.57525,
+            1.03041,
+            1.38009
+          ],
+          "expected_srgb": [
+            0.21331,
+            0.19573,
+            0.15864
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.78662,
+            0.79493,
+            0.84127
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.55371,
+            2.02353,
+            2.53874
+          ],
+          "expected_srgb": [
+            0.93742,
+            0.93947,
+            0.96729
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.13574,
+            1.52037,
+            1.85168
+          ],
+          "expected_srgb": [
+            0.72989,
+            0.648,
+            0.57928
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.77724,
+            1.34775,
+            1.56208
+          ],
+          "expected_srgb": [
+            0.37181,
+            0.47356,
+            0.27609
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.82174,
+            1.4498,
+            2.01305
+          ],
+          "expected_srgb": [
+            0.4068,
+            0.57577,
+            0.74719
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.08823,
+            1.33895,
+            1.58557
+          ],
+          "expected_srgb": [
+            0.69313,
+            0.45632,
+            0.29219
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "print",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.78662,
+            0.79493,
+            0.84127
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.48608,
+            0.48608,
+            0.48608
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.55371,
+            2.02353,
+            2.53874
+          ],
+          "expected_srgb": [
+            0.93742,
+            0.93947,
+            0.96729
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.89826,
+            2.34844,
+            2.93212
+          ],
+          "expected_srgb": [
+            0.98412,
+            0.98381,
+            0.99412
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.47099,
+            1.84981,
+            2.23964
+          ],
+          "expected_srgb": [
+            0.9158,
+            0.88176,
+            0.88543
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.09934,
+            1.6795,
+            1.94678
+          ],
+          "expected_srgb": [
+            0.69243,
+            0.78805,
+            0.67694
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.14633,
+            1.78009,
+            2.40134
+          ],
+          "expected_srgb": [
+            0.72897,
+            0.84825,
+            0.9445
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.42182,
+            1.67036,
+            1.97039
+          ],
+          "expected_srgb": [
+            0.9022,
+            0.77662,
+            0.69806
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "scan_warm",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.57525,
+            1.03041,
+            1.38009
+          ],
+          "expected_srgb": [
+            0.27746,
+            0.25913,
+            0.21789
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.28927,
+            0.72109,
+            1.00725
+          ],
+          "expected_srgb": [
+            0.15352,
+            0.13185,
+            0.0849
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.49544,
+            0.49092,
+            0.47938
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.85508,
+            0.86619,
+            0.95534
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.81255,
+            1.18783,
+            1.46803
+          ],
+          "expected_srgb": [
+            0.43593,
+            0.35317,
+            0.25911
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.46807,
+            1.01377,
+            1.1812
+          ],
+          "expected_srgb": [
+            0.2236,
+            0.25144,
+            0.13341
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.51087,
+            1.11678,
+            1.62758
+          ],
+          "expected_srgb": [
+            0.23796,
+            0.30754,
+            0.37168
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.76722,
+            1.00533,
+            1.20464
+          ],
+          "expected_srgb": [
+            0.4032,
+            0.24478,
+            0.13396
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "scan_warm",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.49544,
+            0.49092,
+            0.47938
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.57525,
+            1.03041,
+            1.38009
+          ],
+          "expected_srgb": [
+            0.27746,
+            0.25913,
+            0.21789
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.85508,
+            0.86619,
+            0.95534
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.55371,
+            2.02353,
+            2.53874
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.13574,
+            1.52037,
+            1.85168
+          ],
+          "expected_srgb": [
+            0.75998,
+            0.64757,
+            0.56058
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.77724,
+            1.34775,
+            1.56208
+          ],
+          "expected_srgb": [
+            0.40481,
+            0.47862,
+            0.31714
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.82174,
+            1.4498,
+            2.01305
+          ],
+          "expected_srgb": [
+            0.42576,
+            0.57151,
+            0.7648
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.08823,
+            1.33895,
+            1.58557
+          ],
+          "expected_srgb": [
+            0.70675,
+            0.46723,
+            0.3231
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "scan_warm",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.85508,
+            0.86619,
+            0.95534
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.49544,
+            0.49092,
+            0.47938
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.55371,
+            2.02353,
+            2.53874
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.89826,
+            2.34844,
+            2.93212
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.47099,
+            1.84981,
+            2.23964
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.09934,
+            1.6795,
+            1.94678
+          ],
+          "expected_srgb": [
+            0.70867,
+            0.8481,
+            0.66905
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.14633,
+            1.78009,
+            2.40134
+          ],
+          "expected_srgb": [
+            0.74258,
+            0.98643,
+            1.0
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.42182,
+            1.67036,
+            1.97039
+          ],
+          "expected_srgb": [
+            1.0,
+            0.83009,
+            0.68634
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "scan_cool",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.57525,
+            1.03041,
+            1.38009
+          ],
+          "expected_srgb": [
+            0.27634,
+            0.26695,
+            0.24142
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.28927,
+            0.72109,
+            1.00725
+          ],
+          "expected_srgb": [
+            0.15798,
+            0.1426,
+            0.10715
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.48018,
+            0.48695,
+            0.49139
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.81345,
+            0.83836,
+            0.93254
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.81255,
+            1.18783,
+            1.46803
+          ],
+          "expected_srgb": [
+            0.42239,
+            0.35646,
+            0.28438
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.46807,
+            1.01377,
+            1.1812
+          ],
+          "expected_srgb": [
+            0.22537,
+            0.25904,
+            0.15874
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.51087,
+            1.11678,
+            1.62758
+          ],
+          "expected_srgb": [
+            0.24412,
+            0.31442,
+            0.38776
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.76722,
+            1.00533,
+            1.20464
+          ],
+          "expected_srgb": [
+            0.39098,
+            0.25275,
+            0.164
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "scan_cool",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.48018,
+            0.48695,
+            0.49139
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.57525,
+            1.03041,
+            1.38009
+          ],
+          "expected_srgb": [
+            0.27634,
+            0.26695,
+            0.24142
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.81345,
+            0.83836,
+            0.93254
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.55371,
+            2.02353,
+            2.53874
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.13574,
+            1.52037,
+            1.85168
+          ],
+          "expected_srgb": [
+            0.71986,
+            0.63264,
+            0.57019
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.77724,
+            1.34775,
+            1.56208
+          ],
+          "expected_srgb": [
+            0.39593,
+            0.4743,
+            0.34013
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.82174,
+            1.4498,
+            2.01305
+          ],
+          "expected_srgb": [
+            0.42693,
+            0.56463,
+            0.75309
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.08823,
+            1.33895,
+            1.58557
+          ],
+          "expected_srgb": [
+            0.66852,
+            0.46382,
+            0.35119
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_portra_400",
+      "output_mode": "scan_cool",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.21541,
+            1.69529,
+            2.15031
+          ],
+          "expected_srgb": [
+            0.81345,
+            0.83836,
+            0.93254
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.88856,
+            1.36381,
+            1.76296
+          ],
+          "expected_srgb": [
+            0.48018,
+            0.48695,
+            0.49139
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.55371,
+            2.02353,
+            2.53874
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.89826,
+            2.34844,
+            2.93212
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.47099,
+            1.84981,
+            2.23964
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.09934,
+            1.6795,
+            1.94678
+          ],
+          "expected_srgb": [
+            0.67725,
+            0.81906,
+            0.67023
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.14633,
+            1.78009,
+            2.40134
+          ],
+          "expected_srgb": [
+            0.72848,
+            0.95544,
+            1.0
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.42182,
+            1.67036,
+            1.97039
+          ],
+          "expected_srgb": [
+            1.0,
+            0.80246,
+            0.69175
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "print",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.60039,
+            1.04245,
+            1.33609
+          ],
+          "expected_srgb": [
+            0.20995,
+            0.1908,
+            0.14758
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.33271,
+            0.75473,
+            1.01801
+          ],
+          "expected_srgb": [
+            0.08994,
+            0.0732,
+            0.04436
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.48608,
+            0.48608,
+            0.48608
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.78896,
+            0.80289,
+            0.81483
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.85106,
+            1.20201,
+            1.41874
+          ],
+          "expected_srgb": [
+            0.42084,
+            0.30587,
+            0.18781
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.48035,
+            1.03296,
+            1.15109
+          ],
+          "expected_srgb": [
+            0.14342,
+            0.18712,
+            0.07239
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.51939,
+            1.13014,
+            1.58774
+          ],
+          "expected_srgb": [
+            0.157,
+            0.24844,
+            0.3319
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.81483,
+            1.00964,
+            1.15657
+          ],
+          "expected_srgb": [
+            0.387,
+            0.1659,
+            0.06628
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "print",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.48608,
+            0.48608,
+            0.48608
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.60039,
+            1.04245,
+            1.33609
+          ],
+          "expected_srgb": [
+            0.20995,
+            0.1908,
+            0.14758
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.78896,
+            0.80289,
+            0.81483
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.57052,
+            2.04788,
+            2.45575
+          ],
+          "expected_srgb": [
+            0.93395,
+            0.94073,
+            0.95728
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.17677,
+            1.544,
+            1.8076
+          ],
+          "expected_srgb": [
+            0.73884,
+            0.65152,
+            0.55517
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.79852,
+            1.37605,
+            1.52385
+          ],
+          "expected_srgb": [
+            0.36229,
+            0.48244,
+            0.26196
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.83916,
+            1.47344,
+            1.95587
+          ],
+          "expected_srgb": [
+            0.39319,
+            0.58032,
+            0.71632
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.13933,
+            1.35226,
+            1.53153
+          ],
+          "expected_srgb": [
+            0.71199,
+            0.44826,
+            0.26238
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "print",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.78896,
+            0.80289,
+            0.81483
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.48608,
+            0.48608,
+            0.48608
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.57052,
+            2.04788,
+            2.45575
+          ],
+          "expected_srgb": [
+            0.93395,
+            0.94073,
+            0.95728
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.76761,
+            2.2406,
+            2.68169
+          ],
+          "expected_srgb": [
+            0.96956,
+            0.97274,
+            0.98377
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.51137,
+            1.88211,
+            2.17374
+          ],
+          "expected_srgb": [
+            0.91907,
+            0.88746,
+            0.86394
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.12372,
+            1.7172,
+            1.89756
+          ],
+          "expected_srgb": [
+            0.68646,
+            0.80121,
+            0.64961
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.16609,
+            1.81262,
+            2.33676
+          ],
+          "expected_srgb": [
+            0.71951,
+            0.85546,
+            0.93296
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.47329,
+            1.69329,
+            1.90293
+          ],
+          "expected_srgb": [
+            0.9104,
+            0.77914,
+            0.65309
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "scan_warm",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.60039,
+            1.04245,
+            1.33609
+          ],
+          "expected_srgb": [
+            0.27466,
+            0.25483,
+            0.20764
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.33271,
+            0.75473,
+            1.01801
+          ],
+          "expected_srgb": [
+            0.1579,
+            0.13604,
+            0.09398
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.49544,
+            0.49092,
+            0.47938
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.86062,
+            0.88178,
+            0.89281
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.85106,
+            1.20201,
+            1.41874
+          ],
+          "expected_srgb": [
+            0.44259,
+            0.34895,
+            0.24354
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.48035,
+            1.03296,
+            1.15109
+          ],
+          "expected_srgb": [
+            0.21512,
+            0.25093,
+            0.13112
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.51939,
+            1.13014,
+            1.58774
+          ],
+          "expected_srgb": [
+            0.22721,
+            0.30349,
+            0.35938
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.81483,
+            1.00964,
+            1.15657
+          ],
+          "expected_srgb": [
+            0.41624,
+            0.23641,
+            0.12336
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "scan_warm",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.49544,
+            0.49092,
+            0.47938
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.60039,
+            1.04245,
+            1.33609
+          ],
+          "expected_srgb": [
+            0.27466,
+            0.25483,
+            0.20764
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.86062,
+            0.88178,
+            0.89281
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.57052,
+            2.04788,
+            2.45575
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.17677,
+            1.544,
+            1.8076
+          ],
+          "expected_srgb": [
+            0.77356,
+            0.65136,
+            0.53719
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.79852,
+            1.37605,
+            1.52385
+          ],
+          "expected_srgb": [
+            0.39763,
+            0.48581,
+            0.30659
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.83916,
+            1.47344,
+            1.95587
+          ],
+          "expected_srgb": [
+            0.41631,
+            0.57564,
+            0.71993
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.13933,
+            1.35226,
+            1.53153
+          ],
+          "expected_srgb": [
+            0.73165,
+            0.46079,
+            0.29905
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "scan_warm",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.86062,
+            0.88178,
+            0.89281
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.49544,
+            0.49092,
+            0.47938
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.57052,
+            2.04788,
+            2.45575
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.76761,
+            2.2406,
+            2.68169
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.51137,
+            1.88211,
+            2.17374
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.12372,
+            1.7172,
+            1.89756
+          ],
+          "expected_srgb": [
+            0.70104,
+            0.87262,
+            0.63607
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.16609,
+            1.81262,
+            2.33676
+          ],
+          "expected_srgb": [
+            0.73069,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.47329,
+            1.69329,
+            1.90293
+          ],
+          "expected_srgb": [
+            1.0,
+            0.83358,
+            0.62717
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "scan_cool",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.60039,
+            1.04245,
+            1.33609
+          ],
+          "expected_srgb": [
+            0.27358,
+            0.26276,
+            0.23147
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.33271,
+            0.75473,
+            1.01801
+          ],
+          "expected_srgb": [
+            0.16226,
+            0.1468,
+            0.11643
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.48018,
+            0.48695,
+            0.49139
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.81729,
+            0.8522,
+            0.87529
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.85106,
+            1.20201,
+            1.41874
+          ],
+          "expected_srgb": [
+            0.42826,
+            0.35238,
+            0.26984
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.48035,
+            1.03296,
+            1.15109
+          ],
+          "expected_srgb": [
+            0.21744,
+            0.25854,
+            0.15636
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.51939,
+            1.13014,
+            1.58774
+          ],
+          "expected_srgb": [
+            0.23398,
+            0.31045,
+            0.37609
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.81483,
+            1.00964,
+            1.15657
+          ],
+          "expected_srgb": [
+            0.40283,
+            0.24469,
+            0.15445
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "scan_cool",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.48018,
+            0.48695,
+            0.49139
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.60039,
+            1.04245,
+            1.33609
+          ],
+          "expected_srgb": [
+            0.27358,
+            0.26276,
+            0.23147
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.81729,
+            0.8522,
+            0.87529
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.57052,
+            2.04788,
+            2.45575
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.17677,
+            1.544,
+            1.8076
+          ],
+          "expected_srgb": [
+            0.73182,
+            0.63598,
+            0.54923
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.79852,
+            1.37605,
+            1.52385
+          ],
+          "expected_srgb": [
+            0.38937,
+            0.48095,
+            0.33035
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.83916,
+            1.47344,
+            1.95587
+          ],
+          "expected_srgb": [
+            0.41713,
+            0.56785,
+            0.71201
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.13933,
+            1.35226,
+            1.53153
+          ],
+          "expected_srgb": [
+            0.69083,
+            0.4577,
+            0.32998
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_gold_200",
+      "output_mode": "scan_cool",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.24916,
+            1.72615,
+            2.08709
+          ],
+          "expected_srgb": [
+            0.81729,
+            0.8522,
+            0.87529
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.91915,
+            1.38415,
+            1.73989
+          ],
+          "expected_srgb": [
+            0.48018,
+            0.48695,
+            0.49139
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.57052,
+            2.04788,
+            2.45575
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.76761,
+            2.2406,
+            2.68169
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.51137,
+            1.88211,
+            2.17374
+          ],
+          "expected_srgb": [
+            1.0,
+            1.0,
+            0.99558
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.12372,
+            1.7172,
+            1.89756
+          ],
+          "expected_srgb": [
+            0.67019,
+            0.84164,
+            0.64067
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.16609,
+            1.81262,
+            2.33676
+          ],
+          "expected_srgb": [
+            0.71571,
+            0.97311,
+            1.0
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.47329,
+            1.69329,
+            1.90293
+          ],
+          "expected_srgb": [
+            1.0,
+            0.80529,
+            0.63971
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "print",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.58658,
+            0.58658,
+            0.58658
+          ],
+          "expected_srgb": [
+            0.20522,
+            0.20522,
+            0.20522
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.35493,
+            0.35493,
+            0.35493
+          ],
+          "expected_srgb": [
+            0.09793,
+            0.09793,
+            0.09793
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.47938,
+            0.47938,
+            0.47938
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.81222,
+            0.81222,
+            0.81222
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.7108,
+            0.7108,
+            0.7108
+          ],
+          "expected_srgb": [
+            0.29625,
+            0.29625,
+            0.29625
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.49989,
+            0.49989,
+            0.49989
+          ],
+          "expected_srgb": [
+            0.15685,
+            0.15685,
+            0.15685
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.71574,
+            0.71574,
+            0.71574
+          ],
+          "expected_srgb": [
+            0.30043,
+            0.30043,
+            0.30043
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.56986,
+            0.56986,
+            0.56986
+          ],
+          "expected_srgb": [
+            0.19498,
+            0.19498,
+            0.19498
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "print",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.47938,
+            0.47938,
+            0.47938
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.58658,
+            0.58658,
+            0.58658
+          ],
+          "expected_srgb": [
+            0.20522,
+            0.20522,
+            0.20522
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.81222,
+            0.81222,
+            0.81222
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.59158,
+            1.59158,
+            1.59158
+          ],
+          "expected_srgb": [
+            0.94819,
+            0.94819,
+            0.94819
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.04879,
+            1.04879,
+            1.04879
+          ],
+          "expected_srgb": [
+            0.63697,
+            0.63697,
+            0.63697
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.79232,
+            0.79232,
+            0.79232
+          ],
+          "expected_srgb": [
+            0.3702,
+            0.3702,
+            0.3702
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.05463,
+            1.05463,
+            1.05463
+          ],
+          "expected_srgb": [
+            0.64279,
+            0.64279,
+            0.64279
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.87828,
+            0.87828,
+            0.87828
+          ],
+          "expected_srgb": [
+            0.45755,
+            0.45755,
+            0.45755
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "print",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.81222,
+            0.81222,
+            0.81222
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.47938,
+            0.47938,
+            0.47938
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.59158,
+            1.59158,
+            1.59158
+          ],
+          "expected_srgb": [
+            0.94819,
+            0.94819,
+            0.94819
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.8437,
+            1.8437,
+            1.8437
+          ],
+          "expected_srgb": [
+            0.98183,
+            0.98183,
+            0.98183
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.39901,
+            1.39901,
+            1.39901
+          ],
+          "expected_srgb": [
+            0.88871,
+            0.88871,
+            0.88871
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.14389,
+            1.14389,
+            1.14389
+          ],
+          "expected_srgb": [
+            0.72595,
+            0.72595,
+            0.72595
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.40447,
+            1.40447,
+            1.40447
+          ],
+          "expected_srgb": [
+            0.89102,
+            0.89102,
+            0.89102
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.23666,
+            1.23666,
+            1.23666
+          ],
+          "expected_srgb": [
+            0.79836,
+            0.79836,
+            0.79836
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "scan_warm",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.58658,
+            0.58658,
+            0.58658
+          ],
+          "expected_srgb": [
+            0.20737,
+            0.20522,
+            0.19972
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.35493,
+            0.35493,
+            0.35493
+          ],
+          "expected_srgb": [
+            0.0992,
+            0.09793,
+            0.0947
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.4838,
+            0.47938,
+            0.46808
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.81941,
+            0.81222,
+            0.79389
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.7108,
+            0.7108,
+            0.7108
+          ],
+          "expected_srgb": [
+            0.29916,
+            0.29625,
+            0.28883
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.49989,
+            0.49989,
+            0.49989
+          ],
+          "expected_srgb": [
+            0.1586,
+            0.15685,
+            0.15237
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.71574,
+            0.71574,
+            0.71574
+          ],
+          "expected_srgb": [
+            0.30337,
+            0.30043,
+            0.29291
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.56986,
+            0.56986,
+            0.56986
+          ],
+          "expected_srgb": [
+            0.19705,
+            0.19498,
+            0.18969
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "scan_warm",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.4838,
+            0.47938,
+            0.46808
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.58658,
+            0.58658,
+            0.58658
+          ],
+          "expected_srgb": [
+            0.20737,
+            0.20522,
+            0.19972
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.81941,
+            0.81222,
+            0.79389
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.59158,
+            1.59158,
+            1.59158
+          ],
+          "expected_srgb": [
+            0.9565,
+            0.94819,
+            0.92698
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.04879,
+            1.04879,
+            1.04879
+          ],
+          "expected_srgb": [
+            0.6427,
+            0.63697,
+            0.62234
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.79232,
+            0.79232,
+            0.79232
+          ],
+          "expected_srgb": [
+            0.37372,
+            0.3702,
+            0.36121
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.05463,
+            1.05463,
+            1.05463
+          ],
+          "expected_srgb": [
+            0.64857,
+            0.64279,
+            0.62803
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.87828,
+            0.87828,
+            0.87828
+          ],
+          "expected_srgb": [
+            0.46179,
+            0.45755,
+            0.44671
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "scan_warm",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.81941,
+            0.81222,
+            0.79389
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.4838,
+            0.47938,
+            0.46808
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.59158,
+            1.59158,
+            1.59158
+          ],
+          "expected_srgb": [
+            0.9565,
+            0.94819,
+            0.92698
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.8437,
+            1.8437,
+            1.8437
+          ],
+          "expected_srgb": [
+            0.99042,
+            0.98183,
+            0.95991
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.39901,
+            1.39901,
+            1.39901
+          ],
+          "expected_srgb": [
+            0.89653,
+            0.88871,
+            0.86876
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.14389,
+            1.14389,
+            1.14389
+          ],
+          "expected_srgb": [
+            0.73242,
+            0.72595,
+            0.70944
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.40447,
+            1.40447,
+            1.40447
+          ],
+          "expected_srgb": [
+            0.89886,
+            0.89102,
+            0.87102
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.23666,
+            1.23666,
+            1.23666
+          ],
+          "expected_srgb": [
+            0.80543,
+            0.79836,
+            0.78031
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "scan_cool",
+      "delta_stops": -2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.58658,
+            0.58658,
+            0.58658
+          ],
+          "expected_srgb": [
+            0.20194,
+            0.20413,
+            0.20844
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.35493,
+            0.35493,
+            0.35493
+          ],
+          "expected_srgb": [
+            0.096,
+            0.09729,
+            0.09983
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.47264,
+            0.47714,
+            0.486
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.80129,
+            0.8086,
+            0.82297
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            0.7108,
+            0.7108,
+            0.7108
+          ],
+          "expected_srgb": [
+            0.29182,
+            0.29479,
+            0.30061
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.49989,
+            0.49989,
+            0.49989
+          ],
+          "expected_srgb": [
+            0.15417,
+            0.15596,
+            0.15947
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            0.71574,
+            0.71574,
+            0.71574
+          ],
+          "expected_srgb": [
+            0.29595,
+            0.29894,
+            0.30483
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.56986,
+            0.56986,
+            0.56986
+          ],
+          "expected_srgb": [
+            0.19183,
+            0.19393,
+            0.19808
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "scan_cool",
+      "delta_stops": 0.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.47264,
+            0.47714,
+            0.486
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.58658,
+            0.58658,
+            0.58658
+          ],
+          "expected_srgb": [
+            0.20194,
+            0.20413,
+            0.20844
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.80129,
+            0.8086,
+            0.82297
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.59158,
+            1.59158,
+            1.59158
+          ],
+          "expected_srgb": [
+            0.93554,
+            0.944,
+            0.96062
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.04879,
+            1.04879,
+            1.04879
+          ],
+          "expected_srgb": [
+            0.62824,
+            0.63408,
+            0.64555
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.79232,
+            0.79232,
+            0.79232
+          ],
+          "expected_srgb": [
+            0.36483,
+            0.36842,
+            0.37547
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.05463,
+            1.05463,
+            1.05463
+          ],
+          "expected_srgb": [
+            0.63399,
+            0.63987,
+            0.65144
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            0.87828,
+            0.87828,
+            0.87828
+          ],
+          "expected_srgb": [
+            0.45108,
+            0.4554,
+            0.4639
+          ]
+        }
+      ]
+    },
+    {
+      "film_id": "kodak_trix_400",
+      "output_mode": "scan_cool",
+      "delta_stops": 2.0,
+      "patches": [
+        {
+          "name": "gray_18",
+          "input_linear_rgb": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "expected_density_rgb": [
+            1.2571,
+            1.2571,
+            1.2571
+          ],
+          "expected_srgb": [
+            0.80129,
+            0.8086,
+            0.82297
+          ]
+        },
+        {
+          "name": "shadow_minus2",
+          "input_linear_rgb": [
+            0.045,
+            0.045,
+            0.045
+          ],
+          "expected_density_rgb": [
+            0.89889,
+            0.89889,
+            0.89889
+          ],
+          "expected_srgb": [
+            0.47264,
+            0.47714,
+            0.486
+          ]
+        },
+        {
+          "name": "highlight_plus2",
+          "input_linear_rgb": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "expected_density_rgb": [
+            1.59158,
+            1.59158,
+            1.59158
+          ],
+          "expected_srgb": [
+            0.93554,
+            0.944,
+            0.96062
+          ]
+        },
+        {
+          "name": "highlight_plus4",
+          "input_linear_rgb": [
+            2.88,
+            2.88,
+            2.88
+          ],
+          "expected_density_rgb": [
+            1.8437,
+            1.8437,
+            1.8437
+          ],
+          "expected_srgb": [
+            0.96876,
+            0.9775,
+            0.99468
+          ]
+        },
+        {
+          "name": "skin_light",
+          "input_linear_rgb": [
+            0.54,
+            0.31,
+            0.22
+          ],
+          "expected_density_rgb": [
+            1.39901,
+            1.39901,
+            1.39901
+          ],
+          "expected_srgb": [
+            0.87681,
+            0.88477,
+            0.90041
+          ]
+        },
+        {
+          "name": "foliage_green",
+          "input_linear_rgb": [
+            0.09,
+            0.22,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.14389,
+            1.14389,
+            1.14389
+          ],
+          "expected_srgb": [
+            0.7161,
+            0.72269,
+            0.73563
+          ]
+        },
+        {
+          "name": "sky_blue",
+          "input_linear_rgb": [
+            0.12,
+            0.24,
+            0.48
+          ],
+          "expected_density_rgb": [
+            1.40447,
+            1.40447,
+            1.40447
+          ],
+          "expected_srgb": [
+            0.87909,
+            0.88707,
+            0.90275
+          ]
+        },
+        {
+          "name": "warm_red",
+          "input_linear_rgb": [
+            0.46,
+            0.08,
+            0.07
+          ],
+          "expected_density_rgb": [
+            1.23666,
+            1.23666,
+            1.23666
+          ],
+          "expected_srgb": [
+            0.78759,
+            0.79479,
+            0.80893
+          ]
+        }
+      ]
+    }
+  ]
+}

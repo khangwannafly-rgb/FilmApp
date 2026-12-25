@@ -1,0 +1,10 @@
+# Python dependencies for FilmApp Reference Engine (Windows development/testing only)
+# Licenses verified in docs/PHASE0-RESEARCH.md:
+# - numpy: BSD-3-Clause
+# - scipy: BSD-3-Clause
+# - rawpy: MIT (wraps LibRaw LGPL-2.1/CDDL, offline Windows tool only)
+# - Pillow: HPND/MIT
+numpy>=1.26
+scipy>=1.11
+rawpy>=0.20
+Pillow>=10.0
