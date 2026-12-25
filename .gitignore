@@ -1,0 +1,26 @@
+# Xcode & build outputs
+*.xcodeproj/
+*.xcworkspace/
+build/
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Downloaded copyrighted vendor datasheets (re-download via official links in docs/PHASE0-RESEARCH.md)
+docs/datasheets/*.pdf
+
+# Captured sample DNGs / depth dumps
+captures/
+*.dng
+*.DNG
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
