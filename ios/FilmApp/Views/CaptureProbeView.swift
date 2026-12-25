@@ -37,6 +37,15 @@ public struct CaptureProbeView: View {
                     .disabled(camera.isCapturing)
                 }
             }
+            .onAppear {
+                let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+                if !isRunningTests {
+                    camera.requestPermissionsAndStart()
+                }
+            }
+            .onDisappear {
+                camera.stopSession()
+            }
         }
     }
 

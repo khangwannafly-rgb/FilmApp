@@ -1,5 +1,9 @@
-"tab.capture" = "Capture";
-"tab.captures" = "DNG Vault";
+"tab.slr" = "SLR 35mm";
+"tab.pns" = "Point & Shoot";
+"tab.lab" = "Lab & Vault";
+"tab.selftest" = "Self-Test";
+"tab.capture" = "Phase 0 Probe";
+"tab.captures" = "Phase 0 DNGs";
 "tab.diagnostics" = "Diagnostics";
 
 "app.phase0_title" = "FilmApp Phase 0";
@@ -52,3 +56,67 @@
 "diag.probe_summary" = "Hardware Probe Summary";
 "diag.bundle_id" = "Fixed Bundle ID";
 "diag.files_path" = "Files App Folder";
+"diag.loaded_films" = "Loaded Film Profiles";
+"diag.sound_toggle" = "Procedural Mechanical Audio";
+"diag.haptics_toggle" = "Mechanical Haptics (CoreHaptics)";
+"diag.phase0_tools" = "Phase 0 Hardware Probe Tools";
+
+"slr.load_film" = "Load Film";
+"slr.counter" = "EXP";
+"slr.cap_on" = "CAP ON";
+"slr.cap_off" = "CAP OFF";
+"slr.wound_ready" = "WOUND — READY";
+"slr.wind_lever" = "SWIPE ADVANCE LEVER →";
+"slr.back_warning_title" = "Light Leak Warning!";
+"slr.back_warning_msg" = "Film has not been rewound into the canister. Opening the back now will permanently fog frames near the gate.";
+"slr.open_anyway" = "Open Back Anyway";
+"slr.rewound_done" = "Film fully rewound — safe to open camera back!";
+"slr.unload_roll" = "Unload Roll for Lab";
+"slr.unloaded_to_lab" = "Roll unloaded and moved to Lab queue.";
+
+"roll.select_stock" = "Select Film Stock (16 Datasheet Stocks)";
+"roll.options" = "Loading Options";
+"roll.exposures" = "Exposures";
+"roll.simulate_slip" = "Simulate Leader Slip (Loading Mistake)";
+"roll.load_button" = "Close Back & Load Roll";
+
+"pns.cover_open" = "COVER OPEN (ON)";
+"pns.cover_closed" = "SLIDE TO OPEN";
+"pns.slide_to_power" = "Slide clamshell lens cover to power on";
+
+"vault.backup_section" = "Full FilmVault Backup (7-Day Renewal Safe)";
+"vault.export_all" = "Export Full FilmVault (.zip)";
+"vault.import_all" = "Restore FilmVault (.zip)";
+
+"lab.queue_section" = "Lab Queue";
+"lab.in_camera_section" = "Loaded in Cameras";
+"lab.latent_locked" = "No preview until rewound & developed";
+"lab.developed_section" = "Developed Rolls (Vault)";
+"lab.no_developed" = "No developed rolls yet.";
+"lab.send_to_lab" = "Send to Lab";
+"lab.developing_wait" = "Developing in Lab";
+"lab.pickup_develop" = "Pick Up & Develop on Metal GPU";
+"lab.order_title" = "Lab Order";
+"lab.process_mode" = "Process Mode";
+"lab.output_mode" = "Output (Print / Scan)";
+"lab.output_print" = "Optical Paper Print";
+"lab.output_scan_warm" = "Warm Scanner";
+"lab.output_scan_cool" = "Cool Scanner";
+"lab.slide_no_print" = "E-6 Slide reversal film bypasses paper printing.";
+"lab.bw_grade" = "B&W Paper Contrast Grade";
+"lab.wait_time" = "Lab Turnaround";
+"lab.wait_fast" = "Fast (1 min)";
+"lab.wait_realistic" = "Realistic (2 hours)";
+"lab.submit_order" = "Submit Roll to Lab";
+"lab.redevelop" = "Re-develop from RAW";
+
+"selftest.title" = "Self-Test & Calibration";
+"selftest.section" = "Metal GPU vs Python Reference Parity";
+"selftest.run_button" = "Run Metal Golden Self-Test (45 cases)";
+"selftest.running" = "Running verification on Metal GPU...";
+
+"cal.section" = "ColorChecker Calibration (ΔE2000)";
+"cal.film_stock" = "Target Film Stock";
+"cal.pick_raw" = "Pick Phone Bayer RAW (DNG)";
+"cal.pick_scan" = "Pick Real Film Lab Scan";
+"cal.run_fit" = "Fit Calibration & Report ΔE2000";

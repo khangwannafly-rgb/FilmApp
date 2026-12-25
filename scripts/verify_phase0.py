@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Static pre-flight verification script for FilmApp Phase 0.
+"""Static pre-flight verification script for FilmApp (Phases 0 through 5).
 
 Runs cleanly on Windows (before pushing) and on GitHub Actions macOS runners (before xcodebuild)
-using only the Python 3 standard library.
+using ONLY the Python 3 standard library.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import plistlib
 import re
 import sys
@@ -16,6 +17,34 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ERRORS: list[str] = []
 WARNINGS: list[str] = []
+
+EXPECTED_16_FILMS = {
+    "kodak_portra_400",
+    "kodak_gold_200",
+    "kodak_trix_400",
+    "kodak_portra_160",
+    "kodak_portra_800",
+    "kodak_ektar_100",
+    "kodak_ultramax_400",
+    "fujifilm_400",
+    "cinestill_800t",
+    "kodak_ektachrome_e100",
+    "fuji_velvia_50",
+    "fuji_provia_100f",
+    "kodak_tmax_100",
+    "kodak_tmax_400",
+    "ilford_hp5_plus",
+    "ilford_delta_3200",
+}
+
+EXPECTED_METAL_KERNELS = [
+    "stage234_wb_optics_exposure",
+    "stage5_halation_extract",
+    "separable_gaussian_blur",
+    "stage56_halation_spectral_emulsion",
+    "stage7_grain_white_noise",
+    "stage78_grain_and_output",
+]
 
 
 def check(condition: bool, message: str) -> None:
@@ -41,15 +70,30 @@ def check_docs_and_rules() -> None:
         "docs/SPEC.md",
         "docs/SETUP-WINDOWS.md",
         "docs/PHASE0-RESEARCH.md",
+        "docs/DATASHEETS-AND-LICENSES.md",
         "project.yml",
         ".github/workflows/build-ios.yml",
         "ios/FilmApp/Info.plist",
         "ios/FilmApp/FilmApp-Bridging-Header.h",
         "ios/FilmApp/ObjCExceptionCatcher.h",
         "ios/FilmApp/ObjCExceptionCatcher.m",
+        "ios/FilmApp/Engine/FilmPipelineShaders.metal",
+        "ios/FilmApp/Engine/FilmProfileLoader.swift",
+        "ios/FilmApp/Engine/MetalFilmEngine.swift",
+        "ios/FilmApp/Engine/LabProcessor.swift",
+        "ios/FilmApp/Engine/ColorCheckerCalibrator.swift",
+        "ios/FilmApp/Core/MechanicalAudioHaptics.swift",
+        "ios/FilmApp/Models/FilmRollStore.swift",
+        "ios/FilmApp/Camera/AnalogCaptureController.swift",
+        "ios/FilmApp/Views/SLRCameraView.swift",
+        "ios/FilmApp/Views/PointAndShootView.swift",
+        "ios/FilmApp/Views/LabAndVaultView.swift",
+        "ios/FilmApp/Views/CalibrationAndSelfTestView.swift",
         "ios/FilmApp/Resources/vi.lproj/Localizable.strings",
         "ios/FilmApp/Resources/en.lproj/Localizable.strings",
         "ios/FilmAppTests/FilmAppPhase0Tests.swift",
+        "ios/FilmAppTests/FilmAppFullTests.swift",
+        "tests/golden_reference_phase1.json",
     ]
     for rel in required:
         check((ROOT / rel).exists(), f"Missing required file: {rel}")
@@ -81,14 +125,16 @@ def check_project_and_ci() -> None:
     check("SWIFT_OBJC_BRIDGING_HEADER: ios/FilmApp/FilmApp-Bridging-Header.h" in proj, "project.yml missing bridging header")
     check("CODE_SIGNING_REQUIRED: NO" in proj, "project.yml must disable required code signing for CI")
     check('DEVELOPMENT_TEAM: ""' in proj, "project.yml must keep DEVELOPMENT_TEAM empty")
+    check("path: films" in proj, "project.yml must bundle films/ folder as resources")
+    check("path: tests/golden_reference_phase1.json" in proj, "project.yml must bundle tests/golden_reference_phase1.json as resource")
 
     ci = read_text(".github/workflows/build-ios.yml")
     check("workflow_dispatch:" in ci, "GitHub Actions workflow must use workflow_dispatch")
     check("\n  push:" not in ci and "\n  pull_request:" not in ci, "GitHub Actions workflow must NOT auto-run on push/PR (saves macOS minutes)")
     check("CODE_SIGNING_ALLOWED=NO" in ci, "Release device build must pass CODE_SIGNING_ALLOWED=NO")
-    check("FilmApp-Phase0-unsigned.ipa" in ci, "Workflow must package FilmApp-Phase0-unsigned.ipa")
+    check("FilmApp-unsigned.ipa" in ci, "Workflow must package FilmApp-unsigned.ipa")
+    check("default.metallib" in ci, "Workflow must verify compiled default.metallib exists inside FilmApp.app")
 
-    # Secret scan across project.yml & CI
     secret_patterns = [r"APPLE_ID", r"APPLE_PASSWORD", r"APP_SPECIFIC_PASSWORD", r"BEGIN PRIVATE KEY", r"p12"]
     for label, text in [("project.yml", proj), ("build-ios.yml", ci)]:
         for pat in secret_patterns:
@@ -109,6 +155,8 @@ def check_info_plist() -> None:
     check(data.get("UIFileSharingEnabled") is True, "Info.plist must set UIFileSharingEnabled = true")
     check(data.get("LSSupportsOpeningDocumentsInPlace") is True, "Info.plist must set LSSupportsOpeningDocumentsInPlace = true")
     check(bool(data.get("NSCameraUsageDescription")), "Info.plist must define NSCameraUsageDescription")
+    check(bool(data.get("NSPhotoLibraryAddUsageDescription")), "Info.plist must define NSPhotoLibraryAddUsageDescription")
+    check(bool(data.get("NSMotionUsageDescription")), "Info.plist must define NSMotionUsageDescription")
     locs = data.get("CFBundleLocalizations", [])
     check("vi" in locs and "en" in locs, "Info.plist CFBundleLocalizations must include vi and en")
 
@@ -128,8 +176,8 @@ def parse_strings_file(path: Path) -> set[str]:
     return keys
 
 
-def strip_swift_strings_and_comments(source: str) -> str:
-    """Removes comments and string literals to allow reliable delimiter balance checking."""
+def strip_c_like_strings_and_comments(source: str) -> str:
+    """Removes // and /* */ comments and string literals for balanced delimiter checking (Swift & Metal)."""
     out: list[str] = []
     i = 0
     n = len(source)
@@ -189,6 +237,84 @@ def strip_swift_strings_and_comments(source: str) -> str:
     return "".join(out)
 
 
+def check_balanced_delimiters(source: str, rel: str) -> None:
+    cleaned = strip_c_like_strings_and_comments(source)
+    stack: list[str] = []
+    pairs = {")": "(", "]": "[", "}": "{"}
+    for ch in cleaned:
+        if ch in "([{":
+            stack.append(ch)
+        elif ch in ")]}":
+            if not stack or stack[-1] != pairs[ch]:
+                ERRORS.append(f"Unbalanced delimiter '{ch}' in {rel}")
+                return
+            stack.pop()
+    if stack:
+        ERRORS.append(f"Unclosed delimiters {stack} at EOF in {rel}")
+
+
+def check_metal_and_uniform_parity() -> None:
+    metal_rel = "ios/FilmApp/Engine/FilmPipelineShaders.metal"
+    swift_rel = "ios/FilmApp/Engine/MetalFilmEngine.swift"
+    metal_src = read_text(metal_rel)
+    swift_src = read_text(swift_rel)
+    if not metal_src or not swift_src:
+        return
+
+    check_balanced_delimiters(metal_src, metal_rel)
+    for kname in EXPECTED_METAL_KERNELS:
+        check(f"kernel void {kname}(" in metal_src, f"Metal shader missing kernel '{kname}'")
+        check(f'"{kname}"' in swift_src, f"MetalFilmEngine.swift does not load kernel '{kname}'")
+
+    # Verify exact 1:1 count of 16-byte SIMD fields between Metal FilmUniforms and Swift FilmUniformsGPU
+    m_block = re.search(r"struct FilmUniforms\s*\{(.*?)\};", metal_src, re.S)
+    s_block = re.search(r"struct FilmUniformsGPU\s*\{(.*?)\n\}", swift_src, re.S)
+    check(m_block is not None and s_block is not None, "Could not locate FilmUniforms / FilmUniformsGPU struct blocks")
+    if m_block and s_block:
+        m_fields = re.findall(r"\b(?:float4|int4|uint4)\s+\w+;", m_block.group(1))
+        s_fields = re.findall(r"\bvar\s+\w+\s*=\s*SIMD4<", s_block.group(1))
+        check(
+            len(m_fields) == len(s_fields) and len(m_fields) >= 24,
+            f"FilmUniforms layout mismatch: Metal has {len(m_fields)} float4/int4/uint4 fields vs Swift {len(s_fields)}",
+        )
+
+
+def check_all_16_film_profiles_and_golden() -> None:
+    films_dir = ROOT / "films"
+    check(films_dir.exists(), "Missing films/ directory")
+    json_files = sorted(films_dir.glob("*.json")) if films_dir.exists() else []
+    found_ids: set[str] = set()
+    valid_conf = {"datasheet", "measured", "estimated"}
+    sourced_sections = [
+        "iso_true", "color_balance_kelvin", "process", "supported_exposures",
+        "characteristic_curve", "spectral_sensitivity", "spectral_dye_density",
+        "granularity", "mtf", "reciprocity", "halation", "dir_couplers", "push_pull",
+    ]
+    for jf in json_files:
+        try:
+            data = json.loads(jf.read_text(encoding="utf-8"))
+        except Exception as exc:
+            ERRORS.append(f"Invalid JSON in films/{jf.name}: {exc}")
+            continue
+        fid = data.get("id", "")
+        found_ids.add(fid)
+        for sec in sourced_sections:
+            blk = data.get(sec)
+            check(isinstance(blk, dict) and bool(blk.get("source")) and blk.get("confidence") in valid_conf,
+                  f"films/{jf.name} section '{sec}' missing valid source/confidence")
+        logH = data.get("characteristic_curve", {}).get("logH", [])
+        check(len(logH) >= 5 and all(logH[i] < logH[i + 1] for i in range(len(logH) - 1)),
+              f"films/{jf.name} characteristic_curve.logH must have >=5 strictly increasing points")
+
+    check(found_ids == EXPECTED_16_FILMS, f"films/ stock mismatch: missing={EXPECTED_16_FILMS - found_ids}, extra={found_ids - EXPECTED_16_FILMS}")
+
+    golden_p = ROOT / "tests/golden_reference_phase1.json"
+    if golden_p.exists():
+        gdata = json.loads(golden_p.read_text(encoding="utf-8"))
+        cases = gdata.get("cases", [])
+        check(len(cases) >= 45, f"Expected >=45 golden reference cases (C-41, Tungsten, B&W, E-6 Slide), found {len(cases)}")
+
+
 def check_localizations_and_swift() -> None:
     vi_path = ROOT / "ios/FilmApp/Resources/vi.lproj/Localizable.strings"
     en_path = ROOT / "ios/FilmApp/Resources/en.lproj/Localizable.strings"
@@ -198,14 +324,24 @@ def check_localizations_and_swift() -> None:
     check(vi_keys == en_keys, f"Localization key mismatch: vi-en={vi_keys - en_keys}, en-vi={en_keys - vi_keys}")
 
     swift_files = sorted((ROOT / "ios").rglob("*.swift"))
-    check(len(swift_files) >= 10, f"Expected at least 10 Swift files in ios/, found {len(swift_files)}")
+    check(len(swift_files) >= 20, f"Expected at least 20 Swift files across Phases 0-5, found {len(swift_files)}")
+
+    import_rules = [
+        (["ObservableObject", "@Published"], ["import Combine", "import SwiftUI"]),
+        (["MTLTexture", "MTLDevice", "MTLComputePipelineState"], ["import Metal"]),
+        (["simd_dot", "simd_double3x3", "SIMD4<"], ["import simd"]),
+        (["PHPhotoLibrary"], ["import Photos"]),
+        (["CMMotionManager"], ["import CoreMotion"]),
+        (["CHHapticEngine"], ["import CoreHaptics"]),
+        (["UNUserNotificationCenter"], ["import UserNotifications"]),
+        (["AVCaptureSession", "AVAudioEngine"], ["import AVFoundation"]),
+    ]
 
     used_loc_keys: set[str] = set()
     for sf in swift_files:
         rel = str(sf.relative_to(ROOT)).replace("\\", "/")
         src = sf.read_text(encoding="utf-8")
 
-        # Check localization key references
         for m in re.finditer(r'l10n\.string\("([^"]+)"\)', src):
             used_loc_keys.add(m.group(1))
         for m in re.finditer(r'localizationKey.*?"([^"]+)"', src):
@@ -213,43 +349,27 @@ def check_localizations_and_swift() -> None:
         for key in re.findall(r'return\s+"((?:camera|mode)\.[a-z0-9_.]+)"', src):
             used_loc_keys.add(key)
 
-        # Check ObservableObject / @Published requires Combine or SwiftUI
-        if ("ObservableObject" in src or "@Published" in src):
-            has_combine = ("import Combine" in src) or ("import SwiftUI" in src)
-            check(has_combine, f"{rel} uses ObservableObject/@Published without importing Combine or SwiftUI")
+        for tokens, required_imports in import_rules:
+            if any(tok in src for tok in tokens):
+                check(any(imp in src for imp in required_imports),
+                      f"{rel} uses {tokens} without any of {required_imports}")
 
-        # Hard Rule #4: No stubs/TODOs
         for marker in ["TODO:", "FIXME:", 'fatalError("Not implemented")']:
             check(marker not in src, f"Forbidden stub marker '{marker}' found in {rel}")
 
-        # Forbidden auto-switching virtual multi-cameras (SPEC Section 4 & 7)
         for forbidden_cam in ["builtInTripleCamera", "builtInDualCamera", "builtInDualWideCamera"]:
             check(forbidden_cam not in src, f"Forbidden virtual auto-switching camera '{forbidden_cam}' used in {rel}")
 
-        # Bridging call check
         check("ObjCExceptionCatcher.try" not in src, f"Invalid ObjC bridging call ObjCExceptionCatcher.try in {rel}")
+        check("GPLv3" not in src and "spektrafilm" not in src, f"Forbidden GPL reference in {rel}")
 
-        # Balanced delimiter check
-        cleaned = strip_swift_strings_and_comments(src)
-        stack: list[str] = []
-        pairs = {")": "(", "]": "[", "}": "{"}
-        for ch in cleaned:
-            if ch in "([{":
-                stack.append(ch)
-            elif ch in ")]}":
-                if not stack or stack[-1] != pairs[ch]:
-                    ERRORS.append(f"Unbalanced delimiter '{ch}' in {rel}")
-                    break
-                stack.pop()
-        if stack:
-            ERRORS.append(f"Unclosed delimiters {stack} at EOF in {rel}")
+        check_balanced_delimiters(src, rel)
 
     missing_vi = used_loc_keys - vi_keys
     missing_en = used_loc_keys - en_keys
     check(not missing_vi, f"Swift code references localization keys missing in vi.lproj: {sorted(missing_vi)}")
     check(not missing_en, f"Swift code references localization keys missing in en.lproj: {sorted(missing_en)}")
 
-    # Verify ZIP archive signatures and CRC polynomial in StorageManager.swift
     storage_src = read_text("ios/FilmApp/Core/StorageManager.swift")
     for token in ["0xEDB88320", "0x04034B50", "0x02014B50", "0x06054B50"]:
         check(token in storage_src, f"StorageManager.swift missing expected PKZIP/CRC32 constant {token}")
@@ -259,9 +379,11 @@ def main() -> int:
     check_docs_and_rules()
     check_project_and_ci()
     check_info_plist()
+    check_metal_and_uniform_parity()
+    check_all_16_film_profiles_and_golden()
     check_localizations_and_swift()
 
-    print("=== FilmApp Phase 0 Static Verification ===")
+    print("=== FilmApp Full Static Verification (Phases 0-5) ===")
     if WARNINGS:
         for w in WARNINGS:
             print(f"[WARN] {w}")
@@ -271,7 +393,7 @@ def main() -> int:
         print(f"FAILED with {len(ERRORS)} error(s).")
         return 1
 
-    print("[PASS] All Phase 0 docs, project.yml, CI, Info.plist, localizations, and Swift checks passed!")
+    print("[PASS] All Phases 0-5 docs, 16 film JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
     return 0
 
 

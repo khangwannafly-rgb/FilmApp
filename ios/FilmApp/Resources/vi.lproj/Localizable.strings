@@ -1,5 +1,9 @@
-"tab.capture" = "Chụp thử";
-"tab.captures" = "Kho DNG";
+"tab.slr" = "SLR 35mm";
+"tab.pns" = "Point & Shoot";
+"tab.lab" = "Lab & Kho";
+"tab.selftest" = "Self-Test";
+"tab.capture" = "Chụp thử GĐ 0";
+"tab.captures" = "Kho DNG GĐ 0";
 "tab.diagnostics" = "Chẩn đoán";
 
 "app.phase0_title" = "FilmApp GĐ 0";
@@ -52,3 +56,67 @@
 "diag.probe_summary" = "Kết quả quét phần cứng";
 "diag.bundle_id" = "Bundle ID cố định";
 "diag.files_path" = "Thư mục app Tệp";
+"diag.loaded_films" = "Số cuộn phim đã nạp";
+"diag.sound_toggle" = "Âm thanh cơ khí tổng hợp";
+"diag.haptics_toggle" = "Rung phản hồi (CoreHaptics)";
+"diag.phase0_tools" = "Công cụ kiểm tra phần cứng GĐ 0";
+
+"slr.load_film" = "Lắp phim";
+"slr.counter" = "KIỂU";
+"slr.cap_on" = "ĐẬY NẮP";
+"slr.cap_off" = "MỞ NẮP";
+"slr.wound_ready" = "ĐÃ LÊN PHIM — SẴN SÀNG";
+"slr.wind_lever" = "KÉO CẦN LÊN PHIM →";
+"slr.back_warning_title" = "Cảnh báo lộ sáng phim!";
+"slr.back_warning_msg" = "Cuộn phim chưa được tua về hộp. Mở nắp lưng ngay lúc này sẽ làm cháy sáng vĩnh viễn các kiểu gần cửa sổ phim.";
+"slr.open_anyway" = "Vẫn mở nắp lưng";
+"slr.rewound_done" = "Đã tua hết cuộn vào hộp — có thể mở nắp lấy phim!";
+"slr.unload_roll" = "Lấy cuộn phim ra gửi Lab";
+"slr.unloaded_to_lab" = "Đã chuyển cuộn phim sang hàng đợi Lab.";
+
+"roll.select_stock" = "Chọn cuộn phim (16 loại từ Datasheet)";
+"roll.options" = "Tùy chọn nạp phim";
+"roll.exposures" = "Số kiểu";
+"roll.simulate_slip" = "Mô phỏng tuột đầu phim (lỗi lắp thật)";
+"roll.load_button" = "Đóng nắp & Lắp cuộn phim";
+
+"pns.cover_open" = "NẮP MỞ (BẬT)";
+"pns.cover_closed" = "TRƯỢT MỞ NẮP";
+"pns.slide_to_power" = "Trượt nắp ống kính để bật máy";
+
+"vault.backup_section" = "Sao lưu toàn bộ Kho Phim (Gia hạn 7 ngày)";
+"vault.export_all" = "Xuất toàn bộ FilmVault (.zip)";
+"vault.import_all" = "Khôi phục FilmVault (.zip)";
+
+"lab.queue_section" = "Hàng đợi tráng Lab";
+"lab.in_camera_section" = "Đang nằm trong máy ảnh";
+"lab.latent_locked" = "Ẩn ảnh đến khi tua & tráng xong";
+"lab.developed_section" = "Cuộn phim đã tráng (Kho ảnh)";
+"lab.no_developed" = "Chưa có cuộn phim nào được tráng xong.";
+"lab.send_to_lab" = "Gửi tráng Lab";
+"lab.developing_wait" = "Đang tráng tại Lab";
+"lab.pickup_develop" = "Nhận & Tráng bằng Metal GPU";
+"lab.order_title" = "Đặt lệnh tráng phim";
+"lab.process_mode" = "Chế độ tráng";
+"lab.output_mode" = "Đầu ra (In / Scan)";
+"lab.output_print" = "In giấy quang học";
+"lab.output_scan_warm" = "Scanner ấm (Warm)";
+"lab.output_scan_cool" = "Scanner lạnh (Cool)";
+"lab.slide_no_print" = "Phim dương bản E-6 Slide không qua bước in giấy.";
+"lab.bw_grade" = "Độ tương phản giấy B&W";
+"lab.wait_time" = "Thời gian chờ tráng";
+"lab.wait_fast" = "Nhanh (1 phút)";
+"lab.wait_realistic" = "Như thật (2 giờ)";
+"lab.submit_order" = "Gửi cuộn phim vào Lab";
+"lab.redevelop" = "Tráng lại từ RAW";
+
+"selftest.title" = "Self-Test & Hiệu chỉnh";
+"selftest.section" = "Kiểm tra khớp Metal GPU vs Python chuẩn";
+"selftest.run_button" = "Chạy Metal Golden Self-Test (45 ca)";
+"selftest.running" = "Đang chạy kiểm tra trên Metal GPU...";
+
+"cal.section" = "Hiệu chỉnh ColorChecker (ΔE2000)";
+"cal.film_stock" = "Cuộn phim cần hiệu chỉnh";
+"cal.pick_raw" = "Chọn ảnh Bayer RAW điện thoại (DNG)";
+"cal.pick_scan" = "Chọn bản scan phim thật cùng cảnh";
+"cal.run_fit" = "Chạy Fit & Tính ΔE2000 trước/sau";

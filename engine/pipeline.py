@@ -181,7 +181,13 @@ def export_golden_reference(output_path: str | Path) -> dict[str, Any]:
         ("sky_blue", [0.12, 0.24, 0.48]),
         ("warm_red", [0.46, 0.08, 0.07]),
     ]
-    films = ["kodak_portra_400", "kodak_gold_200", "kodak_trix_400"]
+    films = [
+        "kodak_portra_400",
+        "kodak_gold_200",
+        "kodak_trix_400",
+        "kodak_ektachrome_e100",
+        "cinestill_800t",
+    ]
     cases = []
 
     for film_id in films:

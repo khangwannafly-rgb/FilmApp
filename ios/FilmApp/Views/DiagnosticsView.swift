@@ -9,6 +9,10 @@ public struct DiagnosticsView: View {
     @State private var selectedLevel: LogLevel? = nil
     @State private var shareURLs: [URL]? = nil
     @State private var copiedBanner = false
+    @State private var showingPhase0Probe = false
+    @State private var showingPhase0Captures = false
+    @State private var soundEnabled: Bool = MechanicalAudioHaptics.shared.isSoundEnabled
+    @State private var hapticsEnabled: Bool = MechanicalAudioHaptics.shared.isHapticsEnabled
 
     public init(camera: CameraCaptureManager, logger: AppLogger, l10n: LanguageManager) {
         self.camera = camera
@@ -44,6 +48,38 @@ public struct DiagnosticsView: View {
                         Spacer()
                         Text("Files → On My iPhone → FilmApp")
                             .font(.caption2.monospaced())
+                    }
+                    HStack {
+                        Text(l10n.string("diag.loaded_films"))
+                            .foregroundColor(.secondary)
+                        Spacer()
+                        Text("\(FilmProfileLibrary.shared.profiles.count)")
+                            .font(.caption.monospaced().bold())
+                            .foregroundColor(.orange)
+                    }
+                    Toggle(l10n.string("diag.sound_toggle"), isOn: $soundEnabled)
+                        .onChange(of: soundEnabled) { val in
+                            MechanicalAudioHaptics.shared.isSoundEnabled = val
+                            if val { MechanicalAudioHaptics.shared.play(.apertureClick) }
+                        }
+                    Toggle(l10n.string("diag.haptics_toggle"), isOn: $hapticsEnabled)
+                        .onChange(of: hapticsEnabled) { val in
+                            MechanicalAudioHaptics.shared.isHapticsEnabled = val
+                            if val { MechanicalAudioHaptics.shared.play(.apertureClick) }
+                        }
+                }
+
+                // Phase 0 Raw Capture Probe & DNG Vault Tools
+                Section(l10n.string("diag.phase0_tools")) {
+                    Button {
+                        showingPhase0Probe = true
+                    } label: {
+                        Label(l10n.string("tab.capture"), systemImage: "camera.metering.center.weighted")
+                    }
+                    Button {
+                        showingPhase0Captures = true
+                    } label: {
+                        Label(l10n.string("tab.captures"), systemImage: "folder.fill")
                     }
                 }
 
@@ -154,6 +190,12 @@ public struct DiagnosticsView: View {
                 if let urls = shareURLs {
                     ActivityShareSheet(items: urls)
                 }
+            }
+            .sheet(isPresented: $showingPhase0Probe) {
+                CaptureProbeView(camera: camera, l10n: l10n)
+            }
+            .sheet(isPresented: $showingPhase0Captures) {
+                CapturesListView(l10n: l10n)
             }
         }
     }

@@ -2,34 +2,45 @@ import SwiftUI
 
 @main
 struct FilmAppMain: App {
-    @StateObject private var camera = CameraCaptureManager()
+    @StateObject private var probeCamera = CameraCaptureManager()
+    @StateObject private var store = FilmRollStore.shared
+    @StateObject private var lab = LabProcessor.shared
     @StateObject private var logger = AppLogger.shared
     @StateObject private var l10n = LanguageManager.shared
 
     var body: some Scene {
         WindowGroup {
             TabView {
-                CaptureProbeView(camera: camera, l10n: l10n)
+                SLRCameraView(store: store, l10n: l10n)
                     .tabItem {
-                        Label(l10n.string("tab.capture"), systemImage: "camera.aperture")
+                        Label(l10n.string("tab.slr"), systemImage: "camera.aperture")
                     }
 
-                CapturesListView(l10n: l10n)
+                PointAndShootView(store: store, l10n: l10n)
                     .tabItem {
-                        Label(l10n.string("tab.captures"), systemImage: "folder.fill")
+                        Label(l10n.string("tab.pns"), systemImage: "camera.viewfinder")
                     }
 
-                DiagnosticsView(camera: camera, logger: logger, l10n: l10n)
+                LabAndVaultView(store: store, lab: lab, l10n: l10n)
+                    .tabItem {
+                        Label(l10n.string("tab.lab"), systemImage: "film.stack")
+                    }
+
+                CalibrationAndSelfTestView(store: store, l10n: l10n)
+                    .tabItem {
+                        Label(l10n.string("tab.selftest"), systemImage: "checkmark.seal")
+                    }
+
+                DiagnosticsView(camera: probeCamera, logger: logger, l10n: l10n)
                     .tabItem {
                         Label(l10n.string("tab.diagnostics"), systemImage: "waveform.path.ecg")
                     }
             }
+            .tint(.orange)
             .onAppear {
                 let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-                logger.info("App", "FilmApp Phase 0 launched | model=\(DeviceSystemInfo.hardwareIdentifier) | os=\(DeviceSystemInfo.osVersionString) | version=\(DeviceSystemInfo.appVersionString) | isTestHost=\(isRunningTests)")
-                if !isRunningTests {
-                    camera.requestPermissionsAndStart()
-                }
+                let stockCount = FilmProfileLibrary.shared.profiles.count
+                logger.info("App", "FilmApp v\(DeviceSystemInfo.appVersionString) launched | model=\(DeviceSystemInfo.hardwareIdentifier) | os=\(DeviceSystemInfo.osVersionString) | films=\(stockCount) | isTestHost=\(isRunningTests)")
             }
         }
     }

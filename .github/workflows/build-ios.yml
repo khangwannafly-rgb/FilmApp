@@ -1,4 +1,4 @@
-name: Build iOS Unsigned IPA (Phase 0)
+name: Build iOS Unsigned IPA (FilmApp)
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fast static pre-flight checks
+      - name: Fast static pre-flight checks (Phases 0-5)
         run: python3 scripts/verify_phase0.py
 
       - name: Show Xcode & SDK versions
@@ -62,9 +62,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/DerivedData
-          key: deriveddata-phase0-${{ runner.os }}-${{ hashFiles('project.yml', 'ios/**') }}
+          key: deriveddata-v1-${{ runner.os }}-${{ hashFiles('project.yml', 'ios/**', 'films/**', 'tests/golden_reference_phase1.json') }}
           restore-keys: |
-            deriveddata-phase0-${{ runner.os }}-
+            deriveddata-v1-${{ runner.os }}-
 
       - name: Run XCTest unit tests on iOS Simulator
         if: ${{ inputs.run_unit_tests == true }}
@@ -119,23 +119,30 @@ jobs:
           test -d "$APP_PATH"
           test -f "$APP_PATH/FilmApp"
           test -f "$APP_PATH/Info.plist"
+          test -f "$APP_PATH/default.metallib"
+          test -f "$APP_PATH/films/kodak_portra_400.json"
+          test -f "$APP_PATH/films/ilford_delta_3200.json"
+          test -f "$APP_PATH/golden_reference_phase1.json"
+          FILM_COUNT=$(ls "$APP_PATH/films"/*.json | wc -l | tr -d ' ')
+          echo "Verified Metal library + $FILM_COUNT film JSONs + golden reference inside FilmApp.app"
+          test "$FILM_COUNT" -eq 16
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
           FILE_SHARING=$(/usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$APP_PATH/Info.plist")
           echo "Verified Bundle ID: $BUNDLE_ID"
           echo "Verified UIFileSharingEnabled: $FILE_SHARING"
           test "$BUNDLE_ID" = "com.khang.filmapp"
           test "$FILE_SHARING" = "true"
-          rm -rf build/Payload build/FilmApp-Phase0-unsigned.ipa
+          rm -rf build/Payload build/FilmApp-unsigned.ipa
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
-          (cd build && zip -qr FilmApp-Phase0-unsigned.ipa Payload)
-          ls -lh build/FilmApp-Phase0-unsigned.ipa
+          (cd build && zip -qr FilmApp-unsigned.ipa Payload)
+          ls -lh build/FilmApp-unsigned.ipa
 
       - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FilmApp-Phase0-unsigned-ipa
-          path: build/FilmApp-Phase0-unsigned.ipa
+          name: FilmApp-unsigned-ipa
+          path: build/FilmApp-unsigned.ipa
           retention-days: 14
           if-no-files-found: error
 
@@ -143,7 +150,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: FilmApp-Phase0-build-logs
+          name: FilmApp-build-logs
           path: build/logs/
           retention-days: 7
           if-no-files-found: ignore

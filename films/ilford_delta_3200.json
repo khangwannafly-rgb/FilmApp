@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "id": "ilford_delta_3200",
+  "display_name": "Ilford Delta 3200 Professional",
+  "manufacturer": "HARMAN technology Limited (ILFORD PHOTO)",
+  "publication": "DELTA 3200 PROFESSIONAL Technical Information (Nov 2018)",
+  "batch": 2,
+  "iso_true": {
+    "value": 1000,
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=1 (ISO speed rating of 1000/31 to daylight measured in ID-11 20C)",
+    "confidence": "datasheet"
+  },
+  "recommended_ei": {
+    "value": 3200,
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=1 (Recommended meter setting EI 3200/36 with extended development; DX coded 3200)",
+    "confidence": "datasheet"
+  },
+  "color_balance_kelvin": {
+    "value": 5500,
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=1 (Daylight panchromatic)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "BW",
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=3,5 (B&W ILFOTEC DD-X 1+4 9.5 min 20C for EI 3200)",
+    "confidence": "datasheet"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=1 (35mm 36 exposure DX coded cassettes)",
+    "confidence": "datasheet"
+  },
+  "characteristic_curve": {
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=5 (Characteristic Curves ILFOTEC DD-X 1+4 20C: 7, 9, 12, 16 min; 9.5 min interpolated for standard EI 3200)",
+    "confidence": "datasheet",
+    "densitometry": "Diffuse Visual",
+    "logH_ref": -1.84,
+    "gray_card_18pct_density_target": 1.122,
+    "logH": [
+      -3.54,
+      -3.04,
+      -2.74,
+      -2.54,
+      -2.24,
+      -2.04,
+      -1.84,
+      -1.54,
+      -1.04,
+      -0.54,
+      -0.04,
+      0.46,
+      0.76
+    ],
+    "density_bw": [
+      0.2633,
+      0.3067,
+      0.4533,
+      0.5767,
+      0.815,
+      0.97,
+      1.1217,
+      1.3333,
+      1.6367,
+      1.875,
+      2.0367,
+      2.15,
+      2.2
+    ],
+    "developer_curves_d76": {
+      "7min": [
+        0.25,
+        0.28,
+        0.38,
+        0.48,
+        0.66,
+        0.78,
+        0.9,
+        1.08,
+        1.38,
+        1.62,
+        1.78,
+        1.9,
+        1.95
+      ],
+      "9min": [
+        0.26,
+        0.3,
+        0.44,
+        0.56,
+        0.79,
+        0.94,
+        1.09,
+        1.3,
+        1.6,
+        1.84,
+        2.0,
+        2.11,
+        2.16
+      ],
+      "12min": [
+        0.28,
+        0.34,
+        0.52,
+        0.66,
+        0.94,
+        1.12,
+        1.28,
+        1.5,
+        1.82,
+        2.05,
+        2.22,
+        2.35,
+        2.4
+      ],
+      "16min": [
+        0.3,
+        0.38,
+        0.6,
+        0.75,
+        1.05,
+        1.25,
+        1.43,
+        1.68,
+        2.0,
+        2.24,
+        2.4,
+        2.52,
+        2.57
+      ]
+    }
+  },
+  "spectral_sensitivity": {
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=1 (Wedge spectrogram to tungsten light 2856K)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_pan": [
+      -0.3,
+      0.125,
+      0.55,
+      0.6267,
+      0.7033,
+      0.78,
+      0.81,
+      0.84,
+      0.828,
+      0.816,
+      0.804,
+      0.792,
+      0.78,
+      0.812,
+      0.844,
+      0.876,
+      0.908,
+      0.94,
+      0.944,
+      0.948,
+      0.952,
+      0.956,
+      0.96,
+      0.958,
+      0.956,
+      0.954,
+      0.952,
+      0.95,
+      0.835,
+      0.72,
+      0.16,
+      -0.4,
+      -2.0
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=5 (Neutral silver image + 0.125mm acetate base Dmin ~0.26)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26,
+      0.26
+    ],
+    "midscale_neutral": [
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217,
+      1.1217
+    ],
+    "base_mask_rgb_density": [
+      0.26,
+      0.26,
+      0.26
+    ]
+  },
+  "granularity": {
+    "source": "Not numerically published in ILFORD Delta-3200_201811.pdf; estimated prominent ultra-high-speed Core-Shell grain",
+    "confidence": "estimated",
+    "metric_type": "RMS",
+    "rms_granularity": 24,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Estimated high-speed tabular Delta 3200 grain (prominent popcorn clumps, coarser than Tri-X 400 RMS 17) on 36x24mm gate",
+      "sigma_density_bw": 0.052,
+      "grain_clump_um": 19.5,
+      "density_dependence_gamma": 0.54
+    }
+  },
+  "mtf": {
+    "source": "Not published in ILFORD Delta-3200_201811.pdf; estimated ultra-high-speed B&W sharpness profile",
+    "confidence": "estimated",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_bw": [
+      102.0,
+      103.0,
+      99.0,
+      82.0,
+      62.0,
+      32.0,
+      16.0,
+      8.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=2 (Making Long Exposures: none 1/10,000-0.5s; >1s exact formula Ta = Tm^1.33)",
+    "confidence": "datasheet",
+    "indicated_seconds": [
+      0.0001,
+      0.5,
+      1.0,
+      2.0,
+      4.0,
+      8.0,
+      16.0,
+      32.0,
+      50.0
+    ],
+    "aperture_compensation_stops": [
+      0.0,
+      0.0,
+      0.0,
+      0.33,
+      0.66,
+      0.99,
+      1.32,
+      1.65,
+      1.862
+    ],
+    "adjusted_seconds": [
+      0.0001,
+      0.5,
+      1.0,
+      2.51,
+      6.32,
+      15.89,
+      39.95,
+      100.43,
+      181.82
+    ],
+    "no_compensation_range_s": [
+      0.0001,
+      0.5
+    ],
+    "long_exposure_extension": {
+      "confidence": "datasheet",
+      "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=2 (Ta = Tm^1.33 => Schwarzschild p = 1/1.33 = 0.7519)",
+      "threshold_s": 1.0,
+      "schwarzschild_p": 0.7519
+    }
+  },
+  "halation": {
+    "source": "B&W acetate anti-halation backing (not numerically published in Delta-3200_201811.pdf)",
+    "confidence": "estimated",
+    "strength": 0.032,
+    "radius_mm_36x24": 0.21,
+    "tint_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ]
+  },
+  "dir_couplers": {
+    "source": "Not applicable to monochrome B&W film; adjacency estimated",
+    "confidence": "datasheet",
+    "adjacency_strength": 0.11,
+    "adjacency_radius_mm": 0.055
+  },
+  "push_pull": {
+    "source": "https://125px.com/docs/film/ilford/Delta-3200_201811.pdf#page=3,5 (DD-X curves: 7min=pull/EI 800-1000, 9.5min=standard EI 3200, 12min=push+1/EI 6400, 16min=push+2/EI 12500)",
+    "confidence": "datasheet",
+    "modes": {
+      "pull_1": {
+        "d76_curve_key": "7min",
+        "grain_scale": 0.85
+      },
+      "normal": {
+        "d76_curve_key": "normal",
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "d76_curve_key": "12min",
+        "grain_scale": 1.24
+      },
+      "push_2": {
+        "d76_curve_key": "16min",
+        "grain_scale": 1.5
+      },
+      "cross_process": {
+        "d76_curve_key": "16min",
+        "grain_scale": 1.55
+      }
+    }
+  }
+}

@@ -31,6 +31,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>FilmApp cần quyền truy cập camera để chụp ảnh Bayer RAW, Apple ProRAW và đo khoảng cách LiDAR trên iPhone 13 Pro.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>FilmApp đọc con quay hồi chuyển khi chụp tốc độ chậm để mô phỏng nhòe rung tay vật lý.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>FilmApp cần quyền lưu ảnh phim đã tráng (JPEG / TIFF 16-bit) vào Thư viện Ảnh trên máy bạn.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -1,0 +1,503 @@
+{
+  "schema_version": 1,
+  "id": "cinestill_800t",
+  "display_name": "CineStill 800T (Vision3 500T Base)",
+  "manufacturer": "CineStill / Eastman Kodak Base 5219",
+  "publication": "H-1-5219 (Mar 2022, remjet removed for C-41)",
+  "batch": 2,
+  "iso_true": {
+    "value": 500,
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=1 (Exposure Indexes: Tungsten 3200K = 500; true emulsion speed of 5219 base)",
+    "confidence": "datasheet"
+  },
+  "recommended_ei": {
+    "value": 800,
+    "source": "CineStill 800T C-41 cassette DX rating (+2/3 stop C-41 push over ECN-2 ISO 500)",
+    "confidence": "estimated"
+  },
+  "color_balance_kelvin": {
+    "value": 3200,
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=1 (Color Balance: Tungsten illumination 3200K)",
+    "confidence": "datasheet"
+  },
+  "process": {
+    "value": "C-41",
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=2 (Base 5219 is ECN-2; CineStill 800T processed in C-41)",
+    "confidence": "estimated"
+  },
+  "supported_exposures": {
+    "value": [
+      36
+    ],
+    "source": "CineStill 800T 135-36 standard cassette",
+    "confidence": "estimated"
+  },
+  "characteristic_curve": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=3 (Sensitometric Curves TI2647F, 3200K Tungsten 1/50s, Camera Stop 0 = -1.50 logH)",
+    "confidence": "datasheet",
+    "densitometry": "Status M / ECN-2",
+    "logH_ref": -1.5,
+    "logH": [
+      -4.0,
+      -3.5,
+      -3.0,
+      -2.5,
+      -2.0,
+      -1.5,
+      -1.0,
+      -0.5,
+      0.0,
+      0.5,
+      0.8
+    ],
+    "density_r": [
+      0.16,
+      0.19,
+      0.27,
+      0.44,
+      0.67,
+      0.92,
+      1.18,
+      1.43,
+      1.67,
+      1.84,
+      1.92
+    ],
+    "density_g": [
+      0.58,
+      0.61,
+      0.72,
+      0.94,
+      1.22,
+      1.5,
+      1.79,
+      2.08,
+      2.34,
+      2.53,
+      2.61
+    ],
+    "density_b": [
+      0.85,
+      0.88,
+      0.99,
+      1.21,
+      1.49,
+      1.79,
+      2.09,
+      2.38,
+      2.64,
+      2.83,
+      2.92
+    ]
+  },
+  "spectral_sensitivity": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=4 (Spectral Sensitivity Curves TI2647D, 1/25s, Status M, 0.2>D-min)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      380,
+      390,
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "log_s_blue": [
+      2.95,
+      3.085,
+      3.22,
+      3.2267,
+      3.2333,
+      3.24,
+      3.184,
+      3.128,
+      3.05,
+      2.95,
+      2.85,
+      2.5,
+      2.15,
+      1.575,
+      1.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0
+    ],
+    "log_s_green": [
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      1.35,
+      1.65,
+      1.95,
+      2.204,
+      2.412,
+      2.62,
+      2.7,
+      2.78,
+      2.86,
+      2.736,
+      2.612,
+      2.2875,
+      1.7625,
+      1.2,
+      0.6,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0
+    ],
+    "log_s_red": [
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      -2.0,
+      0.9,
+      1.2167,
+      1.5333,
+      1.85,
+      2.03,
+      2.21,
+      2.33,
+      2.39,
+      2.45,
+      2.43,
+      2.33,
+      2.0475,
+      1.5825,
+      1.0333,
+      0.4
+    ]
+  },
+  "spectral_dye_density": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=4 (Spectral Dye Density Curves TI2647E combined with TI2647F orange base Dmin)",
+    "confidence": "datasheet",
+    "wavelengths_nm": [
+      400,
+      410,
+      420,
+      430,
+      440,
+      450,
+      460,
+      470,
+      480,
+      490,
+      500,
+      510,
+      520,
+      530,
+      540,
+      550,
+      560,
+      570,
+      580,
+      590,
+      600,
+      610,
+      620,
+      630,
+      640,
+      650,
+      660,
+      670,
+      680,
+      690,
+      700
+    ],
+    "dmin": [
+      0.8,
+      0.81,
+      0.82,
+      0.83,
+      0.84,
+      0.85,
+      0.824,
+      0.798,
+      0.772,
+      0.746,
+      0.72,
+      0.692,
+      0.664,
+      0.636,
+      0.608,
+      0.58,
+      0.512,
+      0.444,
+      0.376,
+      0.308,
+      0.24,
+      0.224,
+      0.208,
+      0.192,
+      0.176,
+      0.16,
+      0.162,
+      0.164,
+      0.166,
+      0.168,
+      0.17
+    ],
+    "midscale_neutral": [
+      1.62,
+      1.685,
+      1.75,
+      1.815,
+      1.88,
+      1.825,
+      1.77,
+      1.715,
+      1.66,
+      1.6233,
+      1.5867,
+      1.55,
+      1.57,
+      1.59,
+      1.61,
+      1.56,
+      1.44,
+      1.32,
+      1.2,
+      1.08,
+      1.0255,
+      1.0364,
+      1.0473,
+      1.0582,
+      1.0691,
+      1.08,
+      1.1,
+      1.12,
+      1.14,
+      1.16,
+      1.18
+    ],
+    "base_mask_rgb_density": [
+      0.16,
+      0.58,
+      0.85
+    ]
+  },
+  "granularity": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=3 (Diffuse rms Granularity Curves TI2647C: ~0.008 R, 0.010 G, 0.014 B at midscale -> RMS ~10)",
+    "confidence": "datasheet",
+    "metric_type": "RMS",
+    "rms_granularity": 10,
+    "model_params": {
+      "confidence": "estimated",
+      "source": "Calibrated from TI2647C RMS sigma-D (~10) with C-41 cross-development boost on 36x24mm gate",
+      "sigma_density_r": 0.017,
+      "sigma_density_g": 0.02,
+      "sigma_density_b": 0.026,
+      "grain_clump_um": 11.8,
+      "density_dependence_gamma": 0.46
+    }
+  },
+  "mtf": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=3 (Modulation-Transfer Function Curves TI2647B, 3200K Tungsten)",
+    "confidence": "datasheet",
+    "cycles_per_mm": [
+      2,
+      5,
+      10,
+      20,
+      30,
+      50,
+      70,
+      100
+    ],
+    "response_r": [
+      100.0,
+      100.0,
+      99.0,
+      88.0,
+      74.0,
+      52.0,
+      39.0,
+      30.0
+    ],
+    "response_g": [
+      100.0,
+      100.0,
+      98.0,
+      84.0,
+      68.0,
+      46.0,
+      32.0,
+      22.0
+    ],
+    "response_b": [
+      100.0,
+      100.0,
+      95.0,
+      78.0,
+      61.0,
+      40.0,
+      24.0,
+      13.0
+    ]
+  },
+  "reciprocity": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=2 (Reciprocity Characteristics: none 1/1000s to 1s)",
+    "confidence": "datasheet",
+    "no_compensation_range_s": [
+      0.001,
+      1.0
+    ],
+    "long_exposure_extension": {
+      "confidence": "estimated",
+      "source": "Datasheet specifies 1/1000-1s; Schwarzschild extension estimated >1s",
+      "threshold_s": 1.0,
+      "schwarzschild_p": 0.87,
+      "color_shift_per_decade_ev": [
+        0.0,
+        0.04,
+        0.08
+      ]
+    }
+  },
+  "halation": {
+    "source": "https://www.kodak.com/content/products-brochures/Film/VISION3_500T_5219_7219_Technical-data.pdf#page=1 (Base 5219 requires rem-jet anti-halation backing; CineStill 800T removes rem-jet -> intense red-orange reflection halation, estimated parameters)",
+    "confidence": "estimated",
+    "strength": 0.42,
+    "radius_mm_36x24": 0.55,
+    "tint_rgb": [
+      1.0,
+      0.22,
+      0.03
+    ]
+  },
+  "dir_couplers": {
+    "source": "Estimated cinema-to-C-41 interlayer matrix for Kodak 5219 in C-41 chemistry",
+    "confidence": "estimated",
+    "interlayer_matrix": [
+      [
+        1.09,
+        -0.05,
+        -0.04
+      ],
+      [
+        -0.03,
+        1.08,
+        -0.05
+      ],
+      [
+        -0.03,
+        -0.04,
+        1.07
+      ]
+    ],
+    "adjacency_strength": 0.1,
+    "adjacency_radius_mm": 0.048
+  },
+  "push_pull": {
+    "source": "CineStill 800T C-41 push/pull model (estimated)",
+    "confidence": "estimated",
+    "modes": {
+      "pull_1": {
+        "speed_shift_logH": 0.12,
+        "contrast_scale": 0.88,
+        "dmin_delta": -0.02,
+        "grain_scale": 0.88
+      },
+      "normal": {
+        "speed_shift_logH": 0.0,
+        "contrast_scale": 1.0,
+        "dmin_delta": 0.0,
+        "grain_scale": 1.0
+      },
+      "push_1": {
+        "speed_shift_logH": -0.17,
+        "contrast_scale": 1.13,
+        "dmin_delta": 0.03,
+        "grain_scale": 1.22
+      },
+      "push_2": {
+        "speed_shift_logH": -0.3,
+        "contrast_scale": 1.28,
+        "dmin_delta": 0.07,
+        "grain_scale": 1.48
+      },
+      "cross_process": {
+        "speed_shift_logH": -0.1,
+        "contrast_scale": 1.38,
+        "dmin_delta": 0.05,
+        "grain_scale": 1.3,
+        "channel_contrast": [
+          1.45,
+          1.32,
+          1.25
+        ],
+        "channel_shift_logH": [
+          -0.14,
+          -0.05,
+          0.08
+        ]
+      }
+    }
+  }
+}
