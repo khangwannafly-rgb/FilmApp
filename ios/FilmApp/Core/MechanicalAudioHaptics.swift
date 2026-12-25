@@ -23,11 +23,13 @@ public enum MechanicalSoundType: String, CaseIterable {
     case selfTimerBeep
     case flashChargeWhine
     case lensCapToggle
+    case focusSnapTick
 }
 
 public final class MechanicalAudioHaptics {
     public static let shared = MechanicalAudioHaptics()
 
+    private let audioQueue = DispatchQueue(label: "com.khang.filmapp.audio.engine", qos: .userInteractive)
     private let audioEngine = AVAudioEngine()
     private let playerNode = AVAudioPlayerNode()
     private var buffers: [MechanicalSoundType: AVAudioPCMBuffer] = [:]
@@ -40,7 +42,10 @@ public final class MechanicalAudioHaptics {
 
     private init() {
         setupHaptics()
-        setupAudio()
+        // Synthesize procedural PCM audio buffers off the main thread for instant cold start
+        audioQueue.async { [weak self] in
+            self?.setupAudioOnQueue()
+        }
     }
 
     private func setupHaptics() {
@@ -57,7 +62,7 @@ public final class MechanicalAudioHaptics {
         }
     }
 
-    private func setupAudio() {
+    private func setupAudioOnQueue() {
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.ambient, options: [.mixWithOthers])
@@ -86,13 +91,16 @@ public final class MechanicalAudioHaptics {
         if isHapticsEnabled {
             triggerHaptic(for: sound)
         }
-        guard isSoundEnabled, isAudioReady, let buffer = buffers[sound] else { return }
-        if !audioEngine.isRunning {
-            try? audioEngine.start()
-        }
-        playerNode.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
-        if !playerNode.isPlaying {
-            playerNode.play()
+        guard isSoundEnabled else { return }
+        audioQueue.async { [weak self] in
+            guard let self = self, self.isAudioReady, let buffer = self.buffers[sound] else { return }
+            if !self.audioEngine.isRunning {
+                try? self.audioEngine.start()
+            }
+            self.playerNode.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+            if !self.playerNode.isPlaying {
+                self.playerNode.play()
+            }
         }
     }
 
@@ -161,6 +169,11 @@ public final class MechanicalAudioHaptics {
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.25),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.50)
             ], relativeTime: 0))
+        case .focusSnapTick:
+            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.32),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.95)
+            ], relativeTime: 0))
         }
 
         do {
@@ -177,7 +190,7 @@ public final class MechanicalAudioHaptics {
     private func synthesizeBuffer(for sound: MechanicalSoundType, format: AVAudioFormat) -> AVAudioPCMBuffer {
         let duration: Double
         switch sound {
-        case .apertureClick, .shutterDialDetent, .isoDialDetent, .rewindCrankTick, .lensCapToggle:
+        case .apertureClick, .shutterDialDetent, .isoDialDetent, .rewindCrankTick, .lensCapToggle, .focusSnapTick:
             duration = 0.035
         case .pnsLeafShutter:
             duration = 0.06
@@ -263,6 +276,9 @@ public final class MechanicalAudioHaptics {
                 let f = 2200.0 + 5600.0 * (1.0 - exp(-frac * 3.2))
                 let env = Float(min(1.0, t / 0.04) * max(0.0, 1.0 - frac * 0.85))
                 sample = env * sin(Float(2.0 * .pi * f * t)) * 0.12
+            case .focusSnapTick:
+                let env = Float(exp(-t * 260.0))
+                sample = env * sin(Float(2.0 * .pi * 2900.0 * t)) * 0.16
             }
 
             ch[i] = max(-0.95, min(0.95, sample))

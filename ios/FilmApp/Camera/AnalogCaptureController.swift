@@ -57,18 +57,29 @@ private final class RawBurstDelegate: NSObject, AVCapturePhotoCaptureDelegate {
     }
 }
 
+public struct LiveMeterTelemetry: Equatable {
+    public var ev100: Double = 11.0
+    public var aperturePhone: Double = 1.5
+    public var shutterPhone: Double = 1.0 / 120.0
+    public var isoPhone: Double = 64.0
+    public var estimatedDistanceM: Double = 2.0
+    public var sceneKelvin: Double = 5500.0
+}
+
 public final class AnalogCaptureController: NSObject, ObservableObject {
     public let session = AVCaptureSession()
 
     @Published public private(set) var isRunning: Bool = false
     @Published public private(set) var isShooting: Bool = false
-    @Published public private(set) var liveEV100: Double = 11.0
-    @Published public private(set) var liveAperturePhone: Double = 1.5
-    @Published public private(set) var liveShutterPhone: Double = 1.0 / 120.0
-    @Published public private(set) var liveISOPhone: Double = 64.0
-    @Published public private(set) var liveEstimatedDistanceM: Double = 2.0
-    @Published public private(set) var liveSceneKelvin: Double = 5500.0
+    @Published public private(set) var telemetry = LiveMeterTelemetry()
     @Published public var lastError: String? = nil
+
+    public var liveEV100: Double { telemetry.ev100 }
+    public var liveAperturePhone: Double { telemetry.aperturePhone }
+    public var liveShutterPhone: Double { telemetry.shutterPhone }
+    public var liveISOPhone: Double { telemetry.isoPhone }
+    public var liveEstimatedDistanceM: Double { telemetry.estimatedDistanceM }
+    public var liveSceneKelvin: Double { telemetry.sceneKelvin }
 
     private let sessionQueue = DispatchQueue(label: "com.khang.filmapp.analog.session", qos: .userInitiated)
     private let photoOutput = AVCapturePhotoOutput()
@@ -78,6 +89,7 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
     private var activeLens: PhysicalLens = .wide
     private var activeDelegate: RawBurstDelegate?
     private var telemetryTimer: Timer?
+    private var lastTelemetry = LiveMeterTelemetry()
 
     private let motionManager = CMMotionManager()
     private var accumulatedGyro = SIMD2<Float>(0, 0)
@@ -115,8 +127,33 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
     }
 
     public func switchPhysicalLens(_ lens: PhysicalLens, previewCropZoom: Double = 1.0) {
-        activeLens = lens
-        configureAndRun(physicalLens: lens, previewCropZoom: previewCropZoom)
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            // Avoid jarring AVFoundation session reconfiguration when virtual lenses share the same physical sensor
+            if self.activeLens == lens && self.currentDevice != nil && self.session.isRunning {
+                return
+            }
+            self.activeLens = lens
+            self.configureAndRunOnSessionQueue(physicalLens: lens, previewCropZoom: previewCropZoom)
+        }
+    }
+
+    public func meterAtPoint(_ pointOfInterest: CGPoint) {
+        sessionQueue.async { [weak self] in
+            guard let device = self?.currentDevice else { return }
+            do {
+                try device.lockForConfiguration()
+                if device.isExposurePointOfInterestSupported {
+                    device.exposurePointOfInterest = pointOfInterest
+                }
+                if device.isExposureModeSupported(.continuousAutoExposure) {
+                    device.exposureMode = .continuousAutoExposure
+                }
+                device.unlockForConfiguration()
+            } catch {
+                // Non-fatal
+            }
+        }
     }
 
     public func applyManualFocus(distanceMeters: Double, minFocusM: Double) {
@@ -161,75 +198,84 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
             } catch {
                 // Ignore
             }
-            Thread.sleep(forTimeInterval: 0.18)
-            let estDist = self.estimateDistanceMeters(from: device.lensPosition)
-            DispatchQueue.main.async {
-                self.liveEstimatedDistanceM = estDist
-                completion(estDist)
+            self.sessionQueue.asyncAfter(deadline: .now() + 0.16) { [weak self] in
+                guard let self = self, let dev = self.currentDevice else {
+                    DispatchQueue.main.async { completion(2.0) }
+                    return
+                }
+                let estDist = self.estimateDistanceMeters(from: dev.lensPosition)
+                self.lastTelemetry.estimatedDistanceM = estDist
+                DispatchQueue.main.async {
+                    self.telemetry.estimatedDistanceM = estDist
+                    completion(estDist)
+                }
             }
         }
     }
 
     private func configureAndRun(physicalLens: PhysicalLens, previewCropZoom: Double = 1.0) {
         sessionQueue.async { [weak self] in
-            guard let self = self else { return }
-            guard let device = AVCaptureDevice.default(physicalLens.deviceType, for: .video, position: .back) else {
-                DispatchQueue.main.async {
-                    self.lastError = "Camera \(physicalLens.rawValue) unavailable."
+            self?.configureAndRunOnSessionQueue(physicalLens: physicalLens, previewCropZoom: previewCropZoom)
+        }
+    }
+
+    private func configureAndRunOnSessionQueue(physicalLens: PhysicalLens, previewCropZoom: Double = 1.0) {
+        guard let device = AVCaptureDevice.default(physicalLens.deviceType, for: .video, position: .back) else {
+            DispatchQueue.main.async {
+                self.lastError = "Camera \(physicalLens.rawValue) unavailable."
+            }
+            return
+        }
+
+        do {
+            let input = try AVCaptureDeviceInput(device: device)
+            try SafeObjC.execute {
+                self.session.beginConfiguration()
+                self.session.sessionPreset = .photo
+                if self.isOutputAdded {
+                    self.photoOutput.isAppleProRAWEnabled = false
                 }
-                return
+                if let prev = self.currentInput {
+                    self.session.removeInput(prev)
+                    self.currentInput = nil
+                }
+                if self.session.canAddInput(input) {
+                    self.session.addInput(input)
+                    self.currentInput = input
+                    self.currentDevice = device
+                }
+                if !self.isOutputAdded && self.session.canAddOutput(self.photoOutput) {
+                    self.session.addOutput(self.photoOutput)
+                    self.isOutputAdded = true
+                }
+                self.photoOutput.maxPhotoQualityPrioritization = .balanced
+                self.session.commitConfiguration()
             }
 
-            do {
-                let input = try AVCaptureDeviceInput(device: device)
-                try SafeObjC.execute {
-                    self.session.beginConfiguration()
-                    self.session.sessionPreset = .photo
-                    if self.isOutputAdded {
-                        self.photoOutput.isAppleProRAWEnabled = false
-                    }
-                    if let prev = self.currentInput {
-                        self.session.removeInput(prev)
-                        self.currentInput = nil
-                    }
-                    if self.session.canAddInput(input) {
-                        self.session.addInput(input)
-                        self.currentInput = input
-                        self.currentDevice = device
-                    }
-                    if !self.isOutputAdded && self.session.canAddOutput(self.photoOutput) {
-                        self.session.addOutput(self.photoOutput)
-                        self.isOutputAdded = true
-                    }
-                    self.photoOutput.maxPhotoQualityPrioritization = .balanced
-                    self.session.commitConfiguration()
-                }
-
-                try device.lockForConfiguration()
-                // Physical sensor lock: never exceed 1.0x when capturing raw (crop is applied deterministically in Metal!)
-                device.videoZoomFactor = 1.0
-                if device.isExposureModeSupported(.continuousAutoExposure) {
-                    device.exposureMode = .continuousAutoExposure
-                }
-                device.unlockForConfiguration()
-
-                if !self.session.isRunning {
-                    self.session.startRunning()
-                }
-                DispatchQueue.main.async {
-                    self.isRunning = self.session.isRunning
-                    self.startTelemetryTimer()
-                }
-            } catch {
-                AppLogger.shared.error("AnalogCam", "Configure failed: \(error.localizedDescription)")
-                DispatchQueue.main.async { self.lastError = error.localizedDescription }
+            try device.lockForConfiguration()
+            // Physical sensor lock: never exceed 1.0x when capturing raw (crop is applied deterministically in Metal!)
+            device.videoZoomFactor = 1.0
+            if device.isExposureModeSupported(.continuousAutoExposure) {
+                device.exposureMode = .continuousAutoExposure
             }
+            device.unlockForConfiguration()
+
+            if !self.session.isRunning {
+                self.session.startRunning()
+            }
+            DispatchQueue.main.async {
+                self.isRunning = self.session.isRunning
+                self.startTelemetryTimer()
+            }
+        } catch {
+            AppLogger.shared.error("AnalogCam", "Configure failed: \(error.localizedDescription)")
+            DispatchQueue.main.async { self.lastError = error.localizedDescription }
         }
     }
 
     private func startTelemetryTimer() {
         telemetryTimer?.invalidate()
-        telemetryTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+        telemetryTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self else { return }
             self.sessionQueue.async {
                 guard let device = self.currentDevice else { return }
@@ -255,13 +301,23 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     }
                 }
 
-                DispatchQueue.main.async {
-                    self.liveAperturePhone = n
-                    self.liveShutterPhone = t
-                    self.liveISOPhone = iso
-                    self.liveEV100 = ev
-                    self.liveEstimatedDistanceM = dist
-                    self.liveSceneKelvin = cct
+                let next = LiveMeterTelemetry(
+                    ev100: ev,
+                    aperturePhone: n,
+                    shutterPhone: t,
+                    isoPhone: iso,
+                    estimatedDistanceM: dist,
+                    sceneKelvin: cct
+                )
+                let prev = self.lastTelemetry
+                let changed = abs(next.ev100 - prev.ev100) > 0.05
+                    || abs(next.estimatedDistanceM - prev.estimatedDistanceM) > 0.04
+                    || abs(next.sceneKelvin - prev.sceneKelvin) > 65.0
+                self.lastTelemetry = next
+                if changed {
+                    DispatchQueue.main.async {
+                        self.telemetry = next
+                    }
                 }
             }
         }
@@ -333,7 +389,8 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
 
             let rawDir = store.rawDirectory(for: roll.id)
             let frameNum = params.multipleExposure ? max(1, roll.frames.count) : (roll.currentFrameIndex + 1)
-            let shotEV = self.liveEV100
+            let snap = self.lastTelemetry
+            let shotEV = snap.ev100
             let dStop = ExposureMath.deltaStop(
                 ev100Scene: shotEV,
                 filmISO: params.filmTrueISO,
@@ -359,7 +416,7 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     deltaStop: -10.0,
                     sceneKelvin: params.sceneKelvin,
                     focusDistanceM: params.focusDistanceM,
-                    measuredDistanceM: self.liveEstimatedDistanceM,
+                    measuredDistanceM: snap.estimatedDistanceM,
                     flashFired: false,
                     gyroMotionX: 0,
                     gyroMotionY: 0,
@@ -429,7 +486,7 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                 // Compute flash fill boost if flash fired (inverse-square falloff with distance)
                 var effectiveDelta = dStop
                 if params.useFlash {
-                    let dist = max(0.5, self.liveEstimatedDistanceM)
+                    let dist = max(0.5, snap.estimatedDistanceM)
                     let gn = 12.0 * sqrt(params.filmTrueISO / 100.0)
                     let flashEVNeeded = log2((params.apertureVirtual * dist) / max(gn, 1.0)) * -2.0
                     effectiveDelta = max(dStop, min(0.4, flashEVNeeded))
@@ -449,9 +506,9 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     dialISO: params.dialISO,
                     ev100Scene: shotEV,
                     deltaStop: effectiveDelta,
-                    sceneKelvin: params.useFlash ? 5600.0 : self.liveSceneKelvin,
+                    sceneKelvin: params.useFlash ? 5600.0 : snap.sceneKelvin,
                     focusDistanceM: params.focusDistanceM,
-                    measuredDistanceM: self.liveEstimatedDistanceM,
+                    measuredDistanceM: snap.estimatedDistanceM,
                     flashFired: params.useFlash,
                     gyroMotionX: motionPx.x,
                     gyroMotionY: motionPx.y,

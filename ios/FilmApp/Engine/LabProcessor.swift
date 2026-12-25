@@ -97,54 +97,66 @@ public final class LabProcessor: ObservableObject {
 
                     let inTex: MTLTexture
                     var extraTex: MTLTexture? = nil
+                    let negInTex: MTLTexture
+                    var negExtraTex: MTLTexture? = nil
 
                     if frame.lensCapWasOn || frame.rawFileNames.isEmpty {
                         // Authentic black unexposed frame (lens cap left on!)
                         let blackRGBA = [Float](repeating: 0.0, count: 600 * 400 * 4)
                         inTex = try engine.makeLinearFloatTexture(width: 600, height: 400, rgbaFloats: blackRGBA)
+                        negInTex = inTex
                     } else {
                         let firstURL = rawDir.appendingPathComponent(frame.rawFileNames[0])
                         let crop = lensSpec?.cropZoomFactor ?? 1.0
                         inTex = try engine.loadLinearTextureFromDNG(url: firstURL, cropZoomFactor: crop, maxDimension: 3000)
+                        // Lightweight 900px negative strip (~11x fewer pixels than full-res 3000px!)
+                        negInTex = try engine.loadLinearTextureFromDNG(url: firstURL, cropZoomFactor: crop, maxDimension: 900)
                         if frame.rawFileNames.count > 1 {
                             let secondURL = rawDir.appendingPathComponent(frame.rawFileNames[1])
                             extraTex = try? engine.loadLinearTextureFromDNG(url: secondURL, cropZoomFactor: crop, maxDimension: 3000)
+                            negExtraTex = try? engine.loadLinearTextureFromDNG(url: secondURL, cropZoomFactor: crop, maxDimension: 900)
                         }
                     }
 
-                    // 1. Develop positive print / scan (JPEG + 16-bit TIFF)
+                    // 1. Develop positive print / scan (fast 1024px pooled FP16 tiles; 16-bit TIFF generated on-demand from preserved RAW!)
                     let posOut = try engine.developTexture(
                         inputTexture: inTex,
                         extraTexture: extraTex,
                         request: req,
-                        tileSize: 512,
+                        tileSize: 1024,
                         exportJPEG: true,
-                        exportTIFF16: true
+                        exportTIFF16: false
                     )
                     totalMs += posOut.elapsedMilliseconds
 
                     let jpgName = String(format: "frame_%02d_scan.jpg", frame.frameNumber)
                     let tifName = String(format: "frame_%02d_scan16.tiff", frame.frameNumber)
+                    let jpgURL = scansDir.appendingPathComponent(jpgName)
+                    let tifURL = scansDir.appendingPathComponent(tifName)
+                    // Clear any stale cached TIFF from a previous Lab process/grade run
+                    if FileManager.default.fileExists(atPath: tifURL.path) {
+                        try? FileManager.default.removeItem(at: tifURL)
+                    }
                     if let jpg = posOut.jpegData {
-                        try jpg.write(to: scansDir.appendingPathComponent(jpgName), options: .atomic)
-                        if let uiImg = UIImage(data: jpg) {
+                        try jpg.write(to: jpgURL, options: .atomic)
+                        // Use ImageIO hardware thumbnail (320px) for Contact Sheet to keep peak RAM < 10 MB!
+                        if let thumb = MetalFilmEngine.loadCachedThumbnail(at: jpgURL, maxPixelSize: 320) {
+                            thumbImages.append((frame.frameNumber, thumb))
+                        } else if let uiImg = UIImage(data: jpg) {
                             thumbImages.append((frame.frameNumber, uiImg))
                         }
                     }
-                    if let tif = posOut.tiff16Data {
-                        try tif.write(to: scansDir.appendingPathComponent(tifName), options: .atomic)
-                    }
 
-                    // 2. Render Negative Strip view (downsampled fast pass)
+                    // 2. Render Negative Strip view (900px single-tile fast pass)
                     var negReq = req
                     negReq.renderNegativeStrip = true
                     negReq.enableGrain = false
                     negReq.dateBackStamp = nil
                     let negOut = try engine.developTexture(
-                        inputTexture: inTex,
-                        extraTexture: extraTex,
+                        inputTexture: negInTex,
+                        extraTexture: negExtraTex,
                         request: negReq,
-                        tileSize: 512,
+                        tileSize: 1024,
                         exportJPEG: true,
                         exportTIFF16: false
                     )
@@ -154,7 +166,7 @@ public final class LabProcessor: ObservableObject {
                     }
 
                     updatedFrames[idx].developedJPEGName = jpgName
-                    updatedFrames[idx].developedTIFFName = tifName
+                    updatedFrames[idx].developedTIFFName = nil
                     updatedFrames[idx].developedNegativeName = negName
                     updatedFrames[idx].developDurationMs = posOut.elapsedMilliseconds
                 }
@@ -166,6 +178,8 @@ public final class LabProcessor: ObservableObject {
                     try sheetData.write(to: scansDir.appendingPathComponent(name), options: .atomic)
                     contactName = name
                 }
+
+                MetalFilmEngine.invalidateThumbnailCache()
 
                 let avgMs = updatedFrames.isEmpty ? 0.0 : (totalMs / Double(updatedFrames.count))
                 DispatchQueue.main.async {
@@ -180,6 +194,94 @@ public final class LabProcessor: ObservableObject {
                     self.lastError = error.localizedDescription
                     completion(.failure(error))
                 }
+            }
+        }
+    }
+
+    /// Generates (or returns cached) lossless 16-bit uncompressed TIFF directly from preserved original RAW DNG.
+    public func exportTIFF16OnDemand(
+        roll: FilmRoll,
+        frame: LatentFrame,
+        store: FilmRollStore = .shared,
+        library: FilmProfileLibrary = .shared,
+        completion: @escaping (Result<URL, Error>) -> Void
+    ) {
+        let scansDir = store.scansDirectory(for: roll.id)
+        let tifName = String(format: "frame_%02d_scan16.tiff", frame.frameNumber)
+        let tifURL = scansDir.appendingPathComponent(tifName)
+
+        if frame.developedTIFFName != nil && FileManager.default.fileExists(atPath: tifURL.path) {
+            DispatchQueue.main.async { completion(.success(tifURL)) }
+            return
+        }
+
+        guard let engine = MetalFilmEngine.shared else {
+            DispatchQueue.main.async { completion(.failure(MetalEngineError.metalUnavailable)) }
+            return
+        }
+        guard let profile = library.profile(for: roll.filmID) else {
+            let err = NSError(domain: "com.khang.filmapp.lab", code: -1, userInfo: [NSLocalizedDescriptionKey: "Film profile \(roll.filmID) not found"])
+            DispatchQueue.main.async { completion(.failure(err)) }
+            return
+        }
+
+        workQueue.async {
+            do {
+                let rawDir = store.rawDirectory(for: roll.id)
+                let lensSpec = VirtualLensSpec.find(by: frame.lensID)
+                var req = MetalDevelopRequest(profile: profile)
+                req.sceneKelvin = frame.sceneKelvin
+                req.deltaStops = frame.deltaStop
+                req.shutterVirtualSeconds = frame.shutterVirtualSeconds
+                req.apertureVirtual = frame.apertureVirtual
+                req.focusDistanceM = frame.focusDistanceM
+                req.lensSpec = lensSpec
+                req.enableOptics = !frame.lensCapWasOn
+                req.enableHalation = true
+                req.enableGrain = true
+                req.grainSeed = UInt32(truncatingIfNeeded: frame.id.hashValue & 0x7FFF_FFFF)
+                req.processMode = roll.processMode
+                req.outputMode = roll.outputMode
+                req.bwContrastGrade = roll.bwContrastGrade
+                req.backOpenedLightLeakEV = frame.backOpenedLightLeakEV
+                req.gyroMotionPx = SIMD2<Float>(frame.gyroMotionX, frame.gyroMotionY)
+                req.dateBackStamp = frame.dateBackStamp
+                req.panoramaMask = frame.panoramaMask
+                req.calibration = store.calibrations[roll.filmID]
+
+                let inTex: MTLTexture
+                var extraTex: MTLTexture? = nil
+                if frame.lensCapWasOn || frame.rawFileNames.isEmpty {
+                    let blackRGBA = [Float](repeating: 0.0, count: 600 * 400 * 4)
+                    inTex = try engine.makeLinearFloatTexture(width: 600, height: 400, rgbaFloats: blackRGBA)
+                } else {
+                    let firstURL = rawDir.appendingPathComponent(frame.rawFileNames[0])
+                    let crop = lensSpec?.cropZoomFactor ?? 1.0
+                    inTex = try engine.loadLinearTextureFromDNG(url: firstURL, cropZoomFactor: crop, maxDimension: 3000)
+                    if frame.rawFileNames.count > 1 {
+                        let secondURL = rawDir.appendingPathComponent(frame.rawFileNames[1])
+                        extraTex = try? engine.loadLinearTextureFromDNG(url: secondURL, cropZoomFactor: crop, maxDimension: 3000)
+                    }
+                }
+
+                let out = try engine.developTexture(
+                    inputTexture: inTex,
+                    extraTexture: extraTex,
+                    request: req,
+                    tileSize: 1024,
+                    exportJPEG: false,
+                    exportTIFF16: true
+                )
+                guard let tifData = out.tiff16Data else {
+                    throw NSError(domain: "com.khang.filmapp.lab", code: -5, userInfo: [NSLocalizedDescriptionKey: "Failed encoding 16-bit TIFF"])
+                }
+                try tifData.write(to: tifURL, options: .atomic)
+                DispatchQueue.main.async {
+                    store.markFrameTIFFExported(rollID: roll.id, frameID: frame.id, tiffFileName: tifName)
+                    completion(.success(tifURL))
+                }
+            } catch {
+                DispatchQueue.main.async { completion(.failure(error)) }
             }
         }
     }

@@ -432,8 +432,18 @@ public enum SensitometryMath {
         return d
     }
 
-    /// Computes exact 3x3 spectral exposure matrix from 33-band datasheet spectral sensitivity (matches engine/spectral.py).
+    private static let specCacheLock = NSLock()
+    private static var specMatrixCache: [String: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)] = [:]
+
+    /// Computes exact 3x3 spectral exposure matrix from 33-band datasheet spectral sensitivity (matches engine/spectral.py), cached per profile ID.
     public static func spectralExposureMatrix(for profile: FilmProfile) -> (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) {
+        specCacheLock.lock()
+        if let cached = specMatrixCache[profile.id] {
+            specCacheLock.unlock()
+            return cached
+        }
+        specCacheLock.unlock()
+
         let wl = profile.spectral_sensitivity.wavelengths_nm
         let n = wl.count
         let hPlan = 6.62607015e-34
@@ -475,7 +485,11 @@ public enum SensitometryMath {
             }
             let sum = max(wR + wG + wB, 1e-12)
             let row = SIMD4<Float>(Float(wR / sum), Float(wG / sum), Float(wB / sum), 0)
-            return (row, row, row)
+            let result = (row, row, row)
+            specCacheLock.lock()
+            specMatrixCache[profile.id] = result
+            specCacheLock.unlock()
+            return result
         }
 
         let logR = profile.spectral_sensitivity.log_s_red ?? [Double](repeating: 0, count: n)
@@ -495,7 +509,11 @@ public enum SensitometryMath {
             let rSum = max(m0 + m1 + m2, 1e-12)
             rows.append(SIMD4<Float>(Float(m0 / rSum), Float(m1 / rSum), Float(m2 / rSum), 0))
         }
-        return (rows[0], rows[1], rows[2])
+        let result = (rows[0], rows[1], rows[2])
+        specCacheLock.lock()
+        specMatrixCache[profile.id] = result
+        specCacheLock.unlock()
+        return result
     }
 
     /// Fixed Film White Balance 3x3 Bradford matrix (matches engine/exposure.py — NEVER AWB).

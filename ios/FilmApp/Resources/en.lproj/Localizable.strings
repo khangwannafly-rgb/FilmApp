@@ -73,16 +73,35 @@
 "slr.rewound_done" = "Film fully rewound — safe to open camera back!";
 "slr.unload_roll" = "Unload Roll for Lab";
 "slr.unloaded_to_lab" = "Roll unloaded and moved to Lab queue.";
+"slr.hint_no_film" = "No film loaded • Tap to load";
+"slr.hint_wind_lever" = "Swipe advance lever to cock shutter";
+"slr.hint_roll_full" = "Roll finished • Open rewind deck";
+"slr.hint_back_open" = "Camera back open • Tap to close";
+"slr.hint_cap_on" = "Lens cap is on • Tap to remove";
+"slr.deck_title" = "Mechanical Deck & Rewind";
+"slr.section_lens" = "35mm Bayonet Lenses (5 Focal Lengths)";
+"slr.section_meter_dials" = "Meter ISO Dial & Exposure Comp (EC)";
+"slr.sync_dx" = "Match DX";
+"slr.section_flash" = "Hot-Shoe Flash (GN24)";
+"slr.section_rewind" = "Manual Rewind & Camera Back";
+"slr.rewind_hint" = "Press R-RELEASE then rotate the crank clockwise to rewind film into the canister.";
+"slr.back_deck_btn" = "Deck";
+"slr.rewind_btn" = "Rewind";
 
 "roll.select_stock" = "Select Film Stock (16 Datasheet Stocks)";
 "roll.options" = "Loading Options";
 "roll.exposures" = "Exposures";
 "roll.simulate_slip" = "Simulate Leader Slip (Loading Mistake)";
 "roll.load_button" = "Close Back & Load Roll";
+"roll.filter_all" = "All";
+"roll.already_loaded" = "Rewind and unload the active roll before loading a new one.";
 
 "pns.cover_open" = "COVER OPEN (ON)";
 "pns.cover_closed" = "SLIDE TO OPEN";
 "pns.slide_to_power" = "Slide clamshell lens cover to power on";
+"pns.swipe_cover_hint" = "Swipe right or tap to slide lens cover open";
+"pns.close_cover" = "Close";
+"pns.hint_no_film" = "No DX film loaded • Tap to load";
 
 "vault.backup_section" = "Full FilmVault Backup (7-Day Renewal Safe)";
 "vault.export_all" = "Export Full FilmVault (.zip)";
@@ -109,6 +128,17 @@
 "lab.wait_realistic" = "Realistic (2 hours)";
 "lab.submit_order" = "Submit Roll to Lab";
 "lab.redevelop" = "Re-develop from RAW";
+"lab.redevelop_title" = "Re-develop from Original RAW";
+"lab.redevelop_run" = "Re-develop Now on Metal GPU";
+"lab.export_tiff16" = "Export 16-bit TIFF";
+"lab.generating_tiff16" = "Rendering 16-bit TIFF...";
+"lab.saved_photos" = "Saved to Photos!";
+"lab.save_failed" = "Failed to save to Photos";
+"lab.tap_zoom_hint" = "Pinch to zoom • Tap to toggle EXIF";
+"lab.tab_scans" = "Scans";
+"lab.tab_negative" = "Negative";
+"lab.tab_contact" = "Contact";
+"lab.tab_notebook" = "Notebook";
 
 "selftest.title" = "Self-Test & Calibration";
 "selftest.section" = "Metal GPU vs Python Reference Parity";

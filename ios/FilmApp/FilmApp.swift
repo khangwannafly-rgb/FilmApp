@@ -8,6 +8,12 @@ struct FilmAppMain: App {
     @StateObject private var logger = AppLogger.shared
     @StateObject private var l10n = LanguageManager.shared
 
+    private var labActionableCount: Int {
+        store.rolls.filter { roll in
+            roll.status == .rewound || (roll.status == .developing && (roll.readyAt ?? .distantFuture) <= Date())
+        }.count
+    }
+
     var body: some Scene {
         WindowGroup {
             TabView {
@@ -25,6 +31,7 @@ struct FilmAppMain: App {
                     .tabItem {
                         Label(l10n.string("tab.lab"), systemImage: "film.stack")
                     }
+                    .badge(labActionableCount)
 
                 CalibrationAndSelfTestView(store: store, l10n: l10n)
                     .tabItem {

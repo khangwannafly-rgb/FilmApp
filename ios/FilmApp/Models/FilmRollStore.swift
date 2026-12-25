@@ -314,6 +314,28 @@ public final class FilmRollStore: ObservableObject {
         AppLogger.shared.info("Lab", "Roll \(rollID) development completed (\(updatedFrames.count) frames)")
     }
 
+    @discardableResult
+    public func updateRollLabSettings(
+        rollID: String,
+        processMode: LabProcessMode,
+        outputMode: LabOutputMode,
+        bwContrastGrade: Double
+    ) -> FilmRoll? {
+        guard let idx = rolls.firstIndex(where: { $0.id == rollID }) else { return nil }
+        rolls[idx].processMode = processMode
+        rolls[idx].outputMode = outputMode
+        rolls[idx].bwContrastGrade = bwContrastGrade
+        saveToDisk()
+        return rolls[idx]
+    }
+
+    public func markFrameTIFFExported(rollID: String, frameID: String, tiffFileName: String) {
+        guard let rIdx = rolls.firstIndex(where: { $0.id == rollID }),
+              let fIdx = rolls[rIdx].frames.firstIndex(where: { $0.id == frameID }) else { return }
+        rolls[rIdx].frames[fIdx].developedTIFFName = tiffFileName
+        saveToDisk()
+    }
+
     public func saveCalibration(_ override: FilmCalibrationOverride) {
         calibrations[override.filmID] = override
         saveToDisk()

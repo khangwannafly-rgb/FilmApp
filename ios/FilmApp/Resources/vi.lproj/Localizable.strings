@@ -73,16 +73,35 @@
 "slr.rewound_done" = "Đã tua hết cuộn vào hộp — có thể mở nắp lấy phim!";
 "slr.unload_roll" = "Lấy cuộn phim ra gửi Lab";
 "slr.unloaded_to_lab" = "Đã chuyển cuộn phim sang hàng đợi Lab.";
+"slr.hint_no_film" = "Chưa lắp phim • Chạm để lắp";
+"slr.hint_wind_lever" = "Kéo cần lên phim để chụp tiếp";
+"slr.hint_roll_full" = "Đã hết cuộn • Mở nắp tua phim";
+"slr.hint_back_open" = "Nắp lưng đang mở • Chạm để đóng";
+"slr.hint_cap_on" = "Đang đậy nắp ống kính • Chạm mở";
+"slr.deck_title" = "Cụm cơ khí & Tua phim";
+"slr.section_lens" = "Ống kính ngàm 35mm (5 tiêu cự)";
+"slr.section_meter_dials" = "Đo sáng ISO (chỉ đo sáng) & Bù sáng EC";
+"slr.sync_dx" = "Khớp DX";
+"slr.section_flash" = "Đèn Flash chân Hot-Shoe (GN24)";
+"slr.section_rewind" = "Tua phim cơ & Nắp lưng máy";
+"slr.rewind_hint" = "Nhấn nút R-RELEASE rồi xoay tay quay theo chiều kim đồng hồ để tua cuộn phim về hộp.";
+"slr.back_deck_btn" = "Cơ khí";
+"slr.rewind_btn" = "Tua phim";
 
 "roll.select_stock" = "Chọn cuộn phim (16 loại từ Datasheet)";
 "roll.options" = "Tùy chọn nạp phim";
 "roll.exposures" = "Số kiểu";
 "roll.simulate_slip" = "Mô phỏng tuột đầu phim (lỗi lắp thật)";
 "roll.load_button" = "Đóng nắp & Lắp cuộn phim";
+"roll.filter_all" = "Tất cả";
+"roll.already_loaded" = "Hãy tua hết và lấy cuộn phim hiện tại ra trước khi lắp cuộn mới.";
 
 "pns.cover_open" = "NẮP MỞ (BẬT)";
 "pns.cover_closed" = "TRƯỢT MỞ NẮP";
 "pns.slide_to_power" = "Trượt nắp ống kính để bật máy";
+"pns.swipe_cover_hint" = "Trượt sang phải hoặc chạm để mở nắp ống kính";
+"pns.close_cover" = "Đóng nắp";
+"pns.hint_no_film" = "Chưa lắp phim DX • Chạm để lắp";
 
 "vault.backup_section" = "Sao lưu toàn bộ Kho Phim (Gia hạn 7 ngày)";
 "vault.export_all" = "Xuất toàn bộ FilmVault (.zip)";
@@ -109,6 +128,17 @@
 "lab.wait_realistic" = "Như thật (2 giờ)";
 "lab.submit_order" = "Gửi cuộn phim vào Lab";
 "lab.redevelop" = "Tráng lại từ RAW";
+"lab.redevelop_title" = "Tráng lại từ RAW gốc";
+"lab.redevelop_run" = "Tráng lại ngay bằng Metal GPU";
+"lab.export_tiff16" = "Xuất TIFF 16-bit";
+"lab.generating_tiff16" = "Đang tạo TIFF 16-bit...";
+"lab.saved_photos" = "Đã lưu vào Ảnh!";
+"lab.save_failed" = "Lưu vào Ảnh thất bại";
+"lab.tap_zoom_hint" = "Chụm để phóng to • Chạm hiện/ẩn thông số";
+"lab.tab_scans" = "Ảnh Scan";
+"lab.tab_negative" = "Âm bản";
+"lab.tab_contact" = "Contact";
+"lab.tab_notebook" = "Sổ chụp";
 
 "selftest.title" = "Self-Test & Hiệu chỉnh";
 "selftest.section" = "Kiểm tra khớp Metal GPU vs Python chuẩn";
