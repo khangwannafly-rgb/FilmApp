@@ -1,0 +1,12 @@
+# Windows Python reference engine dependencies (dev/reference only, NOT shipped in iOS app)
+# Licenses verified prior to use:
+#   numpy      - BSD-3-Clause
+#   scipy      - BSD-3-Clause
+#   Pillow     - MIT-CMU (HPND)
+#   rawpy      - MIT (wraps LibRaw under LGPL-2.1 / CDDL-1.0; no GPL packs)
+#   pypdfium2  - Apache-2.0 / BSD-3-Clause (PDFium BSD; used once for datasheet digitization)
+numpy>=2.0
+scipy>=1.13
+Pillow>=10.0
+rawpy>=0.21
+pypdfium2>=4.30

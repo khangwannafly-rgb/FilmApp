@@ -1,0 +1,695 @@
+{
+  "schema_version": 1,
+  "profile_id": "kodak_portra_400",
+  "display_name": "Portra 400",
+  "manufacturer_reference": "KODAK PROFESSIONAL PORTRA 400 Film (Pub. E-4050, Rev. 2-16)",
+  "parameters": {
+    "true_iso": {
+      "value": 400,
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 1,
+        "figure": "Exposure / Film Speed Table"
+      },
+      "confidence": "datasheet"
+    },
+    "color_balance_kelvin": {
+      "value": 5500,
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 1,
+        "figure": "Daylight or Electronic Flash (no filter)"
+      },
+      "confidence": "datasheet"
+    },
+    "process": {
+      "value": "C-41",
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 2,
+        "figure": "Processing (KODAK FLEXICOLOR Process C-41)"
+      },
+      "confidence": "datasheet"
+    },
+    "exposures_per_roll": {
+      "value": [
+        36
+      ],
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 1,
+        "figure": "Sizes Available (135 format)"
+      },
+      "confidence": "datasheet"
+    },
+    "characteristic_curves": {
+      "value": {
+        "densitometry": "Status M",
+        "log_h_ref": -1.44,
+        "middle_gray_log_h": -1.58,
+        "gray_card_status_m_red_range": [
+          0.77,
+          0.87
+        ],
+        "log_exposure_lux_s": [
+          -3.44,
+          -3.19,
+          -2.94,
+          -2.69,
+          -2.44,
+          -2.19,
+          -1.94,
+          -1.69,
+          -1.44,
+          -1.19,
+          -0.94,
+          -0.69,
+          -0.44,
+          -0.19,
+          0.06,
+          0.31,
+          0.56
+        ],
+        "red": [
+          0.2193,
+          0.2265,
+          0.2363,
+          0.2713,
+          0.3683,
+          0.4979,
+          0.6258,
+          0.7564,
+          0.8885,
+          1.0239,
+          1.1604,
+          1.2994,
+          1.4394,
+          1.5817,
+          1.724,
+          1.8679,
+          2.015
+        ],
+        "green": [
+          0.6461,
+          0.6519,
+          0.663,
+          0.7046,
+          0.8081,
+          0.9468,
+          1.0865,
+          1.2262,
+          1.3636,
+          1.5029,
+          1.6406,
+          1.7777,
+          1.9157,
+          2.0515,
+          2.1873,
+          2.3235,
+          2.46
+        ],
+        "blue": [
+          0.8666,
+          0.8744,
+          0.9006,
+          0.9902,
+          1.1344,
+          1.2907,
+          1.4473,
+          1.605,
+          1.7629,
+          1.9218,
+          2.0817,
+          2.2416,
+          2.4012,
+          2.5621,
+          2.7242,
+          2.8858,
+          3.0499
+        ]
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 4,
+        "figure": "Characteristic Curves (E4040C) & Page 3 Judging Negative Exposures"
+      },
+      "confidence": "datasheet"
+    },
+    "spectral_sensitivity": {
+      "value": {
+        "wavelength_nm": [
+          380,
+          390,
+          400,
+          410,
+          420,
+          430,
+          440,
+          450,
+          460,
+          470,
+          480,
+          490,
+          500,
+          510,
+          520,
+          530,
+          540,
+          550,
+          560,
+          570,
+          580,
+          590,
+          600,
+          610,
+          620,
+          630,
+          640,
+          650,
+          660,
+          670,
+          680,
+          690,
+          700
+        ],
+        "units": "log10_sensitivity_cm2_per_erg",
+        "blue": [
+          1.7268,
+          2.186,
+          2.5602,
+          2.5984,
+          2.5525,
+          2.5599,
+          2.5523,
+          2.5074,
+          2.528,
+          2.5811,
+          2.3187,
+          1.6714,
+          1.1987,
+          0.7778,
+          0.2795,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0
+        ],
+        "green": [
+          -2.0,
+          1.236,
+          1.5337,
+          1.5338,
+          1.4545,
+          1.389,
+          1.3337,
+          1.3182,
+          1.3408,
+          1.3868,
+          1.6263,
+          1.8783,
+          2.0346,
+          2.1145,
+          2.2064,
+          2.307,
+          2.445,
+          2.5351,
+          2.4666,
+          2.3501,
+          2.1869,
+          1.5694,
+          0.6667,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0
+        ],
+        "red": [
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          0.384,
+          0.5258,
+          0.6715,
+          0.7775,
+          0.8194,
+          0.7828,
+          0.7969,
+          1.0229,
+          1.2915,
+          1.6939,
+          2.0135,
+          2.1596,
+          2.2898,
+          2.3761,
+          2.4009,
+          2.4141,
+          2.6095,
+          2.5034,
+          1.7333,
+          0.6994,
+          -2.0,
+          -2.0
+        ]
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 4,
+        "figure": "Spectral-Sensitivity Curves (D=0.2>D-min, 1/50s)"
+      },
+      "confidence": "datasheet"
+    },
+    "spectral_dye_density": {
+      "value": {
+        "wavelength_nm": [
+          400,
+          410,
+          420,
+          430,
+          440,
+          450,
+          460,
+          470,
+          480,
+          490,
+          500,
+          510,
+          520,
+          530,
+          540,
+          550,
+          560,
+          570,
+          580,
+          590,
+          600,
+          610,
+          620,
+          630,
+          640,
+          650,
+          660,
+          670,
+          680,
+          690,
+          700
+        ],
+        "d_min": [
+          0.6959,
+          0.6746,
+          0.74,
+          0.7947,
+          0.8177,
+          0.8162,
+          0.8004,
+          0.7827,
+          0.7654,
+          0.7444,
+          0.7584,
+          0.7891,
+          0.742,
+          0.6603,
+          0.6244,
+          0.6033,
+          0.5775,
+          0.5208,
+          0.4253,
+          0.3183,
+          0.2406,
+          0.2051,
+          0.1938,
+          0.1893,
+          0.189,
+          0.1951,
+          0.201,
+          0.2094,
+          0.2155,
+          0.2205,
+          0.2204
+        ],
+        "midscale_neutral": [
+          1.3297,
+          1.4059,
+          1.6053,
+          1.7873,
+          1.8725,
+          1.8894,
+          1.8666,
+          1.7903,
+          1.6867,
+          1.5971,
+          1.5889,
+          1.644,
+          1.6374,
+          1.6157,
+          1.6239,
+          1.5818,
+          1.444,
+          1.2289,
+          1.0041,
+          0.8338,
+          0.7484,
+          0.741,
+          0.7842,
+          0.849,
+          0.9272,
+          1.0134,
+          1.096,
+          1.1709,
+          1.2289,
+          1.2659,
+          1.2703
+        ],
+        "unit_dyes_estimated": {
+          "cyan": [
+            0.0425,
+            0.048,
+            0.05,
+            0.048,
+            0.0425,
+            0.0347,
+            0.0261,
+            0.0182,
+            0.0118,
+            0.0075,
+            0.0051,
+            0.0047,
+            0.0063,
+            0.0103,
+            0.0176,
+            0.0296,
+            0.0484,
+            0.0762,
+            0.1158,
+            0.1695,
+            0.239,
+            0.3249,
+            0.4256,
+            0.5373,
+            0.6537,
+            0.7663,
+            0.8658,
+            0.9427,
+            0.9891,
+            1.0,
+            0.9701
+          ],
+          "magenta": [
+            0.072,
+            0.1009,
+            0.1272,
+            0.1453,
+            0.153,
+            0.1539,
+            0.1584,
+            0.1807,
+            0.2345,
+            0.3281,
+            0.4608,
+            0.6199,
+            0.7821,
+            0.9176,
+            0.9982,
+            1.0,
+            0.8753,
+            0.6608,
+            0.4303,
+            0.2417,
+            0.1171,
+            0.0489,
+            0.0176,
+            0.0055,
+            0.0015,
+            0.0003,
+            0.0001,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "yellow": [
+            0.3916,
+            0.5731,
+            0.7608,
+            0.9159,
+            1.0,
+            0.9954,
+            0.9224,
+            0.7975,
+            0.6434,
+            0.4844,
+            0.3403,
+            0.223,
+            0.1364,
+            0.0778,
+            0.0414,
+            0.0206,
+            0.0095,
+            0.0041,
+            0.0017,
+            0.0006,
+            0.0002,
+            0.0001,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "midscale_weights_cmy": [
+            1.083,
+            0.9701,
+            0.9483
+          ],
+          "fit_rmse_density": 0.0669
+        }
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 4,
+        "figure": "Spectral-Dye-Density Curves (Midscale Neutral & D-min); unit C/M/Y basis decomposed"
+      },
+      "confidence": "datasheet",
+      "notes": "d_min and midscale_neutral digitized directly from PDF vectors; unit_dyes_estimated is a physical C/M/Y basis fit to (midscale - d_min)."
+    },
+    "base_mask_density": {
+      "value": {
+        "red": 0.2193,
+        "green": 0.6461,
+        "blue": 0.8666,
+        "base_material": "0.13 mm acetate (135)"
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 4,
+        "figure": "Characteristic Curves D-min & Page 1 Base Table"
+      },
+      "confidence": "datasheet"
+    },
+    "granularity": {
+      "value": {
+        "metric": "PGI",
+        "pgi_135_4x6_4_4x": 37,
+        "pgi_135_8x10_8_8x": 59,
+        "pgi_135_16x20_17_8x": 89,
+        "estimated_rms_equivalent": 6.0,
+        "layer_grain_weights_rgb": [
+          0.95,
+          1.0,
+          1.25
+        ],
+        "grain_diameter_um_estimated": 12.0
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 3,
+        "figure": "Image Structure / Print Grain Index Table (Size 135)"
+      },
+      "confidence": "datasheet",
+      "notes": "PGI values (37/59/89) are exact datasheet values; PGI is NOT directly comparable to diffuse RMS. estimated_rms_equivalent & grain_diameter_um_estimated are tagged estimated for physical grain synthesis."
+    },
+    "mtf": {
+      "value": {
+        "spatial_frequency_cy_per_mm": [
+          1,
+          2,
+          3,
+          5,
+          10,
+          20,
+          30,
+          50,
+          70,
+          100
+        ],
+        "red": [
+          106.99,
+          106.99,
+          107.22,
+          107.77,
+          105.72,
+          90.88,
+          64.69,
+          39.77,
+          24.53,
+          21.3
+        ],
+        "green": [
+          105.71,
+          105.71,
+          106.4,
+          108.8,
+          116.67,
+          111.21,
+          89.09,
+          61.78,
+          43.67,
+          38.68
+        ],
+        "blue": [
+          104.45,
+          104.45,
+          105.12,
+          107.24,
+          111.46,
+          104.97,
+          87.4,
+          65.0,
+          51.19,
+          46.33
+        ]
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 4,
+        "figure": "Modulation Transfer Function (E4040P, Daylight, C-41)"
+      },
+      "confidence": "datasheet"
+    },
+    "reciprocity": {
+      "value": {
+        "no_adjustment_min_seconds": 0.0001,
+        "no_adjustment_max_seconds": 1.0,
+        "schwarzschild_p": 1.22,
+        "notes": "Datasheet states no adjustment from 1/10,000s to 1s; >1s Schwarzschild exponent is estimated."
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 2,
+        "figure": "Adjustments for Long and Short Exposures"
+      },
+      "confidence": "datasheet"
+    },
+    "halation": {
+      "value": {
+        "strength_rgb": [
+          0.06,
+          0.015,
+          0.003
+        ],
+        "radius_mm": 0.14,
+        "threshold_exposure_stops_above_mid": 2.2,
+        "anti_halation_present": true
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 1,
+        "figure": "Not published in datasheet; estimated for standard C-41 anti-halation acetate base"
+      },
+      "confidence": "estimated"
+    },
+    "dir_coupler_matrix": {
+      "value": {
+        "matrix_3x3": [
+          [
+            1.06,
+            -0.04,
+            -0.02
+          ],
+          [
+            -0.03,
+            1.05,
+            -0.02
+          ],
+          [
+            -0.01,
+            -0.04,
+            1.05
+          ]
+        ],
+        "notes": "Datasheet notes Kodak Proprietary DIR Couplers (p.1) without publishing interimage coefficients; mild portrait-balanced matrix estimated."
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 1,
+        "figure": "Technology Benefit (DIR Couplers)"
+      },
+      "confidence": "estimated"
+    },
+    "push_pull": {
+      "value": {
+        "pull_1": {
+          "speed_shift_stops": -0.35,
+          "contrast_multiplier": 0.88,
+          "dmin_shift": -0.01,
+          "grain_multiplier": 0.9
+        },
+        "normal": {
+          "speed_shift_stops": 0.0,
+          "contrast_multiplier": 1.0,
+          "dmin_shift": 0.0,
+          "grain_multiplier": 1.0
+        },
+        "push_1": {
+          "speed_shift_stops": 0.65,
+          "contrast_multiplier": 1.12,
+          "dmin_shift": 0.02,
+          "grain_multiplier": 1.18
+        },
+        "push_2": {
+          "speed_shift_stops": 1.15,
+          "contrast_multiplier": 1.26,
+          "dmin_shift": 0.05,
+          "grain_multiplier": 1.42
+        }
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/e4050_portra_400.pdf",
+        "page": 2,
+        "figure": "Standard C-41 push/pull curve behavior not tabulated in E-4050; estimated"
+      },
+      "confidence": "estimated"
+    }
+  }
+}

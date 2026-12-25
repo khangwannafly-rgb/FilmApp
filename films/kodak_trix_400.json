@@ -1,0 +1,593 @@
+{
+  "schema_version": 1,
+  "profile_id": "kodak_trix_400",
+  "display_name": "Tri-X 400",
+  "manufacturer_reference": "KODAK PROFESSIONAL TRI-X 400 Film / 400TX (Pub. F-4017, Rev. 2/16)",
+  "parameters": {
+    "true_iso": {
+      "value": 400,
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 1,
+        "figure": "Title & Daylight Exposure Table (400TX)"
+      },
+      "confidence": "datasheet"
+    },
+    "color_balance_kelvin": {
+      "value": 5500,
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 1,
+        "figure": "Panchromatic daylight speed rating (ISO 400)"
+      },
+      "confidence": "datasheet"
+    },
+    "process": {
+      "value": "BW",
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 2,
+        "figure": "Manual Processing (D-76, target Contrast Index 0.56)"
+      },
+      "confidence": "datasheet"
+    },
+    "exposures_per_roll": {
+      "value": [
+        24,
+        36
+      ],
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 1,
+        "figure": "TRI-X 400 Film (400TX) 135 format"
+      },
+      "confidence": "datasheet"
+    },
+    "characteristic_curves": {
+      "value": {
+        "densitometry": "Diffuse visual",
+        "developer_reference": "KODAK D-76, Large Tank, 20C (8 min normal -> CI ~0.56)",
+        "middle_gray_log_h": -1.6,
+        "iso_speed_point_log_h": -2.7,
+        "log_exposure_lux_s": [
+          -3.45,
+          -3.2,
+          -2.95,
+          -2.7,
+          -2.45,
+          -2.2,
+          -1.95,
+          -1.7,
+          -1.45,
+          -1.2,
+          -0.95,
+          -0.7,
+          -0.45,
+          -0.2,
+          0.05,
+          0.3
+        ],
+        "visual": [
+          0.2885,
+          0.2993,
+          0.3215,
+          0.3751,
+          0.4723,
+          0.602,
+          0.7422,
+          0.8883,
+          1.0426,
+          1.2057,
+          1.3683,
+          1.5278,
+          1.6803,
+          1.8242,
+          1.9542,
+          2.0672
+        ],
+        "development_time_curves": {
+          "pull_1": [
+            0.2705,
+            0.2751,
+            0.289,
+            0.3231,
+            0.3805,
+            0.4617,
+            0.5649,
+            0.6788,
+            0.8038,
+            0.9439,
+            1.0853,
+            1.22,
+            1.3521,
+            1.482,
+            1.6046,
+            1.7096
+          ],
+          "normal": [
+            0.2885,
+            0.2993,
+            0.3215,
+            0.3751,
+            0.4723,
+            0.602,
+            0.7422,
+            0.8883,
+            1.0426,
+            1.2057,
+            1.3683,
+            1.5278,
+            1.6803,
+            1.8242,
+            1.9542,
+            2.0672
+          ],
+          "push_1": [
+            0.3045,
+            0.3209,
+            0.3529,
+            0.4309,
+            0.5669,
+            0.735,
+            0.9101,
+            1.0889,
+            1.2674,
+            1.451,
+            1.6343,
+            1.8145,
+            1.9894,
+            2.1415,
+            2.2757,
+            2.3989
+          ],
+          "push_2": [
+            0.3245,
+            0.3463,
+            0.391,
+            0.4995,
+            0.6792,
+            0.8924,
+            1.1106,
+            1.3189,
+            1.524,
+            1.7299,
+            1.9291,
+            2.1202,
+            2.3101,
+            2.4657,
+            2.6032,
+            2.725
+          ]
+        }
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 8,
+        "figure": "Characteristic Curves: TRI-X 400 / 400TX, 35 mm, D-76 (6, 8, 10, 12 min)"
+      },
+      "confidence": "datasheet"
+    },
+    "spectral_sensitivity": {
+      "value": {
+        "wavelength_nm": [
+          380,
+          390,
+          400,
+          410,
+          420,
+          430,
+          440,
+          450,
+          460,
+          470,
+          480,
+          490,
+          500,
+          510,
+          520,
+          530,
+          540,
+          550,
+          560,
+          570,
+          580,
+          590,
+          600,
+          610,
+          620,
+          630,
+          640,
+          650,
+          660,
+          670,
+          680,
+          690,
+          700
+        ],
+        "units": "log10_sensitivity_cm2_per_erg",
+        "panchromatic": [
+          2.7115,
+          2.7077,
+          2.6986,
+          2.6879,
+          2.6723,
+          2.6482,
+          2.6165,
+          2.5776,
+          2.5241,
+          2.4508,
+          2.3659,
+          2.2858,
+          2.2327,
+          2.2313,
+          2.2677,
+          2.3151,
+          2.3605,
+          2.3996,
+          2.4307,
+          2.4516,
+          2.4466,
+          2.4079,
+          2.3739,
+          2.3911,
+          2.415,
+          2.3401,
+          1.9783,
+          1.1111,
+          0.4029,
+          0.0006,
+          -2.0,
+          -2.0,
+          -2.0
+        ],
+        "panchromatic_d10": [
+          1.5857,
+          1.5813,
+          1.5669,
+          1.5582,
+          1.5472,
+          1.5243,
+          1.4998,
+          1.4828,
+          1.447,
+          1.3702,
+          1.2809,
+          1.2112,
+          1.1813,
+          1.2065,
+          1.2636,
+          1.3138,
+          1.3526,
+          1.3848,
+          1.4072,
+          1.4153,
+          1.4067,
+          1.3852,
+          1.3749,
+          1.3985,
+          1.3973,
+          1.3124,
+          1.0658,
+          0.546,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0,
+          -2.0
+        ]
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 7,
+        "figure": "Spectral Sensitivity Curves (D=0.3>Gross Fog & D=1.0>Gross Fog)"
+      },
+      "confidence": "datasheet"
+    },
+    "spectral_dye_density": {
+      "value": {
+        "wavelength_nm": [
+          400,
+          410,
+          420,
+          430,
+          440,
+          450,
+          460,
+          470,
+          480,
+          490,
+          500,
+          510,
+          520,
+          530,
+          540,
+          550,
+          560,
+          570,
+          580,
+          590,
+          600,
+          610,
+          620,
+          630,
+          640,
+          650,
+          660,
+          670,
+          680,
+          690,
+          700
+        ],
+        "d_min": [
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885,
+          0.2885
+        ],
+        "neutral_silver_scale": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "notes": "Metallic silver B&W image is spectrally neutral across 400-700nm."
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 8,
+        "figure": "Diffuse visual silver density (B&W film, no chromogenic dyes)"
+      },
+      "confidence": "datasheet"
+    },
+    "base_mask_density": {
+      "value": {
+        "visual": 0.2885,
+        "base_material": "gray cellulose triacetate anti-halation base (135)"
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 8,
+        "figure": "Characteristic Curves Gross Fog (D-76 35mm)"
+      },
+      "confidence": "datasheet"
+    },
+    "granularity": {
+      "value": {
+        "metric": "RMS_diffuse_48um",
+        "rms_value": 17.0,
+        "measured_net_density": 1.0,
+        "aperture_um": 48.0,
+        "grain_diameter_um_estimated": 18.0
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 6,
+        "figure": "Image Structure / Diffuse rms Granularity Table (TRI-X 400 = 17)"
+      },
+      "confidence": "datasheet"
+    },
+    "mtf": {
+      "value": {
+        "spatial_frequency_cy_per_mm": [
+          1,
+          2,
+          3,
+          5,
+          10,
+          20,
+          30,
+          50,
+          70,
+          100
+        ],
+        "visual": [
+          109.02,
+          109.02,
+          110.06,
+          112.35,
+          113.42,
+          105.49,
+          90.88,
+          52.35,
+          24.86,
+          24.86
+        ]
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 7,
+        "figure": "Modulation Transfer Function (D-76, Large Tank, Diffuse Visual)"
+      },
+      "confidence": "datasheet"
+    },
+    "reciprocity": {
+      "value": {
+        "no_adjustment_min_seconds": 0.001,
+        "no_adjustment_max_seconds": 0.1,
+        "table": {
+          "indicated_seconds": [
+            0.1,
+            1.0,
+            10.0,
+            100.0
+          ],
+          "compensation_stops": [
+            0.0,
+            1.0,
+            2.0,
+            3.0
+          ],
+          "adjusted_seconds": [
+            0.1,
+            2.0,
+            50.0,
+            1200.0
+          ],
+          "dev_time_adjustment_percent": [
+            0,
+            -10,
+            -20,
+            -30
+          ]
+        },
+        "short_table": {
+          "indicated_seconds": [
+            1e-05,
+            0.0001,
+            0.001
+          ],
+          "compensation_stops": [
+            1.0,
+            0.5,
+            0.0
+          ]
+        },
+        "schwarzschild_p": 1.38
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 2,
+        "figure": "Exposure and Development Adjustments for Long and Short Exposures Table"
+      },
+      "confidence": "datasheet"
+    },
+    "halation": {
+      "value": {
+        "strength_rgb": [
+          0.03,
+          0.03,
+          0.03
+        ],
+        "radius_mm": 0.12,
+        "threshold_exposure_stops_above_mid": 2.5,
+        "anti_halation_present": true
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 8,
+        "figure": "Not published in datasheet; low halation estimated for gray-base 135 400TX"
+      },
+      "confidence": "estimated"
+    },
+    "dir_coupler_matrix": {
+      "value": {
+        "matrix_3x3": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "notes": "Single-layer monochrome silver emulsion (identity; no color couplers)."
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 1,
+        "figure": "Black-and-white panchromatic film"
+      },
+      "confidence": "datasheet"
+    },
+    "push_pull": {
+      "value": {
+        "pull_1": {
+          "use_curve_key": "pull_1",
+          "speed_shift_stops": 0.0,
+          "contrast_multiplier": 1.0,
+          "dmin_shift": 0.0,
+          "grain_multiplier": 0.88
+        },
+        "normal": {
+          "use_curve_key": "normal",
+          "speed_shift_stops": 0.0,
+          "contrast_multiplier": 1.0,
+          "dmin_shift": 0.0,
+          "grain_multiplier": 1.0
+        },
+        "push_1": {
+          "use_curve_key": "push_1",
+          "speed_shift_stops": 0.0,
+          "contrast_multiplier": 1.0,
+          "dmin_shift": 0.0,
+          "grain_multiplier": 1.2
+        },
+        "push_2": {
+          "use_curve_key": "push_2",
+          "speed_shift_stops": 0.0,
+          "contrast_multiplier": 1.0,
+          "dmin_shift": 0.0,
+          "grain_multiplier": 1.45
+        }
+      },
+      "source": {
+        "url": "https://business.kodakmoments.com/sites/default/files/files/resources/f4017_TriX.pdf",
+        "page": 8,
+        "figure": "Characteristic Curves D-76 6/8/10/12 min (direct published curves); grain_multiplier estimated"
+      },
+      "confidence": "datasheet"
+    }
+  }
+}
