@@ -1,0 +1,54 @@
+"tab.capture" = "Capture";
+"tab.captures" = "DNG Vault";
+"tab.diagnostics" = "Diagnostics";
+
+"app.phase0_title" = "FilmApp Phase 0";
+"camera.permission_denied" = "Camera permission is required. Open Settings → FilmApp to grant access.";
+"camera.open_settings" = "Open Settings";
+"camera.lens.ultrawide" = "13mm Ultra-Wide";
+"camera.lens.wide" = "26mm Wide";
+"camera.lens.tele" = "77mm Tele";
+"camera.lens.lidar_wide" = "26mm + LiDAR";
+
+"mode.bayer_raw" = "Bayer RAW";
+"mode.lidar_raw" = "LiDAR + RAW";
+"mode.proraw" = "ProRAW";
+"mode.hdr_compare" = "HDR Compare";
+
+"capture.shutter" = "Shoot";
+"capture.busy" = "Capturing...";
+"capture.hdr_hint" = "Captures 1 ProRAW + 3 Bracket Bayer RAW (-2, 0, +2 EV) of the same scene";
+"capture.lidar_hint" = "Tests direct LiDAR + RAW; falls back to LiDAR depth snapshot + immediate Bayer RAW";
+"capture.last_saved" = "Saved";
+"capture.depth_meters" = "Center depth";
+"capture.error_dismiss" = "Dismiss";
+"capture.retry_session" = "Restart Session";
+
+"captures.title" = "DNG Vault (Files App)";
+"captures.empty" = "No captures yet.\nDNG files are stored in Files → On My iPhone → FilmApp → Captures.";
+"captures.export_backup" = "Export Backup (.zip)";
+"captures.import_backup" = "Import Backup (.zip)";
+"captures.share_folder" = "Share";
+"captures.delete_all" = "Delete All";
+"captures.delete_confirm_title" = "Delete all test captures?";
+"captures.delete_confirm_msg" = "This removes all DNG folders in Documents/Captures.";
+"captures.cancel" = "Cancel";
+"captures.delete" = "Delete";
+"captures.backup_ok" = "Backup created";
+"captures.restore_ok" = "Backup restored";
+"captures.files_count" = "files";
+"captures.depth_yes" = "Has Depth";
+"captures.depth_no" = "No Depth";
+
+"diag.title" = "Diagnostics & Logs";
+"diag.language" = "Language";
+"diag.hardware_probe" = "Run Camera Hardware Probe";
+"diag.probing" = "Probing...";
+"diag.export_log" = "Export Log";
+"diag.copy_log" = "Copy Log";
+"diag.clear_log" = "Clear Log";
+"diag.copied" = "Logs copied to clipboard";
+"diag.filter_all" = "All";
+"diag.probe_summary" = "Hardware Probe Summary";
+"diag.bundle_id" = "Fixed Bundle ID";
+"diag.files_path" = "Files App Folder";

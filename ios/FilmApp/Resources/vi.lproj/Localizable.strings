@@ -1,0 +1,54 @@
+"tab.capture" = "Chụp thử";
+"tab.captures" = "Kho DNG";
+"tab.diagnostics" = "Chẩn đoán";
+
+"app.phase0_title" = "FilmApp GĐ 0";
+"camera.permission_denied" = "Chưa có quyền Camera. Hãy vào Cài đặt → FilmApp để cấp quyền.";
+"camera.open_settings" = "Mở Cài đặt";
+"camera.lens.ultrawide" = "13mm Siêu rộng";
+"camera.lens.wide" = "26mm Chính";
+"camera.lens.tele" = "77mm Tele";
+"camera.lens.lidar_wide" = "26mm + LiDAR";
+
+"mode.bayer_raw" = "Bayer RAW";
+"mode.lidar_raw" = "LiDAR + RAW";
+"mode.proraw" = "ProRAW";
+"mode.hdr_compare" = "So sánh HDR";
+
+"capture.shutter" = "Chụp";
+"capture.busy" = "Đang chụp...";
+"capture.hdr_hint" = "Chụp 1 ProRAW + 3 Bracket Bayer RAW (-2, 0, +2 EV) cùng cảnh";
+"capture.lidar_hint" = "Thử LiDAR + RAW trực tiếp; nếu không hỗ trợ sẽ tự chuyển sang bắt Depth rồi chụp Bayer RAW";
+"capture.last_saved" = "Đã lưu";
+"capture.depth_meters" = "Khoảng cách tâm";
+"capture.error_dismiss" = "Đóng";
+"capture.retry_session" = "Khởi động lại phiên";
+
+"captures.title" = "Kho DNG (App Tệp)";
+"captures.empty" = "Chưa có phiên chụp nào.\nFile DNG được lưu tại Tệp → Trên iPhone của tôi → FilmApp → Captures.";
+"captures.export_backup" = "Xuất sao lưu (.zip)";
+"captures.import_backup" = "Nhập sao lưu (.zip)";
+"captures.share_folder" = "Chia sẻ";
+"captures.delete_all" = "Xóa tất cả";
+"captures.delete_confirm_title" = "Xóa toàn bộ ảnh chụp thử?";
+"captures.delete_confirm_msg" = "Hành động này sẽ xóa mọi thư mục DNG trong Documents/Captures.";
+"captures.cancel" = "Hủy";
+"captures.delete" = "Xóa";
+"captures.backup_ok" = "Đã tạo bản sao lưu";
+"captures.restore_ok" = "Đã khôi phục bản sao lưu";
+"captures.files_count" = "tệp";
+"captures.depth_yes" = "Có Depth";
+"captures.depth_no" = "Không Depth";
+
+"diag.title" = "Chẩn đoán & Log";
+"diag.language" = "Ngôn ngữ";
+"diag.hardware_probe" = "Quét phần cứng Camera";
+"diag.probing" = "Đang quét...";
+"diag.export_log" = "Xuất Log";
+"diag.copy_log" = "Chép Log";
+"diag.clear_log" = "Xóa Log";
+"diag.copied" = "Đã sao chép log vào bộ nhớ tạm";
+"diag.filter_all" = "Tất cả";
+"diag.probe_summary" = "Kết quả quét phần cứng";
+"diag.bundle_id" = "Bundle ID cố định";
+"diag.files_path" = "Thư mục app Tệp";

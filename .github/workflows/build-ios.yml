@@ -1,16 +1,13 @@
-name: Build Unsigned iOS IPA
+name: Build iOS Unsigned IPA (Phase 0)
 
 on:
   workflow_dispatch:
     inputs:
-      configuration:
-        description: Build configuration
+      run_unit_tests:
+        description: "Run XCTest suite on iOS Simulator before building unsigned IPA"
         required: false
-        default: Release
-        type: choice
-        options:
-          - Release
-          - Debug
+        default: true
+        type: boolean
 
 concurrency:
   group: build-ios-${{ github.ref }}
@@ -18,151 +15,135 @@ concurrency:
 
 jobs:
   build-unsigned-ipa:
+    name: Generate, Test & Build Unsigned IPA
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16.4
-        run: |
-          if [ -d "/Applications/Xcode_16.4.app" ]; then
-            sudo xcode-select -s "/Applications/Xcode_16.4.app/Contents/Developer"
-          fi
-          xcodebuild -version
+      - name: Fast static pre-flight checks
+        run: python3 scripts/verify_phase0.py
 
-      - name: Cache Homebrew downloads
+      - name: Show Xcode & SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Restore Homebrew XcodeGen cache
+        id: cache-xcodegen
         uses: actions/cache@v4
         with:
-          path: ~/Library/Caches/Homebrew
-          key: macos-15-brew-xcodegen-v1
-          restore-keys: macos-15-brew-
+          path: ~/xcodegen-prefix
+          key: xcodegen-macos15-v2
 
-      - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-          HOMEBREW_NO_ENV_HINTS: "1"
+      - name: Install XcodeGen (if not cached)
+        if: steps.cache-xcodegen.outputs.cache-hit != 'true'
         run: |
+          brew install xcodegen
+          rm -rf ~/xcodegen-prefix
+          mkdir -p ~/xcodegen-prefix
+          cp -R "$(brew --prefix xcodegen)"/. ~/xcodegen-prefix/
+
+      - name: Add cached XcodeGen to PATH
+        run: |
+          echo "$HOME/xcodegen-prefix/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/xcodegen-prefix/bin:$PATH"
           if ! command -v xcodegen >/dev/null 2>&1; then
             brew install xcodegen
           fi
           xcodegen --version
 
-      - name: Run pure-Swift core unit tests
-        run: |
-          mkdir -p build
-          swiftc ios/FilmApp/Core/CaptureModels.swift scripts/core_tests/main.swift -o build/core_tests
-          ./build/core_tests
+      - name: Generate Xcode project from project.yml
+        run: xcodegen generate --spec project.yml
 
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Cache DerivedData
+      - name: Restore DerivedData cache
         uses: actions/cache@v4
         with:
           path: build/DerivedData
-          key: macos-15-dd-${{ inputs.configuration || 'Release' }}-${{ hashFiles('project.yml', 'ios/**') }}
+          key: deriveddata-phase0-${{ runner.os }}-${{ hashFiles('project.yml', 'ios/**') }}
           restore-keys: |
-            macos-15-dd-${{ inputs.configuration || 'Release' }}-
+            deriveddata-phase0-${{ runner.os }}-
 
-      - name: Build unsigned iOS app
-        id: build
+      - name: Run XCTest unit tests on iOS Simulator
+        if: ${{ inputs.run_unit_tests == true }}
         run: |
-          mkdir -p build
-          CONFIG="${{ inputs.configuration || 'Release' }}"
-          set +e
-          xcodebuild \
+          set -o pipefail
+          SIM_ID=$(xcrun simctl list devices available iPhone --json | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          for runtime, devices in sorted(data.get("devices", {}).items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')
+          echo "Using Simulator UDID: $SIM_ID"
+          mkdir -p build/logs
+          xcodebuild test \
             -project FilmApp.xcodeproj \
             -scheme FilmApp \
-            -configuration "$CONFIG" \
+            -configuration Debug \
+            -destination "id=$SIM_ID" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="-" \
+            DEVELOPMENT_TEAM="" \
+            2>&1 | tee build/logs/xctest.log
+
+      - name: Build unsigned iOS app (Release, iphoneos)
+        run: |
+          set -o pipefail
+          mkdir -p build/logs
+          xcodebuild build \
+            -project FilmApp.xcodeproj \
+            -scheme FilmApp \
+            -configuration Release \
             -sdk iphoneos \
             -destination "generic/platform=iOS" \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="" \
-            build > build/xcodebuild.log 2>&1
-          EXIT_CODE=$?
-          set -e
-          echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo "xcodebuild failed with exit code $EXIT_CODE (see error-summary artifact and Job Summary)"
-            exit "$EXIT_CODE"
-          fi
+            2>&1 | tee build/logs/xcodebuild-release.log
 
-      - name: Publish short error summary
-        if: always()
+      - name: Package and verify unsigned IPA
         run: |
-          mkdir -p build
-          SUMMARY="build/error-summary.txt"
-          if [ -f build/xcodebuild.log ]; then
-            python3 - <<'PY' > "$SUMMARY"
-          import re
-          lines = open("build/xcodebuild.log", errors="replace").read().splitlines()
-          pat = re.compile(r"(?:\berror:|fatal error:|BUILD FAILED|BUILD SUCCEEDED|ld: symbol|Undefined symbol)", re.I)
-          hits = [i for i, l in enumerate(lines) if pat.search(l)]
-          if not hits:
-              print("No error lines matched. Tail of log:")
-              for l in lines[-25:]:
-                  print(l)
-          else:
-              printed = set()
-              out_count = 0
-              for idx in hits:
-                  start = max(0, idx - 2)
-                  end = min(len(lines), idx + 4)
-                  if start > 0 and (start - 1) not in printed and out_count > 0:
-                      print("---")
-                  for j in range(start, end):
-                      if j not in printed:
-                          print(f"L{j+1}: {lines[j]}")
-                          printed.add(j)
-                          out_count += 1
-                          if out_count >= 120:
-                              print("... (truncated at 120 lines)")
-                              break
-                  if out_count >= 120:
-                      break
-          PY
-          else
-            echo "No xcodebuild.log generated (failure occurred before xcodebuild)." > "$SUMMARY"
-          fi
-          {
-            echo "### Build Summary (filtered)"
-            echo '```text'
-            cat "$SUMMARY"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Package unsigned IPA
-        run: |
-          CONFIG="${{ inputs.configuration || 'Release' }}"
-          APP_PATH="build/DerivedData/Build/Products/${CONFIG}-iphoneos/FilmApp.app"
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/FilmApp.app"
           test -d "$APP_PATH"
-          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist"
-          /usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$APP_PATH/Info.plist"
-          /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$APP_PATH/Info.plist"
+          test -f "$APP_PATH/FilmApp"
+          test -f "$APP_PATH/Info.plist"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          FILE_SHARING=$(/usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$APP_PATH/Info.plist")
+          echo "Verified Bundle ID: $BUNDLE_ID"
+          echo "Verified UIFileSharingEnabled: $FILE_SHARING"
+          test "$BUNDLE_ID" = "com.khang.filmapp"
+          test "$FILE_SHARING" = "true"
           rm -rf build/Payload build/FilmApp-Phase0-unsigned.ipa
           mkdir -p build/Payload
           cp -R "$APP_PATH" build/Payload/
           (cd build && zip -qr FilmApp-Phase0-unsigned.ipa Payload)
           ls -lh build/FilmApp-Phase0-unsigned.ipa
 
-      - name: Upload filtered error summary
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: error-summary
-          path: build/error-summary.txt
-          retention-days: 7
-
-      - name: Upload unsigned IPA
+      - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: FilmApp-Phase0-unsigned-ipa
           path: build/FilmApp-Phase0-unsigned.ipa
           retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FilmApp-Phase0-build-logs
+          path: build/logs/
+          retention-days: 7
+          if-no-files-found: ignore

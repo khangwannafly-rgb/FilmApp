@@ -1,20 +1,19 @@
-# Film camera app: iOS, iPhone 13 Pro. Dev on Windows, no Mac.
-Realistic 35mm SLR + point-and-shoot simulator, not a filter app. Offline, no accounts, no ads, UI vi+en.
+# AGENTS.md — Quy tắc bắt buộc cho dự án FilmApp
 
-## Token budget
-- Start: read docs/STATE.md, then only the spec files listed for the current phase in docs/spec/5-phases.md.
-- Search before opening; read only needed lines; never scan the whole repo.
-- Edit by diff; never print whole files or restate the spec.
-- Reply in Vietnamese, about 10 lines max: done / how to test / blocked.
-- Build errors: read the filtered error summary, never full xcodebuild logs.
-- Extract each datasheet once into film JSON; don't reopen it.
-- No browser testing, no unrequested refactors, docs or comments.
-- After each task update docs/STATE.md (30 lines max).
+Tài liệu này áp dụng cho mọi agent và lập trình viên tham gia dự án. Mọi thay đổi đều phải đối chiếu với [docs/SPEC.md](docs/SPEC.md) sau mỗi giai đoạn.
 
-## Hard rules
-- Never invent film data. No readable datasheet: ask. Guesses are tagged "estimated".
-- No eyeballed LUT passed off as simulation. No image overlays for grain or leaks.
-- No GPL code (e.g. spektrafilm) without my OK. Report the license of any lib/model/sound/data before use.
-- No stubs or fake buttons reported as done. Never say it works if not run; state what was tested on device.
-- Original camera designs, no brand logos; sounds self-recorded or properly licensed. Photos never leave the phone. No Apple ID or secrets in repo/CI.
-- Stop at the end of each phase and wait.
+## Luật cứng (chép nguyên văn từ Mục 9 của SPEC)
+
+- KHÔNG bịa số liệu phim. Không tìm hoặc không đọc được datasheet thì dừng lại hỏi tôi. Giá trị ước lượng phải gắn nhãn `estimated`.
+- KHÔNG dùng LUT chỉnh bằng mắt rồi gọi là mô phỏng phim.
+- KHÔNG chép code GPL (ví dụ spektrafilm, GPLv3) nếu tôi chưa đồng ý mở mã nguồn app. Trước khi dùng bất kỳ thư viện, profile, âm thanh nào, báo cho tôi giấy phép của nó.
+- KHÔNG để nút giả, stub hay TODO mà báo là xong. KHÔNG nói "chạy được" khi chưa chạy.
+- Âm thanh phải tự thu hoặc có giấy phép dùng được. Thiết kế thân máy phải là bản gốc, không sao chép logo hay kiểu dáng hãng.
+- Không gửi ảnh ra khỏi điện thoại.
+
+## Nguyên tắc làm việc bổ sung từ SPEC
+
+1. Trả lời và viết tài liệu bằng **tiếng Việt**.
+2. Không đưa Apple ID, mật khẩu, Team ID hay chứng chỉ ký vào repo hoặc GitHub Actions CI.
+3. Khai báo project iOS bằng XcodeGen (`project.yml`), không bước nào được yêu cầu mở Xcode bằng tay.
+4. Làm từng giai đoạn theo đúng lộ trình (Mục 11 trong `docs/SPEC.md`). Hết mỗi giai đoạn: chạy test, commit, viết Walkthrough nêu rõ cái gì đã test trên máy thật, cái gì chưa, kèm checklist test ngắn trên iPhone 13 Pro thật, rồi dừng chờ duyệt.

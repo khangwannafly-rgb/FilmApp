@@ -1,125 +1,215 @@
 import AVFoundation
+import Combine
+import CoreGraphics
 import CoreMedia
 import CoreVideo
 import Foundation
-import ImageIO
+import QuartzCore
 import UIKit
 
-final class CameraCaptureManager: NSObject, ObservableObject {
-    let session = AVCaptureSession()
+// MARK: - Internal Depth Buffer Snapshot
 
-    @Published var selectedCamera: CameraChoice = .wide
-    @Published var selectedMode: CaptureMode = .bayerSingle
-    @Published var evBias: Double = -0.5
-    @Published var tryEmbeddedDepthWithRAW: Bool = false
+private struct DepthBufferSnapshot {
+    let width: Int
+    let height: Int
+    let pixelFormatFourCC: String
+    let float32Data: Data
+    let previewPNGData: Data?
+    let centerMeters: Double?
+    let minMeters: Double?
+    let maxMeters: Double?
+    let capturedMediaTime: CFTimeInterval
+}
 
-    @Published private(set) var authorizationGranted: Bool = false
-    @Published private(set) var isSessionRunning: Bool = false
-    @Published private(set) var isCapturing: Bool = false
-    @Published private(set) var isProbing: Bool = false
+// MARK: - Single Photo Capture Delegate Box
 
-    @Published private(set) var statusBanner: String = "Sẵn sàng / Ready"
-    @Published private(set) var lastError: String? = nil
+private final class PhotoCaptureOperation: NSObject, AVCapturePhotoCaptureDelegate {
+    struct PhotoPayload {
+        let dngData: Data
+        let width: Int
+        let height: Int
+        let rawFormatFourCC: String
+        let isBayerRAW: Bool
+        let isAppleProRAW: Bool
+        let depthData: AVDepthData?
+        let requestedEvOffset: Double
+        let captureMediaTime: CFTimeInterval
+    }
 
-    @Published private(set) var activeBayerFormats: [OSType] = []
-    @Published private(set) var activeProRAWFormats: [OSType] = []
-    @Published private(set) var isProRAWSupportedOnActive: Bool = false
-    @Published private(set) var maxBracketCountOnActive: Int = 0
-    @Published private(set) var isPhotoDepthSupportedOnActive: Bool = false
-    @Published private(set) var isDepthStreamAttached: Bool = false
+    private let expectedCount: Int
+    private let requestedEvOffsets: [Double]
+    private let rawFormatCode: OSType
+    private let isBayerRAW: Bool
+    private let isAppleProRAW: Bool
+    private var payloads: [PhotoPayload] = []
+    private var firstError: Error?
+    private let onComplete: (Result<[PhotoPayload], Error>) -> Void
+    private var didComplete = false
 
-    @Published private(set) var liveISO: Double = 0
-    @Published private(set) var liveShutterSeconds: Double = 0
-    @Published private(set) var liveAperture: Double = 0
-    @Published private(set) var liveEV100: Double? = nil
-    @Published private(set) var liveLensPosition: Double = 0
-    @Published private(set) var liveLiDARCenterMeters: Double? = nil
-    @Published private(set) var liveLiDARAgeMs: Double? = nil
-    @Published private(set) var liveLiDARResolution: String? = nil
+    init(
+        expectedCount: Int,
+        requestedEvOffsets: [Double],
+        rawFormatCode: OSType,
+        isBayerRAW: Bool,
+        isAppleProRAW: Bool,
+        onComplete: @escaping (Result<[PhotoPayload], Error>) -> Void
+    ) {
+        self.expectedCount = expectedCount
+        self.requestedEvOffsets = requestedEvOffsets
+        self.rawFormatCode = rawFormatCode
+        self.isBayerRAW = isBayerRAW
+        self.isAppleProRAW = isAppleProRAW
+        self.onComplete = onComplete
+    }
 
-    @Published private(set) var savedCaptures: [SavedCaptureItem] = []
-    @Published private(set) var lastProbeReports: [CameraCapabilityReport] = []
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
+        if let error = error {
+            if firstError == nil { firstError = error }
+            return
+        }
+        guard let dngData = photo.fileDataRepresentation() else {
+            if firstError == nil {
+                firstError = NSError(
+                    domain: "com.khang.filmapp.capture",
+                    code: -10,
+                    userInfo: [NSLocalizedDescriptionKey: "AVCapturePhoto.fileDataRepresentation() returned nil"]
+                )
+            }
+            return
+        }
 
-    private let sessionQueue = DispatchQueue(label: "com.filmapp.capture.session")
-    private let depthQueue = DispatchQueue(label: "com.filmapp.capture.depth", qos: .userInteractive)
-    private let logger = AppLogger.shared
+        let dims = photo.resolvedSettings.photoDimensions
+        let idx = payloads.count
+        let evOffset = idx < requestedEvOffsets.count ? requestedEvOffsets[idx] : 0.0
+        payloads.append(PhotoPayload(
+            dngData: dngData,
+            width: Int(dims.width),
+            height: Int(dims.height),
+            rawFormatFourCC: FourCCFormatter.string(from: rawFormatCode),
+            isBayerRAW: isBayerRAW,
+            isAppleProRAW: isAppleProRAW,
+            depthData: photo.depthData,
+            requestedEvOffset: evOffset,
+            captureMediaTime: CACurrentMediaTime()
+        ))
+    }
 
-    private var activeDevice: AVCaptureDevice?
-    private var activeInput: AVCaptureDeviceInput?
-    private var photoOutput = AVCapturePhotoOutput()
-    private var depthOutput: AVCaptureDepthDataOutput?
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        guard !didComplete else { return }
+        didComplete = true
+        if let error = error ?? firstError {
+            onComplete(.failure(error))
+            return
+        }
+        if payloads.isEmpty {
+            onComplete(.failure(NSError(
+                domain: "com.khang.filmapp.capture",
+                code: -11,
+                userInfo: [NSLocalizedDescriptionKey: "Capture finished with 0 photos delivered (expected \(expectedCount))"]
+            )))
+            return
+        }
+        onComplete(.success(payloads))
+    }
+}
 
+// MARK: - CameraCaptureManager
+
+public final class CameraCaptureManager: NSObject, ObservableObject {
+    public let session = AVCaptureSession()
+
+    @Published public private(set) var authorizationStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @Published public var selectedLens: PhysicalLens = .wide
+    @Published public var selectedMode: CaptureMode = .bayerRAW
+    @Published public private(set) var isSessionRunning: Bool = false
+    @Published public private(set) var isCapturing: Bool = false
+    @Published public private(set) var isProbingHardware: Bool = false
+    @Published public private(set) var statusMessage: String = ""
+    @Published public var errorMessage: String? = nil
+    @Published public private(set) var liveTelemetry: ExposureTelemetry? = nil
+    @Published public private(set) var liveCenterDepthMeters: Double? = nil
+    @Published public private(set) var lastSavedSummary: String? = nil
+    @Published public private(set) var availableBayerSummary: String = "--"
+    @Published public private(set) var availableProRAWSummary: String = "--"
+    @Published public private(set) var isDepthSupportedOnCurrentLens: Bool = false
+    @Published public private(set) var lastHardwareReport: HardwareProbeReport? = nil
+
+    private let sessionQueue = DispatchQueue(label: "com.khang.filmapp.session.queue", qos: .userInitiated)
+    private let depthQueue = DispatchQueue(label: "com.khang.filmapp.depth.queue", qos: .userInitiated)
+
+    private var currentInput: AVCaptureDeviceInput?
+    private var currentDevice: AVCaptureDevice?
+    private let photoOutput = AVCapturePhotoOutput()
+    private var depthDataOutput: AVCaptureDepthDataOutput?
+    private var isPhotoOutputAdded = false
+
+    private var activePhotoOperation: PhotoCaptureOperation?
+    private let depthLock = NSLock()
+    private var latestDepthSnapshot: DepthBufferSnapshot?
     private var telemetryTimer: Timer?
 
-    private let depthLock = NSLock()
-    private var latestDepthSummary: DepthSampleSummary?
-    private var latestDepthFloat32Data: Data?
-    private var latestDepthWallTime: CFAbsoluteTime = 0
+    private let logger: AppLogger
+    private let storage: StorageManager
 
-    private struct ActiveCaptureContext {
-        let folderURL: URL
-        let requestedRawPixelFormat: OSType
-        let isBayerRequest: Bool
-        let isProRAWRequest: Bool
-        let bracketSteps: [BracketStepSpec]
-        var metadata: CaptureSessionMetadata
-        var receivedFrameIndex: Int
-    }
-
-    private let captureLock = NSLock()
-    private var activeCaptures: [Int64: ActiveCaptureContext] = [:]
-
-    override init() {
+    public init(logger: AppLogger = .shared, storage: StorageManager = .shared) {
+        self.logger = logger
+        self.storage = storage
         super.init()
-        logger.log(.info, "Init", "Device: \(Self.hardwareIdentifier()) | OS: \(ProcessInfo.processInfo.operatingSystemVersionString)")
-        ensureDirectories()
-        refreshSavedCaptures()
     }
 
-    var capturesRootURL: URL {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return docs.appendingPathComponent("Captures", isDirectory: true)
-    }
+    // MARK: - Lifecycle & Permissions
 
-    private func ensureDirectories() {
-        try? FileManager.default.createDirectory(at: capturesRootURL, withIntermediateDirectories: true)
-    }
-
-    func start() {
+    public func requestPermissionsAndStart() {
         let status = AVCaptureDevice.authorizationStatus(for: .video)
+        DispatchQueue.main.async {
+            self.authorizationStatus = status
+        }
+
         switch status {
         case .authorized:
-            DispatchQueue.main.async { self.authorizationGranted = true }
-            if !isSessionRunning {
-                configureSession(camera: selectedCamera, mode: selectedMode)
-            }
-            startTelemetryTimer()
+            startSession()
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                guard let self = self else { return }
                 DispatchQueue.main.async {
-                    self.authorizationGranted = granted
-                    if !granted {
-                        self.lastError = "Chưa cấp quyền Camera / Camera permission denied"
-                        self.logger.log(.error, "Auth", "Camera permission denied by user")
+                    self?.authorizationStatus = granted ? .authorized : .denied
+                    if granted {
+                        self?.startSession()
+                    } else {
+                        self?.logger.warn("Camera", "Camera permission denied by user")
                     }
-                }
-                if granted {
-                    self.configureSession(camera: self.selectedCamera, mode: self.selectedMode)
-                    self.startTelemetryTimer()
                 }
             }
         default:
-            DispatchQueue.main.async {
-                self.authorizationGranted = false
-                self.lastError = "Quyền Camera bị từ chối. Mở Cài đặt > FilmApp để bật. / Camera denied. Enable in Settings."
-            }
-            logger.log(.error, "Auth", "Camera authorization status: \(status.rawValue)")
+            logger.warn("Camera", "Camera authorization status: \(status.rawValue)")
         }
     }
 
-    func stop() {
-        stopTelemetryTimer()
+    public func startSession() {
+        let lens = selectedLens
+        let mode = selectedMode
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.configureSessionSync(
+                lens: lens,
+                enableProRAW: mode == .proRAW,
+                enableDepthStream: lens == .lidarWide || mode == .lidarRAWProbe
+            )
+            if !self.session.isRunning {
+                self.session.startRunning()
+            }
+            let running = self.session.isRunning
+            DispatchQueue.main.async {
+                self.isSessionRunning = running
+                self.startTelemetryTimer()
+            }
+        }
+    }
+
+    public func stopSession() {
+        DispatchQueue.main.async {
+            self.telemetryTimer?.invalidate()
+            self.telemetryTimer = nil
+        }
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
             if self.session.isRunning {
@@ -131,1184 +221,1101 @@ final class CameraCaptureManager: NSObject, ObservableObject {
         }
     }
 
-    func selectCamera(_ camera: CameraChoice) {
+    public func selectLens(_ lens: PhysicalLens) {
         DispatchQueue.main.async {
-            self.selectedCamera = camera
-            self.lastError = nil
+            self.selectedLens = lens
+            self.errorMessage = nil
         }
-        configureSession(camera: camera, mode: selectedMode)
+        let mode = selectedMode
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.configureSessionSync(
+                lens: lens,
+                enableProRAW: mode == .proRAW,
+                enableDepthStream: lens == .lidarWide || mode == .lidarRAWProbe
+            )
+        }
     }
 
-    func selectMode(_ mode: CaptureMode) {
+    public func selectMode(_ mode: CaptureMode) {
+        let currentLens = selectedLens
+        let effectiveLens: PhysicalLens
+        if mode == .lidarRAWProbe {
+            effectiveLens = .lidarWide
+        } else if mode == .hdrCompare && currentLens == .lidarWide {
+            effectiveLens = .wide
+        } else {
+            effectiveLens = currentLens
+        }
+
         DispatchQueue.main.async {
             self.selectedMode = mode
-            self.lastError = nil
+            self.selectedLens = effectiveLens
+            self.errorMessage = nil
         }
-        configureSession(camera: selectedCamera, mode: mode)
+        sessionQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.configureSessionSync(
+                lens: effectiveLens,
+                enableProRAW: mode == .proRAW,
+                enableDepthStream: effectiveLens == .lidarWide || mode == .lidarRAWProbe
+            )
+        }
     }
 
-    func updateEVBias(_ newBias: Double) {
+    // MARK: - Hardware Probe Trigger
+
+    public func runHardwareProbe() {
         DispatchQueue.main.async {
-            self.evBias = newBias
+            self.isProbingHardware = true
+            self.errorMessage = nil
         }
-        sessionQueue.async { [weak self] in
-            guard let self = self, let device = self.activeDevice else { return }
-            self.applyEVBias(newBias, to: device)
-        }
-    }
-
-    func focusAndExpose(atNormalizedPoint point: CGPoint) {
-        sessionQueue.async { [weak self] in
-            guard let self = self, let device = self.activeDevice else { return }
-            do {
-                try device.lockForConfiguration()
-                if device.isFocusPointOfInterestSupported && device.isFocusModeSupported(.autoFocus) {
-                    device.focusPointOfInterest = point
-                    device.focusMode = .continuousAutoFocus
-                }
-                if device.isExposurePointOfInterestSupported && device.isExposureModeSupported(.continuousAutoExposure) {
-                    device.exposurePointOfInterest = point
-                    device.exposureMode = .continuousAutoExposure
-                }
-                device.unlockForConfiguration()
-                self.logger.log(.info, "Focus", String(format: "Tap focus/AE at (%.2f, %.2f)", point.x, point.y))
-            } catch {
-                self.logger.log(.warn, "Focus", "Failed to lock for tap focus: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    private func applyEVBias(_ bias: Double, to device: AVCaptureDevice) {
-        let clamped = min(max(Float(bias), device.minExposureTargetBias), device.maxExposureTargetBias)
-        do {
-            try device.lockForConfiguration()
-            device.setExposureTargetBias(clamped, completionHandler: nil)
-            device.unlockForConfiguration()
-        } catch {
-            logger.log(.warn, "AE", "Cannot set EV bias \(clamped): \(error.localizedDescription)")
-        }
-    }
-
-    private func deviceType(for choice: CameraChoice) -> AVCaptureDevice.DeviceType {
-        switch choice {
-        case .ultraWide: return .builtInUltraWideCamera
-        case .wide: return .builtInWideAngleCamera
-        case .telephoto: return .builtInTelephotoCamera
-        case .lidarWide: return .builtInLiDARDepthCamera
-        }
-    }
-
-    private func clearLatestDepth() {
-        depthLock.lock()
-        latestDepthSummary = nil
-        latestDepthFloat32Data = nil
-        latestDepthWallTime = 0
-        depthLock.unlock()
-    }
-
-    private func configureSession(camera: CameraChoice, mode: CaptureMode) {
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
-            self.logger.log(.info, "Session", "Configuring \(camera.displayName) | mode=\(mode.displayName)")
-            self.clearLatestDepth()
-
-            let targetType = self.deviceType(for: camera)
-            guard let device = AVCaptureDevice.default(targetType, for: .video, position: .back) else {
-                let msg = "Không tìm thấy camera \(camera.displayName) trên máy này / Camera unavailable"
-                self.logger.log(.error, "Session", msg)
-                DispatchQueue.main.async {
-                    self.lastError = msg
-                    self.statusBanner = msg
-                }
-                return
-            }
-
-            let newInput: AVCaptureDeviceInput
-            do {
-                newInput = try AVCaptureDeviceInput(device: device)
-            } catch {
-                let msg = "Lỗi tạo input camera: \(error.localizedDescription)"
-                self.logger.log(.error, "Session", msg)
-                DispatchQueue.main.async {
-                    self.lastError = msg
-                    self.statusBanner = msg
-                }
-                return
-            }
-
-            let newPhotoOutput = AVCapturePhotoOutput()
-            var attachedDepthOutput: AVCaptureDepthDataOutput? = nil
-
-            self.session.beginConfiguration()
-            for input in self.session.inputs {
-                self.session.removeInput(input)
-            }
-            for output in self.session.outputs {
-                self.session.removeOutput(output)
-            }
-
-            if self.session.canSetSessionPreset(.photo) {
-                self.session.sessionPreset = .photo
-            }
-
-            guard self.session.canAddInput(newInput) else {
-                self.session.commitConfiguration()
-                let msg = "Không thể add input cho \(camera.displayName)"
-                self.logger.log(.error, "Session", msg)
-                DispatchQueue.main.async { self.lastError = msg }
-                return
-            }
-            self.session.addInput(newInput)
-
-            guard self.session.canAddOutput(newPhotoOutput) else {
-                self.session.commitConfiguration()
-                let msg = "Không thể add AVCapturePhotoOutput cho \(camera.displayName)"
-                self.logger.log(.error, "Session", msg)
-                DispatchQueue.main.async { self.lastError = msg }
-                return
-            }
-            self.session.addOutput(newPhotoOutput)
-
-            if let bestMaxDim = device.activeFormat.supportedMaxPhotoDimensions.max(by: {
-                Int64($0.width) * Int64($0.height) < Int64($1.width) * Int64($1.height)
-            }) {
-                newPhotoOutput.maxPhotoDimensions = bestMaxDim
-            }
-
-            newPhotoOutput.maxPhotoQualityPrioritization = .quality
-
-            let proRAWSupported = newPhotoOutput.isAppleProRAWSupported
-            if mode == .proRAW {
-                if proRAWSupported {
-                    newPhotoOutput.isAppleProRAWEnabled = true
-                } else {
-                    self.logger.log(.warn, "RAW", "ProRAW not supported on \(camera.displayName)")
-                }
-            } else {
-                newPhotoOutput.isAppleProRAWEnabled = false
-            }
-
-            let supportedDepthFormats = device.activeFormat.supportedDepthDataFormats
-            if !supportedDepthFormats.isEmpty {
-                let preferredDepthFormat = supportedDepthFormats.first(where: {
-                    CMFormatDescriptionGetMediaSubType($0.formatDescription) == kCVPixelFormatType_DepthFloat32
-                }) ?? supportedDepthFormats.first(where: {
-                    CMFormatDescriptionGetMediaSubType($0.formatDescription) == kCVPixelFormatType_DepthFloat16
-                }) ?? supportedDepthFormats.first
-
-                if let depthFmt = preferredDepthFormat {
-                    do {
-                        try device.lockForConfiguration()
-                        device.activeDepthDataFormat = depthFmt
-                        device.unlockForConfiguration()
-                        let fcc = CaptureMath.fourCCString(CMFormatDescriptionGetMediaSubType(depthFmt.formatDescription))
-                        let dims = CMVideoFormatDescriptionGetDimensions(depthFmt.formatDescription)
-                        self.logger.log(.lidar, "DepthFmt", "Selected activeDepthDataFormat \(fcc) \(dims.width)x\(dims.height)")
-                    } catch {
-                        self.logger.log(.warn, "DepthFmt", "Failed setting activeDepthDataFormat: \(error.localizedDescription)")
-                    }
-                }
-            }
-
-            let photoDepthSupported = newPhotoOutput.isDepthDataDeliverySupported
-            if photoDepthSupported {
-                do {
-                    try ObjCExceptionCatcher.execute {
-                        newPhotoOutput.isDepthDataDeliveryEnabled = true
-                    }
-                    self.logger.log(.lidar, "PhotoDepth", "photoOutput.isDepthDataDeliveryEnabled = true")
-                } catch {
-                    self.logger.log(.warn, "PhotoDepth", "Cannot enable photoOutput.isDepthDataDeliveryEnabled: \(error.localizedDescription)")
-                }
-            }
-
-            if !supportedDepthFormats.isEmpty {
-                let candidateDepthOutput = AVCaptureDepthDataOutput()
-                candidateDepthOutput.isFilteringEnabled = true
-                candidateDepthOutput.alwaysDiscardsLateDepthData = true
-                if self.session.canAddOutput(candidateDepthOutput) {
-                    self.session.addOutput(candidateDepthOutput)
-                    candidateDepthOutput.setDelegate(self, callbackQueue: self.depthQueue)
-                    if let conn = candidateDepthOutput.connection(with: .depthData) {
-                        conn.isEnabled = true
-                    }
-                    attachedDepthOutput = candidateDepthOutput
-                    self.logger.log(.lidar, "DepthOut", "Attached AVCaptureDepthDataOutput alongside AVCapturePhotoOutput")
-                } else {
-                    self.logger.log(.warn, "DepthOut", "session.canAddOutput(AVCaptureDepthDataOutput) == false alongside PhotoOutput")
-                }
-            }
-
-            do {
-                try ObjCExceptionCatcher.execute {
-                    self.session.commitConfiguration()
-                }
-            } catch {
-                self.logger.log(.error, "Session", "commitConfiguration exception: \(error.localizedDescription)")
-                DispatchQueue.main.async { self.lastError = error.localizedDescription }
-                return
-            }
-
-            let needsPostCommitProRAW = (mode == .proRAW && newPhotoOutput.isAppleProRAWSupported && !newPhotoOutput.isAppleProRAWEnabled)
-            let needsPostCommitDepth = (newPhotoOutput.isDepthDataDeliverySupported && !newPhotoOutput.isDepthDataDeliveryEnabled)
-            if needsPostCommitProRAW || needsPostCommitDepth {
-                self.session.beginConfiguration()
-                if needsPostCommitProRAW {
-                    newPhotoOutput.isAppleProRAWEnabled = true
-                }
-                if needsPostCommitDepth {
-                    _ = try? ObjCExceptionCatcher.execute {
-                        newPhotoOutput.isDepthDataDeliveryEnabled = true
-                    }
-                }
-                _ = try? ObjCExceptionCatcher.execute {
-                    self.session.commitConfiguration()
-                }
-            }
-
-            let finalProRAWSupported = newPhotoOutput.isAppleProRAWSupported
-            let finalPhotoDepthSupported = newPhotoOutput.isDepthDataDeliverySupported
-
-            self.activeDevice = device
-            self.activeInput = newInput
-            self.photoOutput = newPhotoOutput
-            self.depthOutput = attachedDepthOutput
-
-            if !self.session.isRunning {
-                self.session.startRunning()
-            }
-
-            self.applyEVBias(self.evBias, to: device)
-
-            let allRawTypes = newPhotoOutput.availableRawPhotoPixelFormatTypes
-            let bayerTypes = allRawTypes.filter { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) }
-            let proRAWTypes = allRawTypes.filter { AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }
-            let maxBracket = newPhotoOutput.maxBracketedCapturePhotoCount
-            let maxDim = newPhotoOutput.maxPhotoDimensions
-
-            self.logger.log(
-                .raw,
-                "Config",
-                "\(camera.displayName) | maxDim=\(maxDim.width)x\(maxDim.height) | Bayer=\(bayerTypes.map(CaptureMath.fourCCString)) | ProRAW=\(proRAWTypes.map(CaptureMath.fourCCString)) (supported=\(finalProRAWSupported)) | maxBracket=\(maxBracket) | photoDepthSupported=\(finalPhotoDepthSupported) | depthStream=\(attachedDepthOutput != nil)"
-            )
-
-            DispatchQueue.main.async {
-                self.isSessionRunning = self.session.isRunning
-                self.activeBayerFormats = bayerTypes
-                self.activeProRAWFormats = proRAWTypes
-                self.isProRAWSupportedOnActive = finalProRAWSupported
-                self.maxBracketCountOnActive = maxBracket
-                self.isPhotoDepthSupportedOnActive = finalPhotoDepthSupported
-                self.isDepthStreamAttached = (attachedDepthOutput != nil)
-                self.statusBanner = "\(camera.shortLabel) | \(mode.displayName) | Bayer:\(bayerTypes.count) ProRAW:\(proRAWTypes.count) LiDAR:\(attachedDepthOutput != nil ? "ON" : "OFF")"
-            }
-        }
-    }
-
-    func captureNow() {
-        let mode = selectedMode
-        let camera = selectedCamera
-        let requestedBias = evBias
-        let requestedEmbeddedDepth = tryEmbeddedDepthWithRAW
-
-        sessionQueue.async { [weak self] in
-            guard let self = self else { return }
-            guard self.session.isRunning, let device = self.activeDevice else {
-                let msg = "Camera chưa chạy / Capture session not running"
-                self.logger.log(.error, "Capture", msg)
-                DispatchQueue.main.async { self.lastError = msg }
-                return
-            }
-
-            DispatchQueue.main.async {
-                self.isCapturing = true
-                self.lastError = nil
-                self.statusBanner = "Đang chụp / Capturing..."
-            }
-
-            let meterISO = Double(device.iso)
-            let meterDuration = device.exposureDuration.seconds
-            let aperture = Double(device.lensAperture)
-            let meterEV100 = CaptureMath.ev100(aperture: aperture, exposureDurationSeconds: meterDuration, iso: meterISO)
-            let lensPos = Double(device.lensPosition)
-            let wb = device.deviceWhiteBalanceGains
-            let wbArray = [Double(wb.redGain), Double(wb.greenGain), Double(wb.blueGain)]
-
-            let nowWall = CFAbsoluteTimeGetCurrent()
-            self.depthLock.lock()
-            let snapDepthSummary = self.latestDepthSummary
-            let snapDepthData = self.latestDepthFloat32Data
-            let snapDepthWall = self.latestDepthWallTime
-            self.depthLock.unlock()
-
-            let depthAgeMs: Double? = snapDepthSummary != nil ? (nowWall - snapDepthWall) * 1000.0 : nil
-
-            let folderName = CaptureMath.makeCaptureFolderName(date: Date(), camera: camera, mode: mode)
-            let folderURL = self.capturesRootURL.appendingPathComponent(folderName, isDirectory: true)
-            do {
-                try FileManager.default.createDirectory(at: folderURL, withIntermediateDirectories: true)
-            } catch {
-                self.finishCaptureWithError("Không thể tạo thư mục lưu: \(error.localizedDescription)")
-                return
-            }
-
-            var lidarRawFilename: String? = nil
-            if let depthSummary = snapDepthSummary, let depthBytes = snapDepthData, let age = depthAgeMs, age < 3000.0 {
-                let rawName = "lidar_depth_\(depthSummary.width)x\(depthSummary.height)_float32.bin"
-                let rawURL = folderURL.appendingPathComponent(rawName)
-                do {
-                    try depthBytes.write(to: rawURL, options: .atomic)
-                    lidarRawFilename = rawName
-                    self.logger.log(.lidar, "Capture", String(format: "Saved live LiDAR snapshot (%dx%d, center=%.3fm, delta=%.0fms)", depthSummary.width, depthSummary.height, depthSummary.centerMeters ?? -1, age))
-                } catch {
-                    self.logger.log(.warn, "Capture", "Failed writing LiDAR snapshot: \(error.localizedDescription)")
-                }
-            }
-
-            let allRawTypes = self.photoOutput.availableRawPhotoPixelFormatTypes
-            let bayerFormat = allRawTypes.first(where: { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) })
-            let proRAWFormat = allRawTypes.first(where: { AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) })
-
-            var warnings: [String] = []
-            let photoSettings: AVCapturePhotoSettings
-            let chosenRawFormat: OSType
-            var isBayerReq = false
-            var isProRAWReq = false
-            var bracketSpecs: [BracketStepSpec] = []
-
-            switch mode {
-            case .bayerSingle:
-                guard let fmt = bayerFormat else {
-                    self.finishCaptureWithError("Camera \(camera.displayName) không có Bayer RAW (available: \(allRawTypes.map(CaptureMath.fourCCString))).")
-                    return
-                }
-                chosenRawFormat = fmt
-                isBayerReq = true
-                let s = AVCapturePhotoSettings(rawPixelFormatType: fmt)
-                s.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
-                s.photoQualityPrioritization = .speed
-                s.flashMode = .off
-                photoSettings = s
-
-            case .bayerBracket:
-                guard let fmt = bayerFormat else {
-                    self.finishCaptureWithError("Camera \(camera.displayName) không có Bayer RAW để bracket.")
-                    return
-                }
-                let maxCount = self.photoOutput.maxBracketedCapturePhotoCount
-                guard maxCount >= 2 else {
-                    self.finishCaptureWithError("Camera \(camera.displayName) không hỗ trợ bracket (maxBracket=\(maxCount)).")
-                    return
-                }
-                chosenRawFormat = fmt
-                isBayerReq = true
-                let targetOffsets: [Double] = maxCount >= 3 ? [-2.0, 0.0, 1.0] : [-1.5, 0.0]
-                bracketSpecs = CaptureMath.computeManualBracket(
-                    baseDurationSeconds: meterDuration,
-                    baseISO: meterISO,
-                    evOffsets: targetOffsets,
-                    minDurationSeconds: device.activeFormat.minExposureDuration.seconds,
-                    maxDurationSeconds: device.activeFormat.maxExposureDuration.seconds,
-                    minISO: Double(device.activeFormat.minISO),
-                    maxISO: Double(device.activeFormat.maxISO)
-                )
-                let manualSettings: [AVCaptureBracketedStillImageSettings] = bracketSpecs.map { spec in
-                    AVCaptureManualExposureBracketedStillImageSettings.manualExposureSettings(
-                        exposureDuration: CMTimeMakeWithSeconds(spec.exposureDurationSeconds, preferredTimescale: 1_000_000_000),
-                        iso: Float(spec.iso)
-                    )
-                }
-                let bs = AVCapturePhotoBracketSettings(
-                    rawPixelFormatType: fmt,
-                    processedFormat: nil,
-                    bracketedSettings: manualSettings
-                )
-                bs.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
-                if self.photoOutput.isLensStabilizationDuringBracketedCaptureSupported {
-                    bs.isLensStabilizationEnabled = true
-                }
-                photoSettings = bs
-                self.logger.log(.raw, "Bracket", "Planned \(bracketSpecs.count) Bayer steps: \(bracketSpecs.map { String(format: "%+.1fEV(%@,ISO%.0f)", $0.evOffset, CaptureMath.formatShutter($0.exposureDurationSeconds), $0.iso) }.joined(separator: ", "))")
-
-            case .proRAW:
-                guard let fmt = proRAWFormat else {
-                    self.finishCaptureWithError("Camera \(camera.displayName) không có ProRAW ở cấu hình hiện tại (supported=\(self.photoOutput.isAppleProRAWSupported)).")
-                    return
-                }
-                chosenRawFormat = fmt
-                isProRAWReq = true
-                let s = AVCapturePhotoSettings(rawPixelFormatType: fmt)
-                s.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
-                s.photoQualityPrioritization = self.photoOutput.maxPhotoQualityPrioritization
-                s.flashMode = .off
-                photoSettings = s
-            }
-
-            var embeddedAttemptResult = "not_requested"
-            if requestedEmbeddedDepth {
-                if self.photoOutput.isDepthDataDeliverySupported && self.photoOutput.isDepthDataDeliveryEnabled {
-                    do {
-                        try ObjCExceptionCatcher.execute {
-                            photoSettings.isDepthDataDeliveryEnabled = true
-                        }
-                        embeddedAttemptResult = "enabled_on_settings"
-                        self.logger.log(.lidar, "EmbeddedDepth", "Set settings.isDepthDataDeliveryEnabled = true for \(mode.displayName)")
-                    } catch {
-                        embeddedAttemptResult = "rejected_on_settings: \(error.localizedDescription)"
-                        warnings.append(embeddedAttemptResult)
-                        self.logger.log(.warn, "EmbeddedDepth", embeddedAttemptResult)
-                    }
-                } else {
-                    embeddedAttemptResult = "not_supported_by_photoOutput (supported=\(self.photoOutput.isDepthDataDeliverySupported), enabled=\(self.photoOutput.isDepthDataDeliveryEnabled))"
-                    warnings.append(embeddedAttemptResult)
-                    self.logger.log(.lidar, "EmbeddedDepth", embeddedAttemptResult)
-                }
-            }
-
-            let sessionMeta = CaptureSessionMetadata(
-                capturedAtISO8601: ISO8601DateFormatter().string(from: Date()),
-                deviceModel: Self.hardwareIdentifier(),
-                systemVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-                cameraChoice: camera.rawValue,
-                deviceLocalizedName: device.localizedName,
-                captureMode: mode.rawValue,
-                requestedEVBias: requestedBias,
-                requestedEmbeddedDepth: requestedEmbeddedDepth,
-                embeddedDepthAttemptResult: embeddedAttemptResult,
-                meterISO: meterISO,
-                meterExposureDurationSeconds: meterDuration,
-                aperture: aperture,
-                meterEV100: meterEV100,
-                lensPosition: lensPos,
-                whiteBalanceGains: wbArray,
-                lidarStreamSummaryAtShutter: snapDepthSummary,
-                lidarTimeDeltaMs: depthAgeMs,
-                lidarRawFile: lidarRawFilename,
-                frames: [],
-                warnings: warnings
-            )
-
-            let context = ActiveCaptureContext(
-                folderURL: folderURL,
-                requestedRawPixelFormat: chosenRawFormat,
-                isBayerRequest: isBayerReq,
-                isProRAWRequest: isProRAWReq,
-                bracketSteps: bracketSpecs,
-                metadata: sessionMeta,
-                receivedFrameIndex: 0
-            )
-
-            self.captureLock.lock()
-            self.activeCaptures[photoSettings.uniqueID] = context
-            self.captureLock.unlock()
-
-            do {
-                try ObjCExceptionCatcher.execute {
-                    self.photoOutput.capturePhoto(with: photoSettings, delegate: self)
-                }
-                self.logger.log(.raw, "Capture", "Fired capturePhoto uniqueID=\(photoSettings.uniqueID) fmt=\(CaptureMath.fourCCString(chosenRawFormat))")
-            } catch {
-                self.logger.log(.error, "Capture", "capturePhoto threw NSException: \(error.localizedDescription)")
-
-                if photoSettings.isDepthDataDeliveryEnabled {
-                    self.logger.log(.lidar, "Fallback", "Retrying capturePhoto with isDepthDataDeliveryEnabled = false")
-                    self.captureLock.lock()
-                    let fallbackCtx = self.activeCaptures.removeValue(forKey: photoSettings.uniqueID)
-                    self.captureLock.unlock()
-
-                    let retrySettings = self.rebuildSettingsWithoutDepth(
-                        mode: mode,
-                        rawFormat: chosenRawFormat,
-                        bracketSpecs: bracketSpecs
-                    )
-                    if var ctx = fallbackCtx {
-                        ctx.metadata.warnings.append("capturePhoto rejected embedded depth+RAW: \(error.localizedDescription); retried without embedded depth")
-                        let updatedMeta = CaptureSessionMetadata(
-                            capturedAtISO8601: ctx.metadata.capturedAtISO8601,
-                            deviceModel: ctx.metadata.deviceModel,
-                            systemVersion: ctx.metadata.systemVersion,
-                            cameraChoice: ctx.metadata.cameraChoice,
-                            deviceLocalizedName: ctx.metadata.deviceLocalizedName,
-                            captureMode: ctx.metadata.captureMode,
-                            requestedEVBias: ctx.metadata.requestedEVBias,
-                            requestedEmbeddedDepth: ctx.metadata.requestedEmbeddedDepth,
-                            embeddedDepthAttemptResult: "rejected_at_capturePhoto: \(error.localizedDescription)",
-                            meterISO: ctx.metadata.meterISO,
-                            meterExposureDurationSeconds: ctx.metadata.meterExposureDurationSeconds,
-                            aperture: ctx.metadata.aperture,
-                            meterEV100: ctx.metadata.meterEV100,
-                            lensPosition: ctx.metadata.lensPosition,
-                            whiteBalanceGains: ctx.metadata.whiteBalanceGains,
-                            lidarStreamSummaryAtShutter: ctx.metadata.lidarStreamSummaryAtShutter,
-                            lidarTimeDeltaMs: ctx.metadata.lidarTimeDeltaMs,
-                            lidarRawFile: ctx.metadata.lidarRawFile,
-                            frames: [],
-                            warnings: ctx.metadata.warnings
-                        )
-                        let retryCtx = ActiveCaptureContext(
-                            folderURL: ctx.folderURL,
-                            requestedRawPixelFormat: ctx.requestedRawPixelFormat,
-                            isBayerRequest: ctx.isBayerRequest,
-                            isProRAWRequest: ctx.isProRAWRequest,
-                            bracketSteps: ctx.bracketSteps,
-                            metadata: updatedMeta,
-                            receivedFrameIndex: 0
-                        )
-                        self.captureLock.lock()
-                        self.activeCaptures[retrySettings.uniqueID] = retryCtx
-                        self.captureLock.unlock()
-
-                        do {
-                            try ObjCExceptionCatcher.execute {
-                                self.photoOutput.capturePhoto(with: retrySettings, delegate: self)
-                            }
-                            return
-                        } catch {
-                            self.captureLock.lock()
-                            self.activeCaptures.removeValue(forKey: retrySettings.uniqueID)
-                            self.captureLock.unlock()
-                            self.finishCaptureWithError("Retry thất bại / Retry failed: \(error.localizedDescription)")
-                            return
-                        }
-                    }
-                } else {
-                    self.captureLock.lock()
-                    self.activeCaptures.removeValue(forKey: photoSettings.uniqueID)
-                    self.captureLock.unlock()
-                }
-                self.finishCaptureWithError("Lỗi chụp / Capture exception: \(error.localizedDescription)")
-            }
-        }
-    }
-
-    private func rebuildSettingsWithoutDepth(
-        mode: CaptureMode,
-        rawFormat: OSType,
-        bracketSpecs: [BracketStepSpec]
-    ) -> AVCapturePhotoSettings {
-        switch mode {
-        case .bayerSingle:
-            let s = AVCapturePhotoSettings(rawPixelFormatType: rawFormat)
-            s.maxPhotoDimensions = photoOutput.maxPhotoDimensions
-            s.photoQualityPrioritization = .speed
-            s.flashMode = .off
-            return s
-        case .bayerBracket:
-            let manualSettings: [AVCaptureBracketedStillImageSettings] = bracketSpecs.map { spec in
-                AVCaptureManualExposureBracketedStillImageSettings.manualExposureSettings(
-                    exposureDuration: CMTimeMakeWithSeconds(spec.exposureDurationSeconds, preferredTimescale: 1_000_000_000),
-                    iso: Float(spec.iso)
-                )
-            }
-            let bs = AVCapturePhotoBracketSettings(rawPixelFormatType: rawFormat, processedFormat: nil, bracketedSettings: manualSettings)
-            bs.maxPhotoDimensions = photoOutput.maxPhotoDimensions
-            if photoOutput.isLensStabilizationDuringBracketedCaptureSupported {
-                bs.isLensStabilizationEnabled = true
-            }
-            return bs
-        case .proRAW:
-            let s = AVCapturePhotoSettings(rawPixelFormatType: rawFormat)
-            s.maxPhotoDimensions = photoOutput.maxPhotoDimensions
-            s.photoQualityPrioritization = photoOutput.maxPhotoQualityPrioritization
-            s.flashMode = .off
-            return s
-        }
-    }
-
-    private func finishCaptureWithError(_ message: String) {
-        logger.log(.error, "Capture", message)
-        DispatchQueue.main.async {
-            self.isCapturing = false
-            self.lastError = message
-            self.statusBanner = "Lỗi / Error"
-        }
-    }
-
-    func probeAllCameras() {
-        let resumeCamera = selectedCamera
-        let resumeMode = selectedMode
-
-        sessionQueue.async { [weak self] in
-            guard let self = self else { return }
-            DispatchQueue.main.async {
-                self.isProbing = true
-                self.lastError = nil
-                self.statusBanner = "Đang kiểm tra 4 camera / Probing cameras..."
-            }
-            self.logger.log(.info, "Probe", "=== Starting Probe All Cameras ===")
-
-            if self.session.isRunning {
+            let wasRunning = self.session.isRunning
+            if wasRunning {
                 self.session.stopRunning()
             }
 
-            var reports: [CameraCapabilityReport] = []
-            for choice in CameraChoice.allCases {
-                let report = self.probeSingleCamera(choice)
-                reports.append(report)
-                self.logger.log(
-                    .info,
-                    "Probe",
-                    "\(choice.displayName): avail=\(report.available) Bayer=\(report.bayerRAWFormats) ProRAW=\(report.proRAWFormats) bracket=\(report.maxBracketedCapturePhotoCount) photoDepth=\(report.isDepthDataDeliverySupported) depthOut=\(report.canAttachDepthDataOutputWithPhotoOutput)"
-                )
-            }
+            let probe = CameraHardwareProbe(logger: self.logger)
+            let report = probe.runProbe()
 
-            let df = DateFormatter()
-            df.locale = Locale(identifier: "en_US_POSIX")
-            df.dateFormat = "yyyyMMdd_HHmmss"
-            let fileURL = self.capturesRootURL.appendingPathComponent("device_capabilities_\(df.string(from: Date())).json")
-
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            if let data = try? encoder.encode(reports) {
-                try? data.write(to: fileURL, options: .atomic)
-                self.logger.log(.info, "Probe", "Saved report -> \(fileURL.lastPathComponent)")
+            if wasRunning {
+                self.session.startRunning()
             }
 
             DispatchQueue.main.async {
-                self.lastProbeReports = reports
-                self.isProbing = false
-                self.statusBanner = "Đã probe xong / Probe complete (saved JSON)"
+                self.lastHardwareReport = report
+                self.isProbingHardware = false
+                self.isSessionRunning = self.session.isRunning
             }
-            self.refreshSavedCaptures()
-            self.configureSession(camera: resumeCamera, mode: resumeMode)
         }
     }
 
-    private func probeSingleCamera(_ choice: CameraChoice) -> CameraCapabilityReport {
-        let targetType = deviceType(for: choice)
-        guard let device = AVCaptureDevice.default(targetType, for: .video, position: .back) else {
-            return CameraCapabilityReport(
-                cameraChoice: choice.rawValue,
-                available: false,
-                localizedName: nil,
-                activeFormatDimensions: nil,
-                supportedMaxPhotoDimensions: [],
-                minISO: nil,
-                maxISO: nil,
-                minExposureSeconds: nil,
-                maxExposureSeconds: nil,
-                lensAperture: nil,
-                bayerRAWFormats: [],
-                isAppleProRAWSupported: false,
-                proRAWFormats: [],
-                maxBracketedCapturePhotoCount: 0,
-                isDepthDataDeliverySupported: false,
-                supportedDepthFormats: [],
-                canAttachDepthDataOutputWithPhotoOutput: false,
-                notes: ["Device not found on this iPhone"]
+    // MARK: - Session Configuration (sessionQueue only)
+
+    @discardableResult
+    private func configureSessionSync(lens: PhysicalLens, enableProRAW: Bool, enableDepthStream: Bool) -> Bool {
+        guard let device = AVCaptureDevice.default(lens.deviceType, for: .video, position: .back) else {
+            let msg = "Camera device \(lens.deviceType.rawValue) not available on this hardware."
+            logger.error("Camera", msg)
+            publishError(msg)
+            return false
+        }
+
+        clearLatestDepth()
+
+        do {
+            let newInput = try AVCaptureDeviceInput(device: device)
+
+            try SafeObjC.execute {
+                self.session.beginConfiguration()
+                self.session.sessionPreset = .photo
+
+                // Reset flags cleanly before swapping input
+                if self.isPhotoOutputAdded {
+                    self.photoOutput.isAppleProRAWEnabled = false
+                    self.photoOutput.isDepthDataDeliveryEnabled = false
+                }
+
+                if let existingDepth = self.depthDataOutput {
+                    self.session.removeOutput(existingDepth)
+                    self.depthDataOutput = nil
+                }
+
+                if let existingInput = self.currentInput {
+                    self.session.removeInput(existingInput)
+                    self.currentInput = nil
+                }
+
+                if self.session.canAddInput(newInput) {
+                    self.session.addInput(newInput)
+                    self.currentInput = newInput
+                    self.currentDevice = device
+                }
+
+                if !self.isPhotoOutputAdded, self.session.canAddOutput(self.photoOutput) {
+                    self.session.addOutput(self.photoOutput)
+                    self.isPhotoOutputAdded = true
+                }
+
+                // Configure max photo quality prioritization safely
+                self.photoOutput.maxPhotoQualityPrioritization = .balanced
+
+                if enableProRAW && self.photoOutput.isAppleProRAWSupported {
+                    self.photoOutput.isAppleProRAWEnabled = true
+                } else {
+                    self.photoOutput.isAppleProRAWEnabled = false
+                }
+
+                if enableDepthStream && self.photoOutput.isDepthDataDeliverySupported {
+                    self.photoOutput.isDepthDataDeliveryEnabled = true
+                }
+
+                // Attach AVCaptureDepthDataOutput for live LiDAR distance + fallback snapshot
+                if enableDepthStream && !device.activeFormat.supportedDepthDataFormats.isEmpty {
+                    let depthOut = AVCaptureDepthDataOutput()
+                    depthOut.isFilteringEnabled = true
+                    depthOut.alwaysDiscardsLateDepthData = true
+                    if self.session.canAddOutput(depthOut) {
+                        self.session.addOutput(depthOut)
+                        if let conn = depthOut.connection(with: .depthData) {
+                            conn.isEnabled = true
+                        }
+                        depthOut.setDelegate(self, callbackQueue: self.depthQueue)
+                        self.depthDataOutput = depthOut
+                    }
+                }
+
+                self.session.commitConfiguration()
+            }
+
+            // Lock physical zoom to 1.0x and pick best depth data format if applicable
+            try device.lockForConfiguration()
+            if device.videoZoomFactor != 1.0 {
+                device.videoZoomFactor = 1.0
+            }
+            if enableDepthStream {
+                let preferredDepth = pickBestDepthFormat(from: device.activeFormat.supportedDepthDataFormats)
+                if let preferredDepth = preferredDepth {
+                    device.activeDepthDataFormat = preferredDepth
+                }
+            }
+            if device.isExposureModeSupported(.continuousAutoExposure) {
+                device.exposureMode = .continuousAutoExposure
+            }
+            device.unlockForConfiguration()
+
+            // Summarize available RAW pixel formats for UI & logs
+            let allRaw = photoOutput.availableRawPhotoPixelFormatTypes
+            let bayerCodes = allRaw.filter { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) }
+            let proCodes = allRaw.filter { AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }
+            let bayerStr = bayerCodes.isEmpty ? "None" : bayerCodes.map { FourCCFormatter.string(from: $0) }.joined(separator: ", ")
+            let proStr = proCodes.isEmpty ? (photoOutput.isAppleProRAWSupported ? "Supported (toggle)" : "None") : proCodes.map { FourCCFormatter.string(from: $0) }.joined(separator: ", ")
+            let depthSupported = photoOutput.isDepthDataDeliverySupported
+
+            logger.info(
+                "Camera",
+                "Configured \(lens.rawValue) (\(device.deviceType.rawValue)) | ProRAW=\(photoOutput.isAppleProRAWEnabled) | DepthOut=\(depthDataOutput != nil) | Bayer=[\(bayerStr)] | ProRAWFmt=[\(proStr)]"
             )
+
+            DispatchQueue.main.async {
+                self.availableBayerSummary = bayerStr
+                self.availableProRAWSummary = proStr
+                self.isDepthSupportedOnCurrentLens = depthSupported
+                if !enableDepthStream {
+                    self.liveCenterDepthMeters = nil
+                }
+            }
+            return true
+        } catch {
+            let msg = "Failed configuring \(lens.rawValue): \(error.localizedDescription)"
+            logger.error("Camera", msg)
+            publishError(msg)
+            return false
         }
+    }
 
-        var notes: [String] = []
-        let probeSession = AVCaptureSession()
-        let probePhoto = AVCapturePhotoOutput()
-
-        probeSession.beginConfiguration()
-        if probeSession.canSetSessionPreset(.photo) {
-            probeSession.sessionPreset = .photo
+    private func pickBestDepthFormat(from formats: [AVCaptureDevice.Format]) -> AVCaptureDevice.Format? {
+        let depth32 = formats.filter {
+            CMFormatDescriptionGetMediaSubType($0.formatDescription) == kCVPixelFormatType_DepthFloat32
         }
-        guard let input = try? AVCaptureDeviceInput(device: device),
-              probeSession.canAddInput(input),
-              probeSession.canAddOutput(probePhoto) else {
-            probeSession.commitConfiguration()
-            return CameraCapabilityReport(
-                cameraChoice: choice.rawValue,
-                available: true,
-                localizedName: device.localizedName,
-                activeFormatDimensions: nil,
-                supportedMaxPhotoDimensions: [],
-                minISO: Double(device.activeFormat.minISO),
-                maxISO: Double(device.activeFormat.maxISO),
-                minExposureSeconds: device.activeFormat.minExposureDuration.seconds,
-                maxExposureSeconds: device.activeFormat.maxExposureDuration.seconds,
-                lensAperture: Double(device.lensAperture),
-                bayerRAWFormats: [],
-                isAppleProRAWSupported: false,
-                proRAWFormats: [],
-                maxBracketedCapturePhotoCount: 0,
-                isDepthDataDeliverySupported: false,
-                supportedDepthFormats: [],
-                canAttachDepthDataOutputWithPhotoOutput: false,
-                notes: ["Failed to attach input or photoOutput"]
-            )
+        let depth16 = formats.filter {
+            CMFormatDescriptionGetMediaSubType($0.formatDescription) == kCVPixelFormatType_DepthFloat16
         }
-
-        probeSession.addInput(input)
-        probeSession.addOutput(probePhoto)
-        if let maxDim = device.activeFormat.supportedMaxPhotoDimensions.max(by: {
-            Int64($0.width) * Int64($0.height) < Int64($1.width) * Int64($1.height)
-        }) {
-            probePhoto.maxPhotoDimensions = maxDim
+        let candidates = !depth32.isEmpty ? depth32 : (!depth16.isEmpty ? depth16 : formats)
+        return candidates.max { a, b in
+            let da = CMVideoFormatDescriptionGetDimensions(a.formatDescription)
+            let db = CMVideoFormatDescriptionGetDimensions(b.formatDescription)
+            return (Int(da.width) * Int(da.height)) < (Int(db.width) * Int(db.height))
         }
-        probePhoto.isAppleProRAWEnabled = false
-        probeSession.commitConfiguration()
+    }
 
-        let bayerRaw = probePhoto.availableRawPhotoPixelFormatTypes
-            .filter { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) }
-            .map { CaptureMath.fourCCString($0) }
+    // MARK: - Live Telemetry Timer
 
-        let proRAWSupported = probePhoto.isAppleProRAWSupported
-        var proRAWList: [String] = []
-        if proRAWSupported {
-            probeSession.beginConfiguration()
-            probePhoto.isAppleProRAWEnabled = true
-            probeSession.commitConfiguration()
-            proRAWList = probePhoto.availableRawPhotoPixelFormatTypes
-                .filter { AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }
-                .map { CaptureMath.fourCCString($0) }
+    private func startTelemetryTimer() {
+        telemetryTimer?.invalidate()
+        telemetryTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.sessionQueue.async {
+                guard let device = self.currentDevice else { return }
+                let telemetry = self.readTelemetry(from: device)
+                let centerDepth = self.getLatestDepth()?.centerMeters
+                DispatchQueue.main.async {
+                    self.liveTelemetry = telemetry
+                    self.liveCenterDepthMeters = centerDepth
+                }
+            }
         }
+    }
 
-        let photoDepthSupported = probePhoto.isDepthDataDeliverySupported
-        let depthFormats = device.activeFormat.supportedDepthDataFormats.map { fmt -> String in
-            let sub = CaptureMath.fourCCString(CMFormatDescriptionGetMediaSubType(fmt.formatDescription))
-            let dims = CMVideoFormatDescriptionGetDimensions(fmt.formatDescription)
-            return "\(sub) \(dims.width)x\(dims.height)"
-        }
-
-        var canAttachDepthOut = false
-        let probeDepthOut = AVCaptureDepthDataOutput()
-        probeSession.beginConfiguration()
-        if probeSession.canAddOutput(probeDepthOut) {
-            canAttachDepthOut = true
-            probeSession.addOutput(probeDepthOut)
-            notes.append("AVCaptureDepthDataOutput attached alongside AVCapturePhotoOutput")
-        }
-        probeSession.commitConfiguration()
-
-        if !bayerRaw.isEmpty && canAttachDepthOut {
-            notes.append("Supports Bayer RAW formats AND simultaneous AVCaptureDepthDataOutput attachment")
-        } else if bayerRaw.isEmpty && choice == .lidarWide {
-            notes.append("builtInLiDARDepthCamera exposes no Bayer RAW formats in .photo preset")
-        }
-
-        let activeDims = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
-        let maxDimsStrings = device.activeFormat.supportedMaxPhotoDimensions.map { "\($0.width)x\($0.height)" }
-
-        return CameraCapabilityReport(
-            cameraChoice: choice.rawValue,
-            available: true,
-            localizedName: device.localizedName,
-            activeFormatDimensions: "\(activeDims.width)x\(activeDims.height)",
-            supportedMaxPhotoDimensions: maxDimsStrings,
-            minISO: Double(device.activeFormat.minISO),
-            maxISO: Double(device.activeFormat.maxISO),
-            minExposureSeconds: device.activeFormat.minExposureDuration.seconds,
-            maxExposureSeconds: device.activeFormat.maxExposureDuration.seconds,
-            lensAperture: Double(device.lensAperture),
-            bayerRAWFormats: bayerRaw,
-            isAppleProRAWSupported: proRAWSupported,
-            proRAWFormats: proRAWList,
-            maxBracketedCapturePhotoCount: probePhoto.maxBracketedCapturePhotoCount,
-            isDepthDataDeliverySupported: photoDepthSupported,
-            supportedDepthFormats: depthFormats,
-            canAttachDepthDataOutputWithPhotoOutput: canAttachDepthOut,
-            notes: notes
+    private func readTelemetry(from device: AVCaptureDevice) -> ExposureTelemetry {
+        ExposureTelemetry(
+            aperture: Double(device.lensAperture),
+            exposureDurationSeconds: CMTimeGetSeconds(device.exposureDuration),
+            iso: Double(device.iso),
+            exposureTargetOffset: Double(device.exposureTargetOffset),
+            exposureTargetBias: Double(device.exposureTargetBias),
+            lensPosition: Double(device.lensPosition)
         )
     }
 
-    func refreshSavedCaptures() {
-        DispatchQueue.global(qos: .utility).async { [weak self] in
+    // MARK: - Main Capture Dispatch
+
+    public func triggerCapture() {
+        guard !isCapturing else { return }
+        let mode = selectedMode
+        let lens = selectedLens
+
+        DispatchQueue.main.async {
+            self.isCapturing = true
+            self.errorMessage = nil
+            self.statusMessage = "Capturing (\(mode.rawValue))..."
+        }
+
+        sessionQueue.async { [weak self] in
             guard let self = self else { return }
-            let fm = FileManager.default
-            guard let urls = try? fm.contentsOfDirectory(
-                at: self.capturesRootURL,
-                includingPropertiesForKeys: [.isDirectoryKey, .creationDateKey, .fileSizeKey],
-                options: [.skipsHiddenFiles]
-            ) else {
-                DispatchQueue.main.async { self.savedCaptures = [] }
+            defer {
+                DispatchQueue.main.async {
+                    self.isCapturing = false
+                    self.statusMessage = ""
+                }
+            }
+
+            switch mode {
+            case .bayerRAW:
+                self.captureSingleRAW(lens: lens, useProRAW: false)
+            case .proRAW:
+                self.captureSingleRAW(lens: lens, useProRAW: true)
+            case .lidarRAWProbe:
+                self.captureLiDARPlusRAWProbe()
+            case .hdrCompare:
+                let physicalLens: PhysicalLens = (lens == .lidarWide) ? .wide : lens
+                self.captureHDRComparison(lens: physicalLens)
+            }
+        }
+    }
+
+    // MARK: - Mode 1 & 3: Single Bayer RAW or Single ProRAW
+
+    private func captureSingleRAW(lens: PhysicalLens, useProRAW: Bool) {
+        let mode: CaptureMode = useProRAW ? .proRAW : .bayerRAW
+        guard configureSessionSync(lens: lens, enableProRAW: useProRAW, enableDepthStream: false) else {
+            return
+        }
+        if !session.isRunning { session.startRunning() }
+        Thread.sleep(forTimeInterval: 0.15)
+
+        guard let device = currentDevice else {
+            publishError("No active capture device.")
+            return
+        }
+
+        let rawCode: OSType?
+        if useProRAW {
+            rawCode = photoOutput.availableRawPhotoPixelFormatTypes.first {
+                AVCapturePhotoOutput.isAppleProRAWPixelFormat($0)
+            }
+        } else {
+            rawCode = photoOutput.availableRawPhotoPixelFormatTypes.first {
+                AVCapturePhotoOutput.isBayerRAWPixelFormat($0)
+            }
+        }
+
+        guard let chosenFormat = rawCode else {
+            let all = photoOutput.availableRawPhotoPixelFormatTypes.map { FourCCFormatter.string(from: $0) }.joined(separator: ", ")
+            let msg = useProRAW
+                ? "Apple ProRAW format unavailable on \(lens.rawValue). Available RAW: [\(all)]"
+                : "Bayer RAW format unavailable on \(lens.rawValue). Available RAW: [\(all)]"
+            logger.error("Capture", msg)
+            publishError(msg)
+            return
+        }
+
+        let telemetryBefore = readTelemetry(from: device)
+        let result = performSyncSingleCapture(
+            rawPixelFormat: chosenFormat,
+            isBayerRAW: !useProRAW,
+            isAppleProRAW: useProRAW,
+            requestDepth: false,
+            evOffset: 0.0
+        )
+
+        switch result {
+        case .failure(let error):
+            let msg = "Capture failed (\(mode.rawValue)): \(error.localizedDescription)"
+            logger.error("Capture", msg)
+            publishError(msg)
+        case .success(let payload):
+            do {
+                let folder = try storage.makeSessionFolder(lens: lens, mode: mode)
+                let fileName = useProRAW ? "frame_proraw.dng" : "frame_bayer_raw.dng"
+                let fileURL = folder.appendingPathComponent(fileName)
+                try payload.dngData.write(to: fileURL, options: .atomic)
+
+                let frameRecord = CapturedFrameRecord(
+                    fileName: fileName,
+                    fileSizeBytes: Int64(payload.dngData.count),
+                    rawFormatFourCC: payload.rawFormatFourCC,
+                    isBayerRAW: payload.isBayerRAW,
+                    isAppleProRAW: payload.isAppleProRAW,
+                    width: payload.width,
+                    height: payload.height,
+                    requestedEvOffset: 0.0,
+                    exposure: telemetryBefore,
+                    embeddedDepthPresent: payload.depthData != nil
+                )
+
+                let meta = CaptureSessionMetadata(
+                    folderName: folder.lastPathComponent,
+                    appVersion: DeviceSystemInfo.appVersionString,
+                    deviceModel: DeviceSystemInfo.hardwareIdentifier,
+                    systemVersion: DeviceSystemInfo.osVersionString,
+                    requestedLens: lens,
+                    actualDeviceType: device.deviceType.rawValue,
+                    actualDeviceUniqueID: device.uniqueID,
+                    mode: mode,
+                    frames: [frameRecord],
+                    depth: nil,
+                    notes: ["Physical zoom locked at 1.0x", "FourCC=\(payload.rawFormatFourCC)"]
+                )
+                _ = try storage.saveMetadata(meta, into: folder)
+                let mb = Double(payload.dngData.count) / (1024.0 * 1024.0)
+                let summary = "\(folder.lastPathComponent) (\(String(format: "%.1f", mb)) MB, \(payload.width)x\(payload.height), \(payload.rawFormatFourCC))"
+                logger.info("Capture", "Saved \(summary)")
+                publishSaved(summary)
+            } catch {
+                let msg = "Failed saving DNG: \(error.localizedDescription)"
+                logger.error("Capture", msg)
+                publishError(msg)
+            }
+        }
+    }
+
+    // MARK: - Mode 2: LiDAR + Bayer RAW Probe (Strategy A Direct -> Strategy B Sequential Handoff)
+
+    private func captureLiDARPlusRAWProbe() {
+        var notes: [String] = []
+        logger.info("LiDARProbe", "Starting LiDAR + Bayer RAW experiment")
+
+        guard configureSessionSync(lens: .lidarWide, enableProRAW: false, enableDepthStream: true) else {
+            return
+        }
+        if !session.isRunning { session.startRunning() }
+
+        // Check Strategy A: Does builtInLiDARDepthCamera directly expose a Bayer RAW format + Depth?
+        let directBayer = photoOutput.availableRawPhotoPixelFormatTypes.first {
+            AVCapturePhotoOutput.isBayerRAWPixelFormat($0)
+        }
+
+        if let bayerCode = directBayer, photoOutput.isDepthDataDeliverySupported, let device = currentDevice {
+            notes.append("Strategy A available: builtInLiDARDepthCamera exposed Bayer RAW \(FourCCFormatter.string(from: bayerCode))")
+            logger.info("LiDARProbe", notes.last!)
+            let telemetry = readTelemetry(from: device)
+            let directResult = performSyncSingleCapture(
+                rawPixelFormat: bayerCode,
+                isBayerRAW: true,
+                isAppleProRAW: false,
+                requestDepth: true,
+                evOffset: 0.0
+            )
+
+            switch directResult {
+            case .success(let payload):
+                let depthSnap = payload.depthData.flatMap { Self.extractDepthSnapshot(from: $0, mediaTime: payload.captureMediaTime) }
+                if let snap = depthSnap {
+                    notes.append("Strategy A SUCCEEDED: simultaneous Bayer RAW + AVDepthData in single shot!")
+                    saveLiDARSession(
+                        lens: .lidarWide,
+                        device: device,
+                        payload: payload,
+                        telemetry: telemetry,
+                        depthSnapshot: snap,
+                        strategy: .directEmbeddedWithRAW,
+                        handoffLatencyMs: 0.0,
+                        notes: notes
+                    )
+                    return
+                } else {
+                    notes.append("Strategy A delivered Bayer RAW without photo.depthData; falling back to Strategy B")
+                    logger.warn("LiDARProbe", notes.last!)
+                }
+            case .failure(let error):
+                notes.append("Strategy A rejected by AVFoundation: \(error.localizedDescription). Falling back to Strategy B.")
+                logger.warn("LiDARProbe", notes.last!)
+            }
+        } else {
+            let all = photoOutput.availableRawPhotoPixelFormatTypes.map { FourCCFormatter.string(from: $0) }.joined(separator: ",")
+            notes.append("Strategy A unavailable: builtInLiDARDepthCamera rawFormats=[\(all)], depthSupported=\(photoOutput.isDepthDataDeliverySupported)")
+            logger.info("LiDARProbe", notes.last!)
+        }
+
+        // Strategy B: Grab fresh LiDAR depth frame -> fast handoff to builtInWideAngleCamera -> Bayer RAW
+        DispatchQueue.main.async { self.statusMessage = "Capturing LiDAR depth frame..." }
+        let depthSnap = waitForDepthSnapshot(timeoutSeconds: 1.5)
+        if let snap = depthSnap {
+            notes.append("Strategy B captured LiDAR depth \(snap.width)x\(snap.height), center=\(snap.centerMeters.map { String(format: "%.3fm", $0) } ?? "nil")")
+            logger.info("LiDARProbe", notes.last!)
+        } else {
+            notes.append("Strategy B WARNING: timed out waiting for live LiDAR AVCaptureDepthDataOutput frame")
+            logger.warn("LiDARProbe", notes.last!)
+        }
+
+        DispatchQueue.main.async { self.statusMessage = "Handoff to Wide 26mm Bayer RAW..." }
+        guard configureSessionSync(lens: .wide, enableProRAW: false, enableDepthStream: false) else {
+            return
+        }
+        if !session.isRunning { session.startRunning() }
+        // Brief settle so auto-exposure and sensor pipeline are ready
+        Thread.sleep(forTimeInterval: 0.15)
+
+        guard let wideDevice = currentDevice,
+              let bayerCode = photoOutput.availableRawPhotoPixelFormatTypes.first(where: { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) }) else {
+            publishError("Strategy B failed: Wide camera Bayer RAW format unavailable.")
+            return
+        }
+
+        let wideTelemetry = readTelemetry(from: wideDevice)
+        let rawResult = performSyncSingleCapture(
+            rawPixelFormat: bayerCode,
+            isBayerRAW: true,
+            isAppleProRAW: false,
+            requestDepth: false,
+            evOffset: 0.0
+        )
+
+        // Restore LiDAR preview since user is in lidarRAWProbe mode
+        _ = configureSessionSync(lens: .lidarWide, enableProRAW: false, enableDepthStream: true)
+
+        switch rawResult {
+        case .failure(let error):
+            let msg = "Strategy B Wide Bayer RAW failed: \(error.localizedDescription)"
+            logger.error("LiDARProbe", msg)
+            publishError(msg)
+        case .success(let payload):
+            let latencyMs: Double? = depthSnap.map { (payload.captureMediaTime - $0.capturedMediaTime) * 1000.0 }
+            if let latencyMs = latencyMs {
+                notes.append(String(format: "Strategy B handoff latency (depth -> RAW): %.1f ms", latencyMs))
+                logger.info("LiDARProbe", notes.last!)
+            }
+            saveLiDARSession(
+                lens: .lidarWide,
+                device: wideDevice,
+                payload: payload,
+                telemetry: wideTelemetry,
+                depthSnapshot: depthSnap,
+                strategy: depthSnap != nil ? .sequentialHandoffLiDARToWideBayer : .unavailable,
+                handoffLatencyMs: latencyMs,
+                notes: notes
+            )
+        }
+    }
+
+    private func saveLiDARSession(
+        lens: PhysicalLens,
+        device: AVCaptureDevice,
+        payload: PhotoCaptureOperation.PhotoPayload,
+        telemetry: ExposureTelemetry,
+        depthSnapshot: DepthBufferSnapshot?,
+        strategy: DepthCaptureStrategy,
+        handoffLatencyMs: Double?,
+        notes: [String]
+    ) {
+        do {
+            let folder = try storage.makeSessionFolder(lens: lens, mode: .lidarRAWProbe)
+            let rawFileName = "frame_bayer_raw.dng"
+            try payload.dngData.write(to: folder.appendingPathComponent(rawFileName), options: .atomic)
+
+            var depthMeta: DepthMetadata? = nil
+            if let snap = depthSnapshot {
+                let binName = "lidar_depth_float32_\(snap.width)x\(snap.height).depth.bin"
+                try snap.float32Data.write(to: folder.appendingPathComponent(binName), options: .atomic)
+
+                var pngName: String? = nil
+                if let pngData = snap.previewPNGData {
+                    let name = "lidar_depth_preview.png"
+                    try pngData.write(to: folder.appendingPathComponent(name), options: .atomic)
+                    pngName = name
+                }
+
+                depthMeta = DepthMetadata(
+                    strategy: strategy,
+                    width: snap.width,
+                    height: snap.height,
+                    pixelFormatFourCC: snap.pixelFormatFourCC,
+                    centerDistanceMeters: snap.centerMeters,
+                    minDistanceMeters: snap.minMeters,
+                    maxDistanceMeters: snap.maxMeters,
+                    handoffLatencyMs: handoffLatencyMs,
+                    rawDepthFileName: binName,
+                    previewImageFileName: pngName,
+                    notes: notes.joined(separator: " | ")
+                )
+            } else {
+                depthMeta = DepthMetadata(
+                    strategy: .unavailable,
+                    width: 0,
+                    height: 0,
+                    pixelFormatFourCC: "none",
+                    centerDistanceMeters: nil,
+                    minDistanceMeters: nil,
+                    maxDistanceMeters: nil,
+                    handoffLatencyMs: nil,
+                    rawDepthFileName: nil,
+                    previewImageFileName: nil,
+                    notes: notes.joined(separator: " | ")
+                )
+            }
+
+            let frameRecord = CapturedFrameRecord(
+                fileName: rawFileName,
+                fileSizeBytes: Int64(payload.dngData.count),
+                rawFormatFourCC: payload.rawFormatFourCC,
+                isBayerRAW: payload.isBayerRAW,
+                isAppleProRAW: payload.isAppleProRAW,
+                width: payload.width,
+                height: payload.height,
+                requestedEvOffset: 0.0,
+                exposure: telemetry,
+                embeddedDepthPresent: payload.depthData != nil
+            )
+
+            let meta = CaptureSessionMetadata(
+                folderName: folder.lastPathComponent,
+                appVersion: DeviceSystemInfo.appVersionString,
+                deviceModel: DeviceSystemInfo.hardwareIdentifier,
+                systemVersion: DeviceSystemInfo.osVersionString,
+                requestedLens: lens,
+                actualDeviceType: device.deviceType.rawValue,
+                actualDeviceUniqueID: device.uniqueID,
+                mode: .lidarRAWProbe,
+                frames: [frameRecord],
+                depth: depthMeta,
+                notes: notes
+            )
+            _ = try storage.saveMetadata(meta, into: folder)
+
+            let centerStr = depthSnapshot?.centerMeters.map { String(format: "%.2fm", $0) } ?? "N/A"
+            let summary = "\(folder.lastPathComponent) | \(strategy.rawValue) | center=\(centerStr)"
+            logger.info("LiDARProbe", "Saved \(summary)")
+            publishSaved(summary)
+        } catch {
+            let msg = "Failed saving LiDAR probe session: \(error.localizedDescription)"
+            logger.error("LiDARProbe", msg)
+            publishError(msg)
+        }
+    }
+
+    // MARK: - Mode 4: HDR Compare (Apple ProRAW vs 3-Shot Bracket Bayer RAW)
+
+    private func captureHDRComparison(lens: PhysicalLens) {
+        var notes: [String] = ["HDR Compare: 1x Apple ProRAW + 3x Bracket Bayer RAW (-2.0, 0.0, +2.0 EV)"]
+        var frameRecords: [CapturedFrameRecord] = []
+
+        do {
+            let folder = try storage.makeSessionFolder(lens: lens, mode: .hdrCompare)
+
+            // Part 1: Apple ProRAW
+            DispatchQueue.main.async { self.statusMessage = "1/2: Capturing Apple ProRAW..." }
+            if configureSessionSync(lens: lens, enableProRAW: true, enableDepthStream: false) {
+                if !session.isRunning { session.startRunning() }
+                Thread.sleep(forTimeInterval: 0.35)
+
+                if let device = currentDevice,
+                   let proCode = photoOutput.availableRawPhotoPixelFormatTypes.first(where: { AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }) {
+                    let proTelemetry = readTelemetry(from: device)
+                    let proRes = performSyncSingleCapture(
+                        rawPixelFormat: proCode,
+                        isBayerRAW: false,
+                        isAppleProRAW: true,
+                        requestDepth: false,
+                        evOffset: 0.0
+                    )
+                    switch proRes {
+                    case .success(let payload):
+                        let name = "01_proraw_0.0ev.dng"
+                        try payload.dngData.write(to: folder.appendingPathComponent(name), options: .atomic)
+                        frameRecords.append(CapturedFrameRecord(
+                            fileName: name,
+                            fileSizeBytes: Int64(payload.dngData.count),
+                            rawFormatFourCC: payload.rawFormatFourCC,
+                            isBayerRAW: false,
+                            isAppleProRAW: true,
+                            width: payload.width,
+                            height: payload.height,
+                            requestedEvOffset: 0.0,
+                            exposure: proTelemetry,
+                            embeddedDepthPresent: false
+                        ))
+                        notes.append("ProRAW captured: \(payload.dngData.count) bytes, FourCC=\(payload.rawFormatFourCC)")
+                    case .failure(let error):
+                        notes.append("ProRAW capture failed: \(error.localizedDescription)")
+                        logger.warn("HDRCompare", notes.last!)
+                    }
+                } else {
+                    notes.append("Apple ProRAW not available on \(lens.rawValue)")
+                    logger.warn("HDRCompare", notes.last!)
+                }
+            }
+
+            // Part 2: 3-Shot Bracket Bayer RAW (-2.0, 0.0, +2.0 EV)
+            DispatchQueue.main.async { self.statusMessage = "2/2: Capturing 3x Bracket Bayer RAW..." }
+            guard configureSessionSync(lens: lens, enableProRAW: false, enableDepthStream: false) else {
+                return
+            }
+            if !session.isRunning { session.startRunning() }
+            Thread.sleep(forTimeInterval: 0.35)
+
+            guard let device = currentDevice,
+                  let bayerCode = photoOutput.availableRawPhotoPixelFormatTypes.first(where: { AVCapturePhotoOutput.isBayerRAWPixelFormat($0) }) else {
+                publishError("Bayer RAW unavailable on \(lens.rawValue) for HDR compare.")
                 return
             }
 
-            var items: [SavedCaptureItem] = []
-            for url in urls {
-                let vals = try? url.resourceValues(forKeys: [.isDirectoryKey, .creationDateKey, .fileSizeKey])
-                let isDir = vals?.isDirectory ?? false
-                let created = vals?.creationDate ?? Date.distantPast
-                var dngCount = 0
-                var totalBytes: Int64 = 0
-                var summary = ""
+            let baseTelemetry = readTelemetry(from: device)
+            let evOffsets: [Double] = [-2.0, 0.0, 2.0]
+            let exposurePairs = computeClampedBracketExposures(device: device, baseTelemetry: baseTelemetry, evOffsets: evOffsets)
+            let maxHardwareBracket = photoOutput.maxBracketedCapturePhotoCount
+            notes.append("Hardware maxBracketedCapturePhotoCount=\(maxHardwareBracket)")
 
-                if isDir {
-                    if let subFiles = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.fileSizeKey]) {
-                        for f in subFiles {
-                            if f.pathExtension.lowercased() == "dng" {
-                                dngCount += 1
-                            }
-                            let sz = (try? f.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                            totalBytes += Int64(sz)
-                        }
-                    }
-                    let metaURL = url.appendingPathComponent("metadata.json")
-                    if let data = try? Data(contentsOf: metaURL),
-                       let meta = try? JSONDecoder().decode(CaptureSessionMetadata.self, from: data) {
-                        let depthTag = meta.lidarStreamSummaryAtShutter?.centerMeters.map { String(format: "LiDAR %.2fm", $0) } ?? "No LiDAR"
-                        summary = "\(meta.cameraChoice) • \(meta.captureMode) • \(dngCount) DNG • \(depthTag)"
-                    } else {
-                        summary = "\(dngCount) DNG"
-                    }
-                } else {
-                    totalBytes = Int64(vals?.fileSize ?? 0)
-                    summary = "JSON report"
-                }
-
-                items.append(
-                    SavedCaptureItem(
-                        id: url.lastPathComponent,
-                        url: url,
-                        name: url.lastPathComponent,
-                        isDirectory: isDir,
-                        dngCount: dngCount,
-                        totalBytes: totalBytes,
-                        createdAt: created,
-                        summaryText: summary
+            var bracketSucceeded = false
+            if maxHardwareBracket >= evOffsets.count {
+                let manualSettings: [AVCaptureBracketedStillImageSettings] = exposurePairs.map { pair in
+                    AVCaptureManualExposureBracketedStillImageSettings.manualExposureSettings(
+                        exposureDuration: pair.duration,
+                        iso: pair.iso
                     )
+                }
+
+                let hwResult = performSyncBracketCapture(
+                    rawPixelFormat: bayerCode,
+                    bracketedSettings: manualSettings,
+                    evOffsets: evOffsets
                 )
-            }
-
-            items.sort { $0.createdAt > $1.createdAt }
-            DispatchQueue.main.async {
-                self.savedCaptures = items
-            }
-        }
-    }
-
-    func deleteSavedItem(_ item: SavedCaptureItem) {
-        do {
-            try FileManager.default.removeItem(at: item.url)
-            logger.log(.info, "Files", "Deleted \(item.name)")
-            refreshSavedCaptures()
-        } catch {
-            logger.log(.error, "Files", "Delete failed for \(item.name): \(error.localizedDescription)")
-        }
-    }
-
-    func exportURLs(for item: SavedCaptureItem) -> [URL] {
-        if !item.isDirectory {
-            return [item.url]
-        }
-        let fm = FileManager.default
-        let files = (try? fm.contentsOfDirectory(at: item.url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
-        return files.isEmpty ? [item.url] : files.sorted { $0.lastPathComponent < $1.lastPathComponent }
-    }
-
-    private func startTelemetryTimer() {
-        DispatchQueue.main.async { [weak self] in
-            self?.telemetryTimer?.invalidate()
-            self?.telemetryTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
-                self?.pollTelemetry()
-            }
-        }
-    }
-
-    private func stopTelemetryTimer() {
-        DispatchQueue.main.async { [weak self] in
-            self?.telemetryTimer?.invalidate()
-            self?.telemetryTimer = nil
-        }
-    }
-
-    private func pollTelemetry() {
-        sessionQueue.async { [weak self] in
-            guard let self = self, let device = self.activeDevice, self.session.isRunning else { return }
-            let iso = Double(device.iso)
-            let dur = device.exposureDuration.seconds
-            let ap = Double(device.lensAperture)
-            let ev100 = CaptureMath.ev100(aperture: ap, exposureDurationSeconds: dur, iso: iso)
-            let lensPos = Double(device.lensPosition)
-
-            let now = CFAbsoluteTimeGetCurrent()
-            self.depthLock.lock()
-            let dSummary = self.latestDepthSummary
-            let dTime = self.latestDepthWallTime
-            self.depthLock.unlock()
-
-            let ageMs = dSummary != nil ? (now - dTime) * 1000.0 : nil
-
-            DispatchQueue.main.async {
-                self.liveISO = iso
-                self.liveShutterSeconds = dur
-                self.liveAperture = ap
-                self.liveEV100 = ev100
-                self.liveLensPosition = lensPos
-                if let d = dSummary, let age = ageMs, age < 2000.0 {
-                    self.liveLiDARCenterMeters = d.centerMeters
-                    self.liveLiDARAgeMs = age
-                    self.liveLiDARResolution = "\(d.width)x\(d.height)"
-                } else {
-                    self.liveLiDARCenterMeters = nil
-                    self.liveLiDARAgeMs = nil
-                    self.liveLiDARResolution = nil
+                switch hwResult {
+                case .success(let payloads):
+                    bracketSucceeded = true
+                    notes.append("Hardware AVCapturePhotoBracketSettings succeeded (\(payloads.count) Bayer RAW frames)")
+                    for (idx, payload) in payloads.enumerated() {
+                        let pair = idx < exposurePairs.count ? exposurePairs[idx] : exposurePairs[0]
+                        let ev = idx < evOffsets.count ? evOffsets[idx] : 0.0
+                        let evTag = ev >= 0 ? String(format: "+%.1fev", ev) : String(format: "%.1fev", ev)
+                        let name = String(format: "02_bayer_bracket_%d_%@.dng", idx + 1, evTag)
+                        try payload.dngData.write(to: folder.appendingPathComponent(name), options: .atomic)
+                        let frameTel = ExposureTelemetry(
+                            aperture: baseTelemetry.aperture,
+                            exposureDurationSeconds: CMTimeGetSeconds(pair.duration),
+                            iso: Double(pair.iso),
+                            exposureTargetOffset: ev,
+                            exposureTargetBias: 0.0,
+                            lensPosition: baseTelemetry.lensPosition
+                        )
+                        frameRecords.append(CapturedFrameRecord(
+                            fileName: name,
+                            fileSizeBytes: Int64(payload.dngData.count),
+                            rawFormatFourCC: payload.rawFormatFourCC,
+                            isBayerRAW: true,
+                            isAppleProRAW: false,
+                            width: payload.width,
+                            height: payload.height,
+                            requestedEvOffset: ev,
+                            exposure: frameTel,
+                            embeddedDepthPresent: false
+                        ))
+                    }
+                case .failure(let error):
+                    notes.append("Hardware bracket rejected (\(error.localizedDescription)); falling back to sequential manual Bayer RAW")
+                    logger.warn("HDRCompare", notes.last!)
                 }
             }
+
+            if !bracketSucceeded {
+                for (idx, pair) in exposurePairs.enumerated() {
+                    let ev = evOffsets[idx]
+                    setCustomExposureSync(device: device, duration: pair.duration, iso: pair.iso)
+                    Thread.sleep(forTimeInterval: 0.08)
+                    let actualTel = readTelemetry(from: device)
+                    let res = performSyncSingleCapture(
+                        rawPixelFormat: bayerCode,
+                        isBayerRAW: true,
+                        isAppleProRAW: false,
+                        requestDepth: false,
+                        evOffset: ev
+                    )
+                    switch res {
+                    case .success(let payload):
+                        let evTag = ev >= 0 ? String(format: "+%.1fev", ev) : String(format: "%.1fev", ev)
+                        let name = String(format: "02_bayer_seq_%d_%@.dng", idx + 1, evTag)
+                        try payload.dngData.write(to: folder.appendingPathComponent(name), options: .atomic)
+                        frameRecords.append(CapturedFrameRecord(
+                            fileName: name,
+                            fileSizeBytes: Int64(payload.dngData.count),
+                            rawFormatFourCC: payload.rawFormatFourCC,
+                            isBayerRAW: true,
+                            isAppleProRAW: false,
+                            width: payload.width,
+                            height: payload.height,
+                            requestedEvOffset: ev,
+                            exposure: actualTel,
+                            embeddedDepthPresent: false
+                        ))
+                    case .failure(let error):
+                        notes.append("Sequential Bayer frame \(idx + 1) failed: \(error.localizedDescription)")
+                        logger.error("HDRCompare", notes.last!)
+                    }
+                }
+                restoreContinuousAutoExposure(device: device)
+            }
+
+            let meta = CaptureSessionMetadata(
+                folderName: folder.lastPathComponent,
+                appVersion: DeviceSystemInfo.appVersionString,
+                deviceModel: DeviceSystemInfo.hardwareIdentifier,
+                systemVersion: DeviceSystemInfo.osVersionString,
+                requestedLens: lens,
+                actualDeviceType: device.deviceType.rawValue,
+                actualDeviceUniqueID: device.uniqueID,
+                mode: .hdrCompare,
+                frames: frameRecords,
+                depth: nil,
+                notes: notes
+            )
+            _ = try storage.saveMetadata(meta, into: folder)
+
+            let summary = "\(folder.lastPathComponent) (\(frameRecords.count) DNGs: ProRAW + Bayer Bracket)"
+            logger.info("HDRCompare", "Saved \(summary)")
+            publishSaved(summary)
+        } catch {
+            let msg = "HDR Compare failed: \(error.localizedDescription)"
+            logger.error("HDRCompare", msg)
+            publishError(msg)
         }
     }
 
-    private static func extractDepthStats(from depthData: AVDepthData, timestampSeconds: Double) -> (DepthSampleSummary, Data?) {
-        let converted = depthData.converting(toDepthDataType: kCVPixelFormatType_DepthFloat32)
+    private func computeClampedBracketExposures(
+        device: AVCaptureDevice,
+        baseTelemetry: ExposureTelemetry,
+        evOffsets: [Double]
+    ) -> [(duration: CMTime, iso: Float)] {
+        let minDur = CMTimeGetSeconds(device.activeFormat.minExposureDuration)
+        let maxDur = min(CMTimeGetSeconds(device.activeFormat.maxExposureDuration), 0.5)
+        let minISO = device.activeFormat.minISO
+        let maxISO = device.activeFormat.maxISO
+
+        let baseDur = max(minDur, min(maxDur, baseTelemetry.exposureDurationSeconds))
+        let baseISO = max(minISO, min(maxISO, Float(baseTelemetry.iso)))
+
+        return evOffsets.map { ev in
+            let factor = pow(2.0, ev) // +2 EV => 4x light (longer shutter or higher ISO)
+            var targetDur = baseDur * factor
+            var targetISO = baseISO
+
+            if targetDur < minDur {
+                let ratio = targetDur / minDur
+                targetDur = minDur
+                targetISO = max(minISO, min(maxISO, Float(Double(baseISO) * ratio)))
+            } else if targetDur > maxDur {
+                let ratio = targetDur / maxDur
+                targetDur = maxDur
+                targetISO = max(minISO, min(maxISO, Float(Double(baseISO) * ratio)))
+            }
+
+            let cmDur = CMTimeMakeWithSeconds(targetDur, preferredTimescale: 1_000_000_000)
+            return (cmDur, targetISO)
+        }
+    }
+
+    private func setCustomExposureSync(device: AVCaptureDevice, duration: CMTime, iso: Float) {
+        let sem = DispatchSemaphore(value: 0)
+        do {
+            try device.lockForConfiguration()
+            device.setExposureModeCustom(duration: duration, iso: iso) { _ in
+                sem.signal()
+            }
+            device.unlockForConfiguration()
+            _ = sem.wait(timeout: .now() + 2.0)
+        } catch {
+            logger.warn("Camera", "setExposureModeCustom failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func restoreContinuousAutoExposure(device: AVCaptureDevice) {
+        do {
+            try device.lockForConfiguration()
+            if device.isExposureModeSupported(.continuousAutoExposure) {
+                device.exposureMode = .continuousAutoExposure
+            }
+            device.unlockForConfiguration()
+        } catch {
+            logger.warn("Camera", "Failed restoring continuous AE: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Low-Level Synchronous Photo Capture Wrappers (sessionQueue only)
+
+    private func performSyncSingleCapture(
+        rawPixelFormat: OSType,
+        isBayerRAW: Bool,
+        isAppleProRAW: Bool,
+        requestDepth: Bool,
+        evOffset: Double
+    ) -> Result<PhotoCaptureOperation.PhotoPayload, Error> {
+        let sem = DispatchSemaphore(value: 0)
+        var capturedResult: Result<[PhotoCaptureOperation.PhotoPayload], Error> = .failure(
+            NSError(domain: "com.khang.filmapp.capture", code: -99, userInfo: [NSLocalizedDescriptionKey: "Capture timed out"])
+        )
+
+        let op = PhotoCaptureOperation(
+            expectedCount: 1,
+            requestedEvOffsets: [evOffset],
+            rawFormatCode: rawPixelFormat,
+            isBayerRAW: isBayerRAW,
+            isAppleProRAW: isAppleProRAW
+        ) { result in
+            capturedResult = result
+            sem.signal()
+        }
+        self.activePhotoOperation = op
+
+        do {
+            try SafeObjC.execute {
+                let settings = AVCapturePhotoSettings(rawPixelFormatType: rawPixelFormat)
+                settings.flashMode = .off
+                // Bayer RAW should use .speed; ProRAW uses .balanced (clamped to photoOutput.maxPhotoQualityPrioritization)
+                settings.photoQualityPrioritization = isAppleProRAW ? .balanced : .speed
+                if requestDepth && self.photoOutput.isDepthDataDeliverySupported {
+                    settings.isDepthDataDeliveryEnabled = true
+                    settings.embedsDepthDataInPhoto = true
+                }
+                self.photoOutput.capturePhoto(with: settings, delegate: op)
+            }
+        } catch {
+            self.activePhotoOperation = nil
+            return .failure(error)
+        }
+
+        let waitRes = sem.wait(timeout: .now() + 15.0)
+        self.activePhotoOperation = nil
+        if waitRes == .timedOut {
+            return .failure(NSError(domain: "com.khang.filmapp.capture", code: -100, userInfo: [NSLocalizedDescriptionKey: "Photo capture timed out after 15s"]))
+        }
+
+        return capturedResult.flatMap { list in
+            if let first = list.first {
+                return .success(first)
+            }
+            return .failure(NSError(domain: "com.khang.filmapp.capture", code: -101, userInfo: [NSLocalizedDescriptionKey: "Empty photo payload"]))
+        }
+    }
+
+    private func performSyncBracketCapture(
+        rawPixelFormat: OSType,
+        bracketedSettings: [AVCaptureBracketedStillImageSettings],
+        evOffsets: [Double]
+    ) -> Result<[PhotoCaptureOperation.PhotoPayload], Error> {
+        let sem = DispatchSemaphore(value: 0)
+        var capturedResult: Result<[PhotoCaptureOperation.PhotoPayload], Error> = .failure(
+            NSError(domain: "com.khang.filmapp.capture", code: -99, userInfo: [NSLocalizedDescriptionKey: "Bracket capture timed out"])
+        )
+
+        let op = PhotoCaptureOperation(
+            expectedCount: bracketedSettings.count,
+            requestedEvOffsets: evOffsets,
+            rawFormatCode: rawPixelFormat,
+            isBayerRAW: true,
+            isAppleProRAW: false
+        ) { result in
+            capturedResult = result
+            sem.signal()
+        }
+        self.activePhotoOperation = op
+
+        do {
+            try SafeObjC.execute {
+                let settings = AVCapturePhotoBracketSettings(
+                    rawPixelFormatType: rawPixelFormat,
+                    processedFormat: nil,
+                    bracketedSettings: bracketedSettings
+                )
+                settings.isLensStabilizationEnabled = self.photoOutput.isLensStabilizationDuringBracketedCaptureSupported
+                settings.photoQualityPrioritization = .speed
+                self.photoOutput.capturePhoto(with: settings, delegate: op)
+            }
+        } catch {
+            self.activePhotoOperation = nil
+            return .failure(error)
+        }
+
+        let waitRes = sem.wait(timeout: .now() + 20.0)
+        self.activePhotoOperation = nil
+        if waitRes == .timedOut {
+            return .failure(NSError(domain: "com.khang.filmapp.capture", code: -102, userInfo: [NSLocalizedDescriptionKey: "Bracket capture timed out after 20s"]))
+        }
+        return capturedResult
+    }
+
+    // MARK: - Depth Helpers
+
+    private func clearLatestDepth() {
+        depthLock.lock()
+        latestDepthSnapshot = nil
+        depthLock.unlock()
+    }
+
+    private func setLatestDepth(_ snap: DepthBufferSnapshot) {
+        depthLock.lock()
+        latestDepthSnapshot = snap
+        depthLock.unlock()
+    }
+
+    private func getLatestDepth() -> DepthBufferSnapshot? {
+        depthLock.lock()
+        let copy = latestDepthSnapshot
+        depthLock.unlock()
+        return copy
+    }
+
+    private func waitForDepthSnapshot(timeoutSeconds: TimeInterval) -> DepthBufferSnapshot? {
+        let deadline = CACurrentMediaTime() + timeoutSeconds
+        while CACurrentMediaTime() < deadline {
+            if let snap = getLatestDepth() {
+                return snap
+            }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        return getLatestDepth()
+    }
+
+    private static func extractDepthSnapshot(from depthData: AVDepthData, mediaTime: CFTimeInterval) -> DepthBufferSnapshot? {
+        let converted: AVDepthData
+        if depthData.depthDataType != kCVPixelFormatType_DepthFloat32 {
+            converted = depthData.converting(toDepthDataType: kCVPixelFormatType_DepthFloat32)
+        } else {
+            converted = depthData
+        }
+
         let pixelBuffer = converted.depthDataMap
+        let width = CVPixelBufferGetWidth(pixelBuffer)
+        let height = CVPixelBufferGetHeight(pixelBuffer)
+        guard width > 0, height > 0 else { return nil }
+
         CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
 
-        let width = CVPixelBufferGetWidth(pixelBuffer)
-        let height = CVPixelBufferGetHeight(pixelBuffer)
+        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return nil }
         let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
 
-        var centerVal: Double? = nil
-        var minVal: Double = Double.greatestFiniteMagnitude
-        var maxVal: Double = 0
-        var validCount = 0
-        var packedData: Data? = nil
+        var packedFloats = [Float](repeating: 0, count: width * height)
+        var minVal: Float = .greatestFiniteMagnitude
+        var maxVal: Float = 0
 
-        if let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer), width > 0, height > 0 {
-            var packedFloats = [Float](repeating: Float.nan, count: width * height)
-            let cy = height / 2
-            let cx = width / 2
-
-            for y in 0..<height {
-                let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: Float.self)
-                let dstOffset = y * width
-                for x in 0..<width {
-                    let v = rowPtr[x]
-                    packedFloats[dstOffset + x] = v
-                    if v.isFinite && v > 0.01 && v < 50.0 {
-                        let dv = Double(v)
-                        validCount += 1
-                        if dv < minVal { minVal = dv }
-                        if dv > maxVal { maxVal = dv }
-                        if y == cy && x == cx {
-                            centerVal = dv
-                        }
-                    }
+        for y in 0..<height {
+            let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: Float.self)
+            for x in 0..<width {
+                let d = rowPtr[x]
+                packedFloats[y * width + x] = d
+                if d.isFinite && d > 0.05 && d < 20.0 {
+                    if d < minVal { minVal = d }
+                    if d > maxVal { maxVal = d }
                 }
             }
-            packedData = packedFloats.withUnsafeBufferPointer { Data(buffer: $0) }
         }
 
-        let total = max(1, width * height)
-        let accuracyStr: String
-        switch converted.depthDataAccuracy {
-        case .absolute: accuracyStr = "absolute"
-        case .relative: accuracyStr = "relative"
-        @unknown default: accuracyStr = "unknown"
+        // Compute median center distance over 5x5 patch
+        let cx = width / 2
+        let cy = height / 2
+        var centerSamples: [Float] = []
+        for dy in -2...2 {
+            for dx in -2...2 {
+                let px = max(0, min(width - 1, cx + dx))
+                let py = max(0, min(height - 1, cy + dy))
+                let v = packedFloats[py * width + px]
+                if v.isFinite && v > 0.05 && v < 20.0 {
+                    centerSamples.append(v)
+                }
+            }
         }
+        centerSamples.sort()
+        let centerMeters: Double? = centerSamples.isEmpty ? nil : Double(centerSamples[centerSamples.count / 2])
+        let minMeters: Double? = minVal.isFinite && minVal < .greatestFiniteMagnitude ? Double(minVal) : nil
+        let maxMeters: Double? = maxVal > 0 ? Double(maxVal) : nil
 
-        let qualityStr: String
-        switch converted.depthDataQuality {
-        case .high: qualityStr = "high"
-        case .low: qualityStr = "low"
-        @unknown default: qualityStr = "unknown"
-        }
+        let floatData = packedFloats.withUnsafeBufferPointer { Data(buffer: $0) }
+        let previewPNG = renderDepthPreviewPNG(floats: packedFloats, width: width, height: height)
 
-        let summary = DepthSampleSummary(
-            timestampSeconds: timestampSeconds,
+        return DepthBufferSnapshot(
             width: width,
             height: height,
-            centerMeters: centerVal,
-            minMeters: validCount > 0 ? minVal : nil,
-            maxMeters: validCount > 0 ? maxVal : nil,
-            validPixelFraction: Double(validCount) / Double(total),
-            accuracy: accuracyStr,
-            quality: qualityStr,
-            isFiltered: converted.isDepthDataFiltered
+            pixelFormatFourCC: FourCCFormatter.string(from: converted.depthDataType),
+            float32Data: floatData,
+            previewPNGData: previewPNG,
+            centerMeters: centerMeters,
+            minMeters: minMeters,
+            maxMeters: maxMeters,
+            capturedMediaTime: mediaTime
         )
-        return (summary, packedData)
     }
 
-    private static func hardwareIdentifier() -> String {
-        var systemInfo = utsname()
-        uname(&systemInfo)
-        let mirror = Mirror(reflecting: systemInfo.machine)
-        let id = mirror.children.reduce(into: "") { acc, element in
-            guard let value = element.value as? Int8, value != 0 else { return }
-            acc.append(Character(UnicodeScalar(UInt8(value))))
+    private static func renderDepthPreviewPNG(floats: [Float], width: Int, height: Int) -> Data? {
+        // Near (0.2m) = bright white (255), Far (5.0m+) = dark (0)
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        let nearM: Float = 0.2
+        let farM: Float = 5.0
+        for i in 0..<floats.count {
+            let v = floats[i]
+            if v.isFinite && v > 0 {
+                let norm = 1.0 - max(0.0, min(1.0, (v - nearM) / (farM - nearM)))
+                pixels[i] = UInt8(norm * 255.0)
+            } else {
+                pixels[i] = 0
+            }
         }
-        return id.isEmpty ? "iPhone" : id
+        let colorSpace = CGColorSpaceCreateDeviceGray()
+        guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+              let cgImage = CGImage(
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bitsPerPixel: 8,
+                bytesPerRow: width,
+                space: colorSpace,
+                bitmapInfo: CGBitmapInfo(rawValue: 0),
+                provider: provider,
+                decode: nil,
+                shouldInterpolate: false,
+                intent: .defaultIntent
+              ) else {
+            return nil
+        }
+        return UIImage(cgImage: cgImage).pngData()
+    }
+
+    // MARK: - UI Publish Helpers
+
+    private func publishError(_ message: String) {
+        DispatchQueue.main.async {
+            self.errorMessage = message
+        }
+    }
+
+    private func publishSaved(_ summary: String) {
+        DispatchQueue.main.async {
+            self.lastSavedSummary = summary
+        }
     }
 }
 
+// MARK: - AVCaptureDepthDataOutputDelegate
+
 extension CameraCaptureManager: AVCaptureDepthDataOutputDelegate {
-    func depthDataOutput(
+    public func depthDataOutput(
         _ output: AVCaptureDepthDataOutput,
         didOutput depthData: AVDepthData,
         timestamp: CMTime,
         connection: AVCaptureConnection
     ) {
-        let (summary, rawBytes) = Self.extractDepthStats(from: depthData, timestampSeconds: timestamp.seconds)
-        let now = CFAbsoluteTimeGetCurrent()
-        depthLock.lock()
-        latestDepthSummary = summary
-        latestDepthFloat32Data = rawBytes
-        latestDepthWallTime = now
-        depthLock.unlock()
-    }
-}
-
-extension CameraCaptureManager: AVCapturePhotoCaptureDelegate {
-    func photoOutput(
-        _ output: AVCapturePhotoOutput,
-        didFinishProcessingPhoto photo: AVCapturePhoto,
-        error: Error?
-    ) {
-        let uid = photo.resolvedSettings.uniqueID
-
-        if let error = error {
-            logger.log(.error, "Photo", "didFinishProcessingPhoto error (uid=\(uid)): \(error.localizedDescription)")
-            captureLock.lock()
-            activeCaptures[uid]?.metadata.warnings.append("Photo error: \(error.localizedDescription)")
-            captureLock.unlock()
-            return
-        }
-
-        guard let dngData = photo.fileDataRepresentation() else {
-            logger.log(.error, "Photo", "fileDataRepresentation() returned nil (uid=\(uid))")
-            captureLock.lock()
-            activeCaptures[uid]?.metadata.warnings.append("fileDataRepresentation() was nil")
-            captureLock.unlock()
-            return
-        }
-
-        captureLock.lock()
-        guard var ctx = activeCaptures[uid] else {
-            captureLock.unlock()
-            logger.log(.warn, "Photo", "Missing ActiveCaptureContext for uid=\(uid)")
-            return
-        }
-        let frameIndex = ctx.receivedFrameIndex
-        ctx.receivedFrameIndex += 1
-        activeCaptures[uid] = ctx
-        captureLock.unlock()
-
-        let ext = photo.isRawPhoto ? "dng" : "jpg"
-        let frameName: String
-        var requestedBracketEV: Double? = nil
-        if !ctx.bracketSteps.isEmpty {
-            if frameIndex < ctx.bracketSteps.count {
-                requestedBracketEV = ctx.bracketSteps[frameIndex].evOffset
-            }
-            let evTag = requestedBracketEV.map { String(format: "%+.1fEV", $0).replacingOccurrences(of: "+", with: "p").replacingOccurrences(of: "-", with: "m") } ?? "b\(frameIndex)"
-            frameName = String(format: "frame_%02d_%@.%@", frameIndex, evTag, ext)
-        } else {
-            frameName = "frame_00.\(ext)"
-        }
-
-        let fileURL = ctx.folderURL.appendingPathComponent(frameName)
-        do {
-            try dngData.write(to: fileURL, options: .atomic)
-        } catch {
-            logger.log(.error, "Photo", "Failed writing \(frameName): \(error.localizedDescription)")
-            return
-        }
-
-        var actualISO: Double? = nil
-        var actualDur: Double? = nil
-        var actualAperture: Double? = ctx.metadata.aperture
-
-        if let manual = photo.bracketSettings as? AVCaptureManualExposureBracketedStillImageSettings {
-            actualISO = Double(manual.iso)
-            actualDur = manual.exposureDuration.seconds
-        }
-
-        if let exif = photo.metadata[kCGImagePropertyExifDictionary as String] as? [String: Any] {
-            if let t = exif[kCGImagePropertyExifExposureTime as String] as? Double {
-                actualDur = t
-            }
-            if let isos = exif[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber], let firstISO = isos.first {
-                actualISO = firstISO.doubleValue
-            }
-            if let fnum = exif[kCGImagePropertyExifFNumber as String] as? Double {
-                actualAperture = fnum
-            }
-        }
-
-        let frameEV100: Double? = {
-            guard let ap = actualAperture, let dur = actualDur, let iso = actualISO else { return nil }
-            return CaptureMath.ev100(aperture: ap, exposureDurationSeconds: dur, iso: iso)
-        }()
-
-        var embeddedDepthSummary: DepthSampleSummary? = nil
-        if let embeddedDepth = photo.depthData {
-            let (summary, rawBytes) = Self.extractDepthStats(from: embeddedDepth, timestampSeconds: photo.timestamp.seconds)
-            embeddedDepthSummary = summary
-            if let bytes = rawBytes {
-                let dURL = ctx.folderURL.appendingPathComponent("frame_\(frameIndex)_embedded_depth_\(summary.width)x\(summary.height)_float32.bin")
-                try? bytes.write(to: dURL, options: .atomic)
-            }
-            logger.log(.lidar, "Photo", "Embedded photo.depthData RECEIVED! \(summary.width)x\(summary.height) center=\(summary.centerMeters ?? -1)m")
-        }
-
-        let dims = photo.isRawPhoto ? photo.resolvedSettings.rawPhotoDimensions : photo.resolvedSettings.photoDimensions
-        let dimsStr = "\(dims.width)x\(dims.height)"
-
-        let frameMeta = CapturedFrameMetadata(
-            filename: frameName,
-            isRawPhoto: photo.isRawPhoto,
-            isBayerRAW: ctx.isBayerRequest && photo.isRawPhoto,
-            isAppleProRAW: ctx.isProRAWRequest && photo.isRawPhoto,
-            pixelFormatFourCC: CaptureMath.fourCCString(ctx.requestedRawPixelFormat),
-            pixelFormatCode: ctx.requestedRawPixelFormat,
-            fileSizeBytes: dngData.count,
-            bracketIndex: ctx.bracketSteps.isEmpty ? nil : frameIndex,
-            requestedBracketEV: requestedBracketEV,
-            actualISO: actualISO,
-            actualExposureDurationSeconds: actualDur,
-            aperture: actualAperture,
-            ev100: frameEV100,
-            embeddedDepthPresent: embeddedDepthSummary != nil,
-            embeddedDepthSummary: embeddedDepthSummary,
-            dngDimensions: dimsStr
-        )
-
-        captureLock.lock()
-        activeCaptures[uid]?.metadata.frames.append(frameMeta)
-        captureLock.unlock()
-
-        let mb = Double(dngData.count) / (1024.0 * 1024.0)
-        logger.log(
-            .raw,
-            "Saved",
-            String(format: "%@ (%.2f MB, %@, raw=%@, fmt=%@, embeddedDepth=%@)", frameName, mb, dimsStr, photo.isRawPhoto ? "yes" : "no", frameMeta.pixelFormatFourCC, embeddedDepthSummary != nil ? "YES" : "no")
-        )
-    }
-
-    func photoOutput(
-        _ output: AVCapturePhotoOutput,
-        didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
-        error: Error?
-    ) {
-        let uid = resolvedSettings.uniqueID
-        captureLock.lock()
-        let context = activeCaptures.removeValue(forKey: uid)
-        captureLock.unlock()
-
-        if let error = error {
-            logger.log(.error, "Capture", "didFinishCaptureFor error: \(error.localizedDescription)")
-        }
-
-        if let ctx = context {
-            let metaURL = ctx.folderURL.appendingPathComponent("metadata.json")
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            if let data = try? encoder.encode(ctx.metadata) {
-                try? data.write(to: metaURL, options: .atomic)
-            }
-
-            let count = ctx.metadata.frames.count
-            let totalMB = Double(ctx.metadata.frames.reduce(0) { $0 + $1.fileSizeBytes }) / (1024.0 * 1024.0)
-            let doneMsg = String(format: "Đã lưu %d DNG (%.1f MB) -> Files/FilmApp/Captures/%@", count, totalMB, ctx.folderURL.lastPathComponent)
-            logger.log(.info, "Done", doneMsg)
-
-            DispatchQueue.main.async {
-                self.isCapturing = false
-                self.statusBanner = String(format: "Lưu xong %d file (%.1f MB)", count, totalMB)
-                if let err = error {
-                    self.lastError = err.localizedDescription
-                }
-            }
-            refreshSavedCaptures()
-        } else {
-            DispatchQueue.main.async {
-                self.isCapturing = false
-            }
+        if let snap = Self.extractDepthSnapshot(from: depthData, mediaTime: CACurrentMediaTime()) {
+            setLatestDepth(snap)
         }
     }
 }

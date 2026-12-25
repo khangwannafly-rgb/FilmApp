@@ -1,88 +1,130 @@
-# Hướng dẫn build & cài FilmApp lên iPhone 13 Pro từ Windows (không cần Mac)
+# Hướng dẫn cài đặt và build app iOS từ Windows (không cần Mac)
 
-Hướng dẫn từng bước cho người mới làm iOS: đẩy code lên GitHub -> dùng GitHub Actions (máy Mac đám mây) build file `.ipa` chưa ký -> dùng **Sideloadly** trên Windows ký bằng Apple ID miễn phí và cài lên iPhone 13 Pro.
+Tài liệu này viết cho người **chưa từng phát triển iOS**, sử dụng máy tính **Windows** và **iPhone 13 Pro**, theo luồng chính:
 
----
+`Viết code trên Windows` → `Push lên GitHub` → `GitHub Actions (macOS) build IPA chưa ký` → `Tải IPA về Windows` → `Ký & cài lên iPhone bằng Sideloadly`
 
-## 1. Hạn mức phút macOS miễn phí trên GitHub Actions
-
-- **Repo Private (GitHub Free):** Có gói dùng thử miễn phí **\$12/tháng** (tương đương 2.000 phút Linux chuẩn giá \$0.006/phút). Runner **macOS chuẩn** có giá **\$0.062/phút** (~10,3x Linux), tức khoảng **~193 phút macOS miễn phí/tháng** (mỗi lần chạy làm tròn lên theo phút nguyên).
-- **Repo Public:** Runner chuẩn (gồm cả `macos-15`) được **miễn phí** (không trừ vào gói \$12).
-- **Lưu ý tiết kiệm phút:** Workflow chỉ chạy thủ công (`workflow_dispatch`), không tự chạy mỗi lần `git push`. Hãy gom nhiều sửa đổi rồi mới bấm chạy 1 lần.
-- **Bảo mật:** Không đưa Apple ID, mật khẩu hay file cấu hình nhạy cảm vào repo.
+> **Nguyên tắc bảo mật:** Không bao giờ đưa Apple ID, mật khẩu Apple ID, mã 2FA hay file chứng chỉ cá nhân lên GitHub hoặc vào cấu hình CI. Việc ký app chỉ diễn ra cục bộ trên máy Windows của bạn thông qua Sideloadly.
 
 ---
 
-## 2. Tạo repo GitHub và đẩy code từ Windows
+## Phần 1. Chuẩn bị phần mềm trên Windows (chỉ làm 1 lần)
 
-1. Tạo tài khoản/đăng nhập tại https://github.com -> bấm **New repository** (đặt tên ví dụ `FilmApp`, chọn Private hoặc Public).
-2. Mở **PowerShell** tại thư mục `d:\FilmApp` và gắn remote (thay `<USER>` bằng tên GitHub của bạn):
+### 1.1. Cài trình điều khiển kết nối iPhone (bắt buộc cho Sideloadly)
+Sideloadly cần trình điều khiển (driver) của Apple bản cài đặt truyền thống (**không** dùng bản Microsoft Store):
+
+1. Cài **iTunes** bản Win64 trực tiếp từ Apple:
+   - Tải tại: https://www.apple.com/itunes/download/win64
+2. Cài **iCloud for Windows** bản không qua Store (nếu Sideloadly báo thiếu thành phần anisette/Apple Application Support):
+   - Link tải thường có sẵn ngay trên trang chủ của Sideloadly.
+3. Khởi động lại máy tính sau khi cài xong.
+
+### 1.2. Cài Sideloadly trên Windows
+1. Tải **Sideloadly (64-bit Windows)** từ trang chính thức: https://sideloadly.io/
+2. Cài đặt như phần mềm Windows thông thường.
+3. Cắm cáp USB từ iPhone 13 Pro vào máy Windows:
+   - Mở khóa màn hình iPhone.
+   - Khi iPhone hỏi **"Tin cậy máy tính này?" (Trust This Computer?)** → bấm **Tin cậy (Trust)** và nhập mật mã iPhone.
+   - Mở **Sideloadly**, kiểm tra ô **iDevice** đã hiện tên iPhone 13 Pro của bạn.
+
+### 1.3. Bật Chế độ nhà phát triển (Developer Mode) trên iPhone 13 Pro
+(Yêu cầu bắt buộc từ iOS 16 trở lên để chạy app tự ký)
+1. Mở **Cài đặt (Settings)** → **Quyền riêng tư & Bảo mật (Privacy & Security)**.
+2. Kéo xuống gần cuối, chọn **Chế độ nhà phát triển (Developer Mode)**.
+3. Gạt bật **Chế độ nhà phát triển** → iPhone sẽ yêu cầu **Khởi động lại (Restart)**.
+4. Sau khi máy khởi động lại, xác nhận **Bật (Turn On)** và nhập mật mã máy.
+
+*(Lưu ý: Nếu mục Developer Mode chưa xuất hiện trong Cài đặt, hãy thử cài app lần đầu bằng Sideloadly trước — sau khi Sideloadly đẩy app vào máy, mục này sẽ tự hiện ra).*
+
+---
+
+## Phần 2. Đẩy code và Build file `.ipa` trên GitHub Actions
+
+### 2.1. Tiết kiệm phút build miễn phí trên GitHub Actions (cập nhật 2026)
+- **Nếu kho chứa (repository) là Public:** Runner macOS tiêu chuẩn được **miễn phí không giới hạn**.
+- **Nếu kho chứa là Private (GitHub Free):** Bạn có quỹ miễn phí tương đương **2.000 phút Linux/tháng** (tín dụng ~\$12/tháng), nhưng runner **macOS** tốn **gấp ~10 lần** (\$0.062/phút so với \$0.006/phút của Linux) → thực tế chỉ chạy được khoảng **194–200 phút macOS mỗi tháng**, và mỗi job bị làm tròn lên phút nguyên.
+- Vì lý do này, workflow của dự án (`.github/workflows/build-ios.yml`):
+  - **Chỉ chạy khi bạn bấm thủ công (`workflow_dispatch`)**, KHÔNG tự chạy mỗi khi `git push`.
+  - Gộp toàn bộ bước sinh project, test và đóng gói IPA vào **1 job duy nhất** và có **cache** để giảm tối đa thời gian chạy.
+  - Luôn chạy kiểm tra tĩnh trên Windows (`python scripts/verify_phase0.py`) và gom xong các thay đổi rồi mới bấm build.
+
+### 2.2. Các bước chạy build và tải IPA
+1. Đẩy commit mới nhất lên GitHub từ PowerShell:
    ```powershell
-   git remote add origin https://github.com/<USER>/FilmApp.git
-   git branch -M main
-   git push -u origin main
+   git push origin main
    ```
-3. Đăng nhập GitHub khi cửa sổ Git Credential Manager hiện ra.
+2. Mở trình duyệt vào repo GitHub của bạn → bấm tab **Actions**.
+3. Ở cột bên trái, chọn workflow **"Build iOS Unsigned IPA (Phase 0)"**.
+4. Bấm nút **Run workflow** (góc phải):
+   - Nhánh: `main`.
+   - Tùy chọn `run_unit_tests`: chọn `true` (chạy nhanh XCTest trên Simulator trước khi build) hoặc `false` nếu muốn tiết kiệm tối đa phút build.
+   - Bấm nút xanh **Run workflow**.
+5. Chờ khoảng 3–6 phút cho đến khi dấu tích xanh xuất hiện.
+6. Bấm vào lần chạy vừa xong, kéo xuống mục **Artifacts**, tải về file **`FilmApp-Phase0-unsigned-ipa.zip`**.
+7. Giải nén file `.zip` trên Windows để lấy file **`FilmApp-Phase0-unsigned.ipa`**.
 
 ---
 
-## 3. Build file `.ipa` chưa ký trên GitHub Actions
+## Phần 3. Ký và cài đặt lên iPhone 13 Pro bằng Sideloadly
 
-1. Mở repo trên trình duyệt -> chọn tab **Actions**.
-2. Ở cột trái, chọn **Build Unsigned iOS IPA**.
-3. Bấm nút **Run workflow** -> giữ `configuration = Release` -> bấm **Run workflow**.
-4. Chờ khoảng 2–4 phút cho lần chạy đầu tiên (lần sau nhanh hơn nhờ cache).
-5. Khi chạy xong:
-   - Nếu **thành công (dấu tích xanh)**: kéo xuống mục **Artifacts**, tải **FilmApp-Phase0-unsigned-ipa** rồi giải nén lấy file `FilmApp-Phase0-unsigned.ipa`.
-   - Nếu **lỗi (dấu X đỏ)**: mở mục **Summary** trên trang chạy đó (hoặc tải artifact **error-summary**) để copy phần lỗi ngắn gửi lại cho trợ lý; không cần tải log đầy đủ.
+1. Kết nối iPhone 13 Pro với Windows bằng cáp USB (đã mở khóa màn hình).
+2. Mở **Sideloadly**:
+   - **iDevice:** xác nhận đúng iPhone 13 Pro.
+   - **IPA:** kéo thả hoặc bấm chọn file `FilmApp-Phase0-unsigned.ipa`.
+   - **Apple ID:** nhập địa chỉ email Apple ID miễn phí của bạn (khuyên dùng một Apple ID phụ nếu bạn muốn tách biệt, hoặc dùng Apple ID chính).
+   - **Advanced Options:** **KHÔNG thay đổi Bundle ID** (mặc định đang cố định là `com.khang.filmapp` trong `project.yml`). Không bật "Change bundle ID".
+3. Bấm nút **Start**.
+4. Nhập mật khẩu Apple ID và mã xác thực 2 yếu tố (2FA) khi Sideloadly yêu cầu.
+5. Chờ Sideloadly báo **Done**.
 
----
-
-## 4. Chuẩn bị máy tính Windows (chỉ làm 1 lần)
-
-Sideloadly cần trình điều khiển Apple bản **cài trực tiếp từ Apple**, KHÔNG dùng bản tải từ Microsoft Store:
-
-1. Nếu máy đã cài **iTunes** hoặc **iCloud** từ Microsoft Store, gỡ bỏ trước.
-2. Tải và cài **iTunes (bản web 64-bit)** và **iCloud (bản web)** từ link hướng dẫn trên trang chủ Sideloadly (https://sideloadly.io).
-3. Tải và cài **Sideloadly (64-bit)** từ https://sideloadly.io.
-4. Cắm iPhone 13 Pro vào máy tính bằng cáp Lightning -> mở khóa iPhone -> bấm **Tin cậy (Trust)** máy tính này. Mở iTunes kiểm tra xem máy tính đã nhận iPhone chưa (sau đó có thể đóng iTunes).
+### Tin cậy nhà phát triển trên iPhone (chỉ làm lần đầu)
+1. Mở **Cài đặt (Settings)** → **Cài đặt chung (General)** → **Quản lý VPN & Thiết bị (VPN & Device Management)**.
+2. Dưới mục **Ứng dụng nhà phát triển (Developer App)**, chạm vào email Apple ID của bạn.
+3. Bấm **Tin cậy "..." (Trust)** → xác nhận **Tin cậy**.
+4. Quay ra màn hình chính và mở **FilmApp**.
 
 ---
 
-## 5. Cài `.ipa` lên iPhone 13 Pro bằng Sideloadly
+## Phần 4. Hạn 7 ngày của Apple ID miễn phí & Bảo toàn dữ liệu
 
-1. Mở **Sideloadly**.
-2. Mục **iDevice**: kiểm tra đã hiện iPhone 13 Pro của bạn.
-3. Mục **IPA**: kéo thả hoặc chọn file `FilmApp-Phase0-unsigned.ipa` vừa tải.
-4. Mục **Apple ID**: nhập Apple ID miễn phí của bạn (khuyến nghị dùng một Apple ID phụ nếu muốn tách riêng, nhưng phải dùng **cùng một Apple ID** cho các lần cài lại sau này để không mất dữ liệu app).
-5. **Giữ nguyên Bundle ID:** Không đổi `com.filmapp.camera` (đã cố định sẵn trong `project.yml`) để các lần cài đè sau 7 ngày vẫn giữ nguyên ảnh/dữ liệu trong app.
-6. Bấm **Start** -> nhập mật khẩu Apple ID và mã xác thực 2 bước (2FA) nếu được hỏi -> chờ đến khi hiện **Done**.
+Khi dùng Apple ID miễn phí, chứng chỉ ký app có hiệu lực đúng **7 ngày**. Sau 7 ngày, bấm vào icon app sẽ bị văng ra ngay.
 
----
+### Cách gia hạn KHÔNG mất ảnh / cuộn phim:
+1. **TUYỆT ĐỐI KHÔNG XÓA APP** trên iPhone.
+2. Cắm iPhone vào Windows, mở Sideloadly, chọn lại file `.ipa` (cũ hoặc bản cập nhật mới) với **cùng Apple ID** và **cùng Bundle ID (`com.khang.filmapp`)**, rồi bấm **Start** để cài đè.
+3. Toàn bộ ảnh DNG, cuộn phim và nhật ký trong thư mục `Documents` của app sẽ được giữ nguyên.
+4. *(Tùy chọn)* Có thể bật tính năng **Wi-Fi Refresh** trong Sideloadly để tự gia hạn khi iPhone và máy Windows chung mạng Wi-Fi.
 
-## 6. Bật Chế độ nhà phát triển (Developer Mode) & Tin cậy chứng chỉ trên iPhone
-
-Lần đầu cài app sideload trên iOS 16+:
-
-1. **Tin cậy chứng chỉ:** Mở **Cài đặt (Settings) > Cài đặt chung (General) > Quản lý VPN & Thiết bị (VPN & Device Management)** -> chạm vào email Apple ID của bạn -> bấm **Tin cậy (Trust)**.
-2. **Bật Developer Mode:** Mở **Cài đặt > Quyền riêng tư & Bảo mật (Privacy & Security) > Chế độ nhà phát triển (Developer Mode)** -> gạt bật -> khởi động lại iPhone -> xác nhận bật lại khi máy lên nguồn.
-3. Quay ra màn hình chính và mở **FilmApp**, cấp quyền **Camera** khi được hỏi.
+### Sao lưu an toàn trước khi cài lại:
+- Trong app, vào tab **Kho chụp (Captures)** → bấm **Xuất sao lưu (Export Backup)** để lưu gói sao lưu vào app **Tệp (Files)** (hoặc chuyển ra máy Windows).
+- Nếu buộc phải gỡ app và cài mới, chỉ cần mở app mới → bấm **Nhập sao lưu (Import Backup)** để khôi phục lại dữ liệu.
 
 ---
 
-## 7. Gia hạn sau 7 ngày (giới hạn Apple ID miễn phí)
+## Phần 5. Lấy file DNG và Log từ iPhone sang Windows
 
-- Chứng chỉ từ Apple ID miễn phí hết hạn sau **7 ngày** (khi hết hạn, mở app sẽ bị văng ngay).
-- **Cách gia hạn không mất dữ liệu:** Không xóa app trên iPhone. Cắm cáp (hoặc dùng Wi-Fi refresh của Sideloadly), mở Sideloadly và cài đè file `.ipa` bằng **cùng Apple ID** và **cùng Bundle ID**. Mọi ảnh DNG và dữ liệu trong `Documents` vẫn giữ nguyên.
+App đã bật chia sẻ thư mục chuẩn của iOS (`UIFileSharingEnabled` & `LSSupportsOpeningDocumentsInPlace`), nên mọi dữ liệu đều hiện trực tiếp trên điện thoại và có thể lấy bằng **2 cách**:
+
+### Cách 1: Dùng app Tệp (Files) ngay trên iPhone
+1. Mở app **Tệp (Files)** → **Duyệt (Browse)** → **Trên iPhone của tôi (On My iPhone)** → **FilmApp**.
+2. Bên trong có hai thư mục:
+   - `Captures/` — mỗi lần chụp là một thư mục con chứa file `.dng`, `metadata.json`, và file depth (`.depth.bin`, `.depth.png`) nếu có.
+   - `Logs/` — file log văn bản (`filmapp.log`) và `device_capabilities.json`.
+3. Bạn có thể xem, chia sẻ hoặc nén thư mục gửi sang máy tính.
+
+### Cách 2: Chép thẳng qua cáp USB sang Windows (nhanh nhất cho file DNG lớn)
+1. Cắm iPhone vào Windows, mở **iTunes** (hoặc **Apple Devices**).
+2. Chọn biểu tượng chiếc iPhone → mục **Chia sẻ tệp (File Sharing)** ở cột trái → chọn **FilmApp**.
+3. Chọn thư mục `Captures` hoặc `Logs` → bấm **Lưu (Save...)** để chép thẳng vào máy Windows (ví dụ vào thư mục `d:\FilmApp\captures\`).
 
 ---
 
-## 8. Lấy ảnh DNG, JSON & Log từ iPhone về Windows
+## Phần 6. Khắc phục lỗi thường gặp
 
-Mọi file app lưu đều bật `UIFileSharingEnabled`:
-
-- **Cách 1 (trực tiếp trên iPhone):** Mở ứng dụng **Tệp (Files) > Trên iPhone của tôi (On My iPhone) > FilmApp**.
-  - `Captures/` chứa từng thư mục ảnh (`.dng`, `metadata.json`, file LiDAR `.bin` nếu có) và file `device_capabilities_*.json` từ nút **Probe All**.
-  - `Logs/` chứa file log `.log.txt`.
-  - Bạn cũng có thể bấm nút **Lưu vào Tệp / Files** hoặc **Chia sẻ / Share** ngay trong tab **Tệp / Files** và tab **Logs** của app.
-- **Cách 2 (copy nhanh qua cáp USB sang Windows):** Mở **iTunes** -> biểu tượng iPhone -> **Chia sẻ tệp (File Sharing)** -> chọn **FilmApp** -> chọn thư mục `Captures` hoặc `Logs` -> bấm **Lưu (Save...)** về `d:\FilmApp\captures\` để dùng cho Phase 1 trên Windows.
+| Triệu chứng | Nguyên nhân & Cách xử lý |
+| :--- | :--- |
+| Sideloadly báo `Guru Meditation` / `Anisette failed` | Thiếu iTunes/iCloud bản cài trực tiếp (không phải bản Microsoft Store). Gỡ bản Store, cài bản tải từ apple.com rồi khởi động lại Windows |
+| Sideloadly báo `Maximum number of apps for free development profiles` | Apple ID miễn phí chỉ cho phép tối đa **3 app** tự ký cùng lúc (và 10 App ID mỗi 7 ngày). Xóa bớt app sideload khác không dùng |
+| Mở app trên iPhone báo *"Developer Mode Required"* | Làm lại bước **1.3** để bật Chế độ nhà phát triển và khởi động lại iPhone |
+| App mở lên nhưng đen màn hình camera | Vào **Cài đặt → FilmApp → Camera** kiểm tra đã cấp quyền chưa; vào tab **Chẩn đoán (Diagnostics)** xuất file log gửi lại |
+| GitHub Actions build lỗi | Bấm vào job bị đỏ trên tab Actions, tải Artifact build log (nếu có) hoặc chép đoạn lỗi màu đỏ trong bước `Build unsigned iOS app` gửi lại để sửa một lượt rồi mới chạy build tiếp |

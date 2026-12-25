@@ -1,325 +1,346 @@
+import AVFoundation
 import Foundation
 
-public enum CameraChoice: String, CaseIterable, Identifiable, Codable {
-    case ultraWide = "ultrawide"
-    case wide = "wide"
-    case telephoto = "telephoto"
-    case lidarWide = "lidar_wide"
+// MARK: - Physical Cameras & Modes
+
+public enum PhysicalLens: String, CaseIterable, Codable, Identifiable {
+    case ultraWide = "ultrawide_13mm"
+    case wide = "wide_26mm"
+    case telephoto = "tele_77mm"
+    case lidarWide = "lidar_wide_26mm"
 
     public var id: String { rawValue }
 
-    public var shortLabel: String {
+    public var localizationKey: String {
         switch self {
-        case .ultraWide: return "0.5x"
-        case .wide: return "1x"
-        case .telephoto: return "3x"
-        case .lidarWide: return "LiDAR"
+        case .ultraWide: return "camera.lens.ultrawide"
+        case .wide: return "camera.lens.wide"
+        case .telephoto: return "camera.lens.tele"
+        case .lidarWide: return "camera.lens.lidar_wide"
         }
     }
 
-    public var displayName: String {
+    public var nominalFocalLengthMM: Double {
         switch self {
-        case .ultraWide: return "0.5x Ultra Wide (13mm)"
-        case .wide: return "1x Wide (26mm)"
-        case .telephoto: return "3x Telephoto (77mm)"
-        case .lidarWide: return "LiDAR + Wide"
+        case .ultraWide: return 13.0
+        case .wide, .lidarWide: return 26.0
+        case .telephoto: return 77.0
         }
+    }
+
+    public var nominalAperture: Double {
+        switch self {
+        case .ultraWide: return 1.8
+        case .wide, .lidarWide: return 1.5
+        case .telephoto: return 2.8
+        }
+    }
+
+    public var deviceType: AVCaptureDevice.DeviceType {
+        switch self {
+        case .ultraWide: return .builtInUltraWideCamera
+        case .wide: return .builtInWideAngleCamera
+        case .telephoto: return .builtInTelephotoCamera
+        case .lidarWide: return .builtInLiDARDepthCamera
+        }
+    }
+
+    public var isPhysicalSingleCamera: Bool {
+        self != .lidarWide
     }
 }
 
-public enum CaptureMode: String, CaseIterable, Identifiable, Codable {
-    case bayerSingle = "bayer_raw"
-    case bayerBracket = "bayer_bracket"
+public enum CaptureMode: String, CaseIterable, Codable, Identifiable {
+    case bayerRAW = "bayer_raw"
+    case lidarRAWProbe = "lidar_raw_probe"
     case proRAW = "proraw"
+    case hdrCompare = "hdr_compare"
 
     public var id: String { rawValue }
 
-    public var displayName: String {
+    public var localizationKey: String {
         switch self {
-        case .bayerSingle: return "Bayer RAW"
-        case .bayerBracket: return "Bayer Bracket"
-        case .proRAW: return "ProRAW"
+        case .bayerRAW: return "mode.bayer_raw"
+        case .lidarRAWProbe: return "mode.lidar_raw"
+        case .proRAW: return "mode.proraw"
+        case .hdrCompare: return "mode.hdr_compare"
         }
     }
 }
 
-public struct BracketStepSpec: Equatable, Codable {
-    public let evOffset: Double
-    public let exposureDurationSeconds: Double
-    public let iso: Double
-    public let clamped: Bool
-
-    public init(evOffset: Double, exposureDurationSeconds: Double, iso: Double, clamped: Bool) {
-        self.evOffset = evOffset
-        self.exposureDurationSeconds = exposureDurationSeconds
-        self.iso = iso
-        self.clamped = clamped
-    }
+public enum DepthCaptureStrategy: String, Codable {
+    case none
+    case directEmbeddedWithRAW = "direct_embedded_with_raw"
+    case sequentialHandoffLiDARToWideBayer = "sequential_handoff_lidar_to_wide_bayer"
+    case unavailable = "unavailable"
 }
 
-public enum CaptureMath {
-    public static func ev100(aperture: Double, exposureDurationSeconds: Double, iso: Double) -> Double? {
-        guard aperture > 0, exposureDurationSeconds > 0, iso > 0 else { return nil }
-        return log2((aperture * aperture) / exposureDurationSeconds) - log2(iso / 100.0)
-    }
+// MARK: - FourCC & Exposure Math (SPEC Section 7)
 
-    public static func fourCCString(_ code: UInt32) -> String {
+public enum FourCCFormatter {
+    public static func string(from code: OSType) -> String {
         let bytes: [UInt8] = [
             UInt8((code >> 24) & 0xFF),
             UInt8((code >> 16) & 0xFF),
             UInt8((code >> 8) & 0xFF),
             UInt8(code & 0xFF)
         ]
-        if bytes.allSatisfy({ $0 >= 32 && $0 <= 126 }) {
-            return String(bytes: bytes, encoding: .ascii) ?? String(format: "0x%08X", code)
+        let isPrintable = bytes.allSatisfy { $0 >= 32 && $0 <= 126 }
+        if isPrintable, let text = String(bytes: bytes, encoding: .ascii) {
+            return text
         }
         return String(format: "0x%08X", code)
     }
+}
 
-    public static func computeManualBracket(
-        baseDurationSeconds: Double,
-        baseISO: Double,
-        evOffsets: [Double],
-        minDurationSeconds: Double,
-        maxDurationSeconds: Double,
-        minISO: Double,
-        maxISO: Double
-    ) -> [BracketStepSpec] {
-        let safeMinDur = max(minDurationSeconds, 1e-7)
-        let safeMaxDur = max(maxDurationSeconds, safeMinDur)
-        let safeMinISO = max(minISO, 1.0)
-        let safeMaxISO = max(maxISO, safeMinISO)
-
-        let clampedBaseDur = min(max(baseDurationSeconds, safeMinDur), safeMaxDur)
-        let clampedBaseISO = min(max(baseISO, safeMinISO), safeMaxISO)
-
-        return evOffsets.map { ev in
-            let factor = pow(2.0, ev)
-            let desiredDur = clampedBaseDur * factor
-            let actualDur = min(max(desiredDur, safeMinDur), safeMaxDur)
-            let remainingFactor = desiredDur / actualDur
-            let desiredISO = clampedBaseISO * remainingFactor
-            let actualISO = min(max(desiredISO, safeMinISO), safeMaxISO)
-
-            let achievedFactor = (actualDur / clampedBaseDur) * (actualISO / clampedBaseISO)
-            let achievedEV = log2(max(achievedFactor, 1e-12))
-            let wasClamped = abs(achievedEV - ev) > 0.05
-
-            return BracketStepSpec(
-                evOffset: ev,
-                exposureDurationSeconds: actualDur,
-                iso: actualISO,
-                clamped: wasClamped
-            )
-        }
+public enum ExposureMath {
+    /// SPEC Section 7:
+    /// EV100_canh = log2(N_dt^2 / t_dt) - log2(ISO_dt / 100)
+    /// If the current frame has a non-zero exposureTargetOffset (stops above/below meter target),
+    /// subtracting it yields the true metered scene EV100 (optional; pass 0 for raw frame EV100).
+    public static func ev100Scene(
+        aperture: Double,
+        exposureDurationSeconds: Double,
+        iso: Double,
+        exposureTargetOffset: Double = 0.0
+    ) -> Double {
+        guard aperture > 0, exposureDurationSeconds > 0, iso > 0 else { return 0.0 }
+        let rawEV100 = log2((aperture * aperture) / exposureDurationSeconds) - log2(iso / 100.0)
+        return rawEV100 - exposureTargetOffset
     }
 
-    public static func makeCaptureFolderName(date: Date, camera: CameraChoice, mode: CaptureMode) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone.current
-        formatter.dateFormat = "yyyyMMdd_HHmmss_SSS"
-        return "\(formatter.string(from: date))_\(camera.rawValue)_\(mode.rawValue)"
+    /// SPEC Section 7:
+    /// delta_stop = EV100_canh + log2(ISO_phim / 100) - log2(N^2 / t)
+    /// delta_stop > 0 means overexposure.
+    public static func deltaStop(
+        ev100Scene: Double,
+        filmISO: Double,
+        virtualAperture: Double,
+        virtualShutterSeconds: Double
+    ) -> Double {
+        guard filmISO > 0, virtualAperture > 0, virtualShutterSeconds > 0 else { return 0.0 }
+        return ev100Scene + log2(filmISO / 100.0) - log2((virtualAperture * virtualAperture) / virtualShutterSeconds)
     }
 
-    public static func formatShutter(_ seconds: Double) -> String {
-        guard seconds > 0 else { return "--" }
-        if seconds >= 0.5 {
-            return String(format: "%.2fs", seconds)
+    /// Returns metered shutter speed (seconds) recommended by the camera's light meter for a given dial ISO and aperture.
+    /// SPEC Section 7 & 10: dial ISO affects only the light meter; doubling dial ISO halves shutter time -> -1 stop on true film.
+    public static func meteredShutterSeconds(
+        ev100Scene: Double,
+        dialISO: Double,
+        aperture: Double
+    ) -> Double {
+        guard dialISO > 0, aperture > 0 else { return 1.0 / 60.0 }
+        let targetEV = ev100Scene + log2(dialISO / 100.0)
+        return (aperture * aperture) / pow(2.0, targetEV)
+    }
+}
+
+// MARK: - Telemetry & Capture Metadata
+
+public struct ExposureTelemetry: Codable, Equatable {
+    public let aperture: Double
+    public let exposureDurationSeconds: Double
+    public let iso: Double
+    public let exposureTargetOffset: Double
+    public let exposureTargetBias: Double
+    public let lensPosition: Double
+    public let ev100Scene: Double
+
+    public init(
+        aperture: Double,
+        exposureDurationSeconds: Double,
+        iso: Double,
+        exposureTargetOffset: Double,
+        exposureTargetBias: Double,
+        lensPosition: Double
+    ) {
+        self.aperture = aperture
+        self.exposureDurationSeconds = exposureDurationSeconds
+        self.iso = iso
+        self.exposureTargetOffset = exposureTargetOffset
+        self.exposureTargetBias = exposureTargetBias
+        self.lensPosition = lensPosition
+        self.ev100Scene = ExposureMath.ev100Scene(
+            aperture: aperture,
+            exposureDurationSeconds: exposureDurationSeconds,
+            iso: iso,
+            exposureTargetOffset: exposureTargetOffset
+        )
+    }
+
+    public var formattedShutter: String {
+        guard exposureDurationSeconds > 0 else { return "--" }
+        if exposureDurationSeconds >= 0.5 {
+            return String(format: "%.2fs", exposureDurationSeconds)
         }
-        let denom = max(1, Int((1.0 / seconds).rounded()))
+        let denom = max(1, Int(round(1.0 / exposureDurationSeconds)))
         return "1/\(denom)s"
     }
 }
 
-public struct DepthSampleSummary: Codable, Equatable {
-    public let timestampSeconds: Double
+public struct DepthMetadata: Codable, Equatable {
+    public let strategy: DepthCaptureStrategy
     public let width: Int
     public let height: Int
-    public let centerMeters: Double?
-    public let minMeters: Double?
-    public let maxMeters: Double?
-    public let validPixelFraction: Double
-    public let accuracy: String
-    public let quality: String
-    public let isFiltered: Bool
+    public let pixelFormatFourCC: String
+    public let centerDistanceMeters: Double?
+    public let minDistanceMeters: Double?
+    public let maxDistanceMeters: Double?
+    public let handoffLatencyMs: Double?
+    public let rawDepthFileName: String?
+    public let previewImageFileName: String?
+    public let notes: String?
 
     public init(
-        timestampSeconds: Double,
+        strategy: DepthCaptureStrategy,
         width: Int,
         height: Int,
-        centerMeters: Double?,
-        minMeters: Double?,
-        maxMeters: Double?,
-        validPixelFraction: Double,
-        accuracy: String,
-        quality: String,
-        isFiltered: Bool
+        pixelFormatFourCC: String,
+        centerDistanceMeters: Double?,
+        minDistanceMeters: Double?,
+        maxDistanceMeters: Double?,
+        handoffLatencyMs: Double?,
+        rawDepthFileName: String?,
+        previewImageFileName: String?,
+        notes: String?
     ) {
-        self.timestampSeconds = timestampSeconds
+        self.strategy = strategy
         self.width = width
         self.height = height
-        self.centerMeters = centerMeters
-        self.minMeters = minMeters
-        self.maxMeters = maxMeters
-        self.validPixelFraction = validPixelFraction
-        self.accuracy = accuracy
-        self.quality = quality
-        self.isFiltered = isFiltered
+        self.pixelFormatFourCC = pixelFormatFourCC
+        self.centerDistanceMeters = centerDistanceMeters
+        self.minDistanceMeters = minDistanceMeters
+        self.maxDistanceMeters = maxDistanceMeters
+        self.handoffLatencyMs = handoffLatencyMs
+        self.rawDepthFileName = rawDepthFileName
+        self.previewImageFileName = previewImageFileName
+        self.notes = notes
     }
 }
 
-public struct CapturedFrameMetadata: Codable {
-    public let filename: String
-    public let isRawPhoto: Bool
+public struct CapturedFrameRecord: Codable, Equatable, Identifiable {
+    public let id: String
+    public let fileName: String
+    public let fileSizeBytes: Int64
+    public let rawFormatFourCC: String
     public let isBayerRAW: Bool
     public let isAppleProRAW: Bool
-    public let pixelFormatFourCC: String
-    public let pixelFormatCode: UInt32
-    public let fileSizeBytes: Int
-    public let bracketIndex: Int?
-    public let requestedBracketEV: Double?
-    public let actualISO: Double?
-    public let actualExposureDurationSeconds: Double?
-    public let aperture: Double?
-    public let ev100: Double?
+    public let width: Int
+    public let height: Int
+    public let requestedEvOffset: Double
+    public let exposure: ExposureTelemetry
     public let embeddedDepthPresent: Bool
-    public let embeddedDepthSummary: DepthSampleSummary?
-    public let dngDimensions: String?
 
     public init(
-        filename: String,
-        isRawPhoto: Bool,
+        id: String = UUID().uuidString,
+        fileName: String,
+        fileSizeBytes: Int64,
+        rawFormatFourCC: String,
         isBayerRAW: Bool,
         isAppleProRAW: Bool,
-        pixelFormatFourCC: String,
-        pixelFormatCode: UInt32,
-        fileSizeBytes: Int,
-        bracketIndex: Int?,
-        requestedBracketEV: Double?,
-        actualISO: Double?,
-        actualExposureDurationSeconds: Double?,
-        aperture: Double?,
-        ev100: Double?,
-        embeddedDepthPresent: Bool,
-        embeddedDepthSummary: DepthSampleSummary?,
-        dngDimensions: String?
+        width: Int,
+        height: Int,
+        requestedEvOffset: Double,
+        exposure: ExposureTelemetry,
+        embeddedDepthPresent: Bool
     ) {
-        self.filename = filename
-        self.isRawPhoto = isRawPhoto
+        self.id = id
+        self.fileName = fileName
+        self.fileSizeBytes = fileSizeBytes
+        self.rawFormatFourCC = rawFormatFourCC
         self.isBayerRAW = isBayerRAW
         self.isAppleProRAW = isAppleProRAW
-        self.pixelFormatFourCC = pixelFormatFourCC
-        self.pixelFormatCode = pixelFormatCode
-        self.fileSizeBytes = fileSizeBytes
-        self.bracketIndex = bracketIndex
-        self.requestedBracketEV = requestedBracketEV
-        self.actualISO = actualISO
-        self.actualExposureDurationSeconds = actualExposureDurationSeconds
-        self.aperture = aperture
-        self.ev100 = ev100
+        self.width = width
+        self.height = height
+        self.requestedEvOffset = requestedEvOffset
+        self.exposure = exposure
         self.embeddedDepthPresent = embeddedDepthPresent
-        self.embeddedDepthSummary = embeddedDepthSummary
-        self.dngDimensions = dngDimensions
     }
 }
 
-public struct CaptureSessionMetadata: Codable {
-    public let capturedAtISO8601: String
+public struct CaptureSessionMetadata: Codable, Equatable, Identifiable {
+    public let id: String
+    public let folderName: String
+    public let createdAt: Date
+    public let appVersion: String
     public let deviceModel: String
     public let systemVersion: String
-    public let cameraChoice: String
-    public let deviceLocalizedName: String
-    public let captureMode: String
-    public let requestedEVBias: Double
-    public let requestedEmbeddedDepth: Bool
-    public let embeddedDepthAttemptResult: String
-    public let meterISO: Double
-    public let meterExposureDurationSeconds: Double
-    public let aperture: Double
-    public let meterEV100: Double?
-    public let lensPosition: Double
-    public let whiteBalanceGains: [Double]
-    public let lidarStreamSummaryAtShutter: DepthSampleSummary?
-    public let lidarTimeDeltaMs: Double?
-    public let lidarRawFile: String?
-    public var frames: [CapturedFrameMetadata]
-    public var warnings: [String]
+    public let requestedLens: PhysicalLens
+    public let actualDeviceType: String
+    public let actualDeviceUniqueID: String
+    public let mode: CaptureMode
+    public let frames: [CapturedFrameRecord]
+    public let depth: DepthMetadata?
+    public let notes: [String]
 
     public init(
-        capturedAtISO8601: String,
+        id: String = UUID().uuidString,
+        folderName: String,
+        createdAt: Date = Date(),
+        appVersion: String,
         deviceModel: String,
         systemVersion: String,
-        cameraChoice: String,
-        deviceLocalizedName: String,
-        captureMode: String,
-        requestedEVBias: Double,
-        requestedEmbeddedDepth: Bool,
-        embeddedDepthAttemptResult: String,
-        meterISO: Double,
-        meterExposureDurationSeconds: Double,
-        aperture: Double,
-        meterEV100: Double?,
-        lensPosition: Double,
-        whiteBalanceGains: [Double],
-        lidarStreamSummaryAtShutter: DepthSampleSummary?,
-        lidarTimeDeltaMs: Double?,
-        lidarRawFile: String?,
-        frames: [CapturedFrameMetadata],
-        warnings: [String]
+        requestedLens: PhysicalLens,
+        actualDeviceType: String,
+        actualDeviceUniqueID: String,
+        mode: CaptureMode,
+        frames: [CapturedFrameRecord],
+        depth: DepthMetadata?,
+        notes: [String]
     ) {
-        self.capturedAtISO8601 = capturedAtISO8601
+        self.id = id
+        self.folderName = folderName
+        self.createdAt = createdAt
+        self.appVersion = appVersion
         self.deviceModel = deviceModel
         self.systemVersion = systemVersion
-        self.cameraChoice = cameraChoice
-        self.deviceLocalizedName = deviceLocalizedName
-        self.captureMode = captureMode
-        self.requestedEVBias = requestedEVBias
-        self.requestedEmbeddedDepth = requestedEmbeddedDepth
-        self.embeddedDepthAttemptResult = embeddedDepthAttemptResult
-        self.meterISO = meterISO
-        self.meterExposureDurationSeconds = meterExposureDurationSeconds
-        self.aperture = aperture
-        self.meterEV100 = meterEV100
-        self.lensPosition = lensPosition
-        self.whiteBalanceGains = whiteBalanceGains
-        self.lidarStreamSummaryAtShutter = lidarStreamSummaryAtShutter
-        self.lidarTimeDeltaMs = lidarTimeDeltaMs
-        self.lidarRawFile = lidarRawFile
+        self.requestedLens = requestedLens
+        self.actualDeviceType = actualDeviceType
+        self.actualDeviceUniqueID = actualDeviceUniqueID
+        self.mode = mode
         self.frames = frames
-        self.warnings = warnings
+        self.depth = depth
+        self.notes = notes
     }
 }
 
-public struct CameraCapabilityReport: Codable, Identifiable {
-    public var id: String { cameraChoice }
-    public let cameraChoice: String
+// MARK: - Hardware Probe Models
+
+public struct RawFormatDescriptor: Codable, Equatable {
+    public let code: UInt32
+    public let fourCC: String
+    public let isBayerRAW: Bool
+    public let isAppleProRAW: Bool
+}
+
+public struct CameraHardwareInfo: Codable, Equatable, Identifiable {
+    public var id: String { deviceTypeRaw }
+    public let label: String
+    public let deviceTypeRaw: String
     public let available: Bool
     public let localizedName: String?
-    public let activeFormatDimensions: String?
-    public let supportedMaxPhotoDimensions: [String]
+    public let lensAperture: Double?
     public let minISO: Double?
     public let maxISO: Double?
     public let minExposureSeconds: Double?
     public let maxExposureSeconds: Double?
-    public let lensAperture: Double?
-    public let bayerRAWFormats: [String]
+    public let activeDimensions: String?
     public let isAppleProRAWSupported: Bool
-    public let proRAWFormats: [String]
-    public let maxBracketedCapturePhotoCount: Int
     public let isDepthDataDeliverySupported: Bool
-    public let supportedDepthFormats: [String]
-    public let canAttachDepthDataOutputWithPhotoOutput: Bool
-    public let notes: [String]
+    public let supportedDepthFormatsCount: Int
+    public let maxBracketedCapturePhotoCount: Int
+    public let rawFormatsWithProRAWOff: [RawFormatDescriptor]
+    public let rawFormatsWithProRAWOn: [RawFormatDescriptor]
+    public let rawPlusDepthDirectAttemptResult: String
+    public let errorMessage: String?
 }
 
-public struct SavedCaptureItem: Identifiable {
-    public let id: String
-    public let url: URL
-    public let name: String
-    public let isDirectory: Bool
-    public let dngCount: Int
-    public let totalBytes: Int64
-    public let createdAt: Date
-    public let summaryText: String
+public struct HardwareProbeReport: Codable, Equatable {
+    public let timestamp: Date
+    public let deviceModel: String
+    public let systemVersion: String
+    public let isMultiCamSupported: Bool
+    public let wideAndLiDARMultiCamCompatible: Bool
+    public let wideAndLiDARMultiCamNote: String
+    public let cameras: [CameraHardwareInfo]
 }

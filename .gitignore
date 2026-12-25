@@ -1,26 +1,32 @@
-# Xcode & build outputs
+# Xcode & macOS
 *.xcodeproj/
 *.xcworkspace/
-build/
 DerivedData/
+build/
 *.ipa
+*.xcarchive
 *.dSYM.zip
 *.dSYM
-
-# Downloaded copyrighted vendor datasheets (re-download via official links in docs/PHASE0-RESEARCH.md)
-docs/datasheets/*.pdf
-
-# Captured sample DNGs / depth dumps
-captures/
-*.dng
-*.DNG
+.DS_Store
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
 .venv/
+venv/
 
-# OS / Editor
-.DS_Store
-Thumbs.db
+# Local captures, logs, and downloaded reference PDFs (user data)
+captures/
+*.dng
+*.DNG
+*.raw
+*.RAW
+*.tiff
+*.tif
+
+# IDE & OS
 .vscode/
+.idea/
+Thumbs.db
+desktop.ini

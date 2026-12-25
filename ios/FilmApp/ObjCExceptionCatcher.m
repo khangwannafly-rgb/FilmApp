@@ -2,19 +2,22 @@
 
 @implementation ObjCExceptionCatcher
 
-+ (BOOL)executeBlock:(NS_NOESCAPE void (^)(void))block error:(NSError * _Nullable * _Nullable)error {
++ (BOOL)tryBlock:(void (NS_NOESCAPE ^)(void))block error:(NSError * _Nullable * _Nullable)error {
     @try {
         block();
         return YES;
     } @catch (NSException *exception) {
         if (error != NULL) {
             NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
-            NSString *name = exception.name ?: @"NSException";
-            NSString *reason = exception.reason ?: @"Unknown reason";
-            userInfo[NSLocalizedDescriptionKey] = [NSString stringWithFormat:@"%@: %@", name, reason];
-            userInfo[@"ExceptionName"] = name;
-            userInfo[@"ExceptionReason"] = reason;
-            *error = [NSError errorWithDomain:@"com.filmapp.ObjCException" code:1 userInfo:userInfo];
+            userInfo[NSLocalizedDescriptionKey] = [NSString stringWithFormat:@"%@: %@",
+                                                   exception.name ?: @"NSException",
+                                                   exception.reason ?: @"Unknown Objective-C exception"];
+            if (exception.callStackSymbols.count > 0) {
+                userInfo[@"CallStack"] = [exception.callStackSymbols componentsJoinedByString:@"\n"];
+            }
+            *error = [NSError errorWithDomain:@"com.khang.filmapp.objc-exception"
+                                         code:-1
+                                     userInfo:userInfo];
         }
         return NO;
     }
