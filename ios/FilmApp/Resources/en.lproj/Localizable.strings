@@ -150,3 +150,22 @@
 "cal.pick_raw" = "Pick Phone Bayer RAW (DNG)";
 "cal.pick_scan" = "Pick Real Film Lab Scan";
 "cal.run_fit" = "Fit Calibration & Report ΔE2000";
+
+"ui.lens_carousel_title" = "Select Lens";
+"ui.lens_film_safe_hint" = "Changing lenses never affects the loaded film";
+"ui.blades" = "blades";
+"ui.lens_mounted" = "✓ MOUNTED";
+"ui.lens_mount_action" = "↺ MOUNT";
+"ui.film_carousel_title" = "Select Film Roll";
+"ui.filter_brand" = "Brand";
+"ui.filter_type" = "Type";
+"ui.slip_short" = "Slip";
+"ui.aperture_short" = "APERTURE";
+"ui.shutter_short" = "SHUTTER";
+"ui.focus_short" = "FOCUS";
+"ui.zoom_short" = "ZOOM";
+"ui.lens_short" = "LENS";
+"ui.film_short" = "FILM";
+"ui.no_film_short" = "LOAD FILM";
+"ui.section_camera_switches" = "Mechanical Switches";
+"ui.dof_preview" = "DOF Preview";

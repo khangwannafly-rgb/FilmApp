@@ -43,7 +43,7 @@ struct FilmAppMain: App {
                         Label(l10n.string("tab.diagnostics"), systemImage: "waveform.path.ecg")
                     }
             }
-            .tint(.orange)
+            .tint(ModernCameraTheme.accent)
             .onAppear {
                 let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
                 let stockCount = FilmProfileLibrary.shared.profiles.count

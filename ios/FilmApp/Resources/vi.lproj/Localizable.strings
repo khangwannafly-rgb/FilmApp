@@ -150,3 +150,22 @@
 "cal.pick_raw" = "Chọn ảnh Bayer RAW điện thoại (DNG)";
 "cal.pick_scan" = "Chọn bản scan phim thật cùng cảnh";
 "cal.run_fit" = "Chạy Fit & Tính ΔE2000 trước/sau";
+
+"ui.lens_carousel_title" = "Chọn Ống Kính";
+"ui.lens_film_safe_hint" = "Đổi ống kính không làm ảnh hưởng cuộn phim đang lắp";
+"ui.blades" = "lá";
+"ui.lens_mounted" = "✓ ĐANG GẮN";
+"ui.lens_mount_action" = "↺ XOAY LẮP";
+"ui.film_carousel_title" = "Chọn Cuộn Phim";
+"ui.filter_brand" = "Hãng";
+"ui.filter_type" = "Loại";
+"ui.slip_short" = "Tuột đầu";
+"ui.aperture_short" = "KHẨU";
+"ui.shutter_short" = "TỐC";
+"ui.focus_short" = "NÉT";
+"ui.zoom_short" = "ZOOM";
+"ui.lens_short" = "ỐNG KÍNH";
+"ui.film_short" = "CUỘN PHIM";
+"ui.no_film_short" = "LẮP PHIM";
+"ui.section_camera_switches" = "Công tắc cơ khí";
+"ui.dof_preview" = "Xem trước DOF";

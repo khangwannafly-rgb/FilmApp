@@ -2,13 +2,16 @@ import SwiftUI
 import UIKit
 
 // =============================================================================
-// Phase 2 + Smart Single-Screen Cockpit: Mechanical 35mm SLR Camera (SPEC §4)
-// Original industrial design — zero copied brand logos or shapes.
-// Natural optical viewfinder (NO film color preview), tap-to-spot-meter,
-// split-image & microprism with haptic snap, 95% coverage, mirror blackout,
-// M/A modes, 5 interchangeable lenses, tactile aperture/shutter/ISO/EC dials,
-// DOF preview, swipe advance lever, multiple exposure, 10s timer, Bulb release,
-// shutter lock, rotary rewind crank, back latch, and hot-shoe flash (GN24).
+// Modern UI (Mockup B — Tactile Dual-Axis): Mechanical 35mm SLR Camera
+// Complies with docs/spec/6-features.md §1 & docs/SPEC.md §4:
+// - Full-screen natural optical viewfinder (NEVER shows film color look!)
+// - Translucent glass panels, large clear numbers, ONE accent color (#F59E0B)
+// - Right-edge vertical slim gesture dial (Focus with helicoid steps & snap haptic)
+// - Bottom parallel slim gesture dials (Aperture & Shutter) — zero tab switching
+// - Swipeable card carousels for Lens & Film pickers
+// - Preserves 100% mechanical SLR rules: M/A, split-image + microprism, match-needle,
+//   DOF preview, lens cap, wind lever, Bulb, 10s timer, ME, lock, flash GN24,
+//   R-release + rotary rewind crank, camera back latch with permanent light leak.
 // =============================================================================
 
 public enum SLRExposureMode: String, CaseIterable {
@@ -16,13 +19,10 @@ public enum SLRExposureMode: String, CaseIterable {
     case aperturePriority = "A"
 }
 
-private enum FilmProcessFilter: String, CaseIterable, Identifiable {
-    case all
-    case c41
-    case e6
-    case bw
-
-    var id: String { rawValue }
+private enum SLROverlayMode {
+    case none
+    case lensCarousel
+    case filmCarousel
 }
 
 public struct SLRCameraView: View {
@@ -34,10 +34,10 @@ public struct SLRCameraView: View {
     @State private var activeLens: VirtualLensSpec = VirtualLensSpec.slrLenses[2] // 50mm f/1.4
     @State private var apertureIndex: Int = 2 // f/2.8
     @State private var shutterIndex: Int = 8  // 1/125s
+    @State private var focusStepIndex: Int = 11 // ~2.0m
     @State private var mode: SLRExposureMode = .manual
     @State private var dialISO: Double = 400
     @State private var exposureCompEV: Double = 0.0
-    @State private var focusDistanceM: Double = 2.0
     @State private var wasInFocus: Bool = false
 
     @State private var lensCapOn: Bool = false
@@ -51,12 +51,12 @@ public struct SLRCameraView: View {
     @State private var bulbElapsedSeconds: Double = 0.0
     @State private var mirrorBlackout: Bool = false
 
-    // Tap-to-meter reticle feedback
+    // Tap-to-spot-meter reticle feedback
     @State private var meterReticlePoint: CGPoint? = nil
     @State private var showMeterReticle: Bool = false
 
     // Film Advance Lever & Rewind State
-    @State private var leverDragProgress: Double = 0.0
+    @State private var leverDragOffset: CGFloat = 0
     @State private var rewindButtonPressed: Bool = false
     @State private var cameraBackOpen: Bool = false
 
@@ -65,25 +65,22 @@ public struct SLRCameraView: View {
     @State private var flashReady: Bool = true
     @State private var flashChargeProgress: Double = 1.0
 
-    // Sheets, Alerts & Toast
-    @State private var showingLoadRollSheet: Bool = false
+    // Modern Overlays, Deck Sheet, Alerts & Toast
+    @State private var activeOverlay: SLROverlayMode = .none
     @State private var showingMechanicalDeckSheet: Bool = false
     @State private var showingBackOpenAlert: Bool = false
     @State private var toastMessage: String? = nil
 
     private let shutterSpeeds: [(label: String, seconds: Double, isSync: Bool)] = [
-        ("B", 0.0, false), ("1", 1.0, false), ("1/2", 0.5, false), ("1/4", 0.25, false),
+        ("B", 0.0, false), ("1\"", 1.0, false), ("1/2", 0.5, false), ("1/4", 0.25, false),
         ("1/8", 0.125, false), ("1/15", 1.0 / 15.0, false), ("1/30", 1.0 / 30.0, false),
         ("1/60", 1.0 / 60.0, true), ("1/125", 1.0 / 125.0, false), ("1/250", 1.0 / 250.0, false),
         ("1/500", 1.0 / 500.0, false), ("1/1000", 1.0 / 1000.0, false)
     ]
 
     private let isoSteps: [Double] = [25, 32, 40, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 6400]
+    private let focusStopCount: Int = 24
     private let audio = MechanicalAudioHaptics.shared
-
-    private let brassAccent = Color(red: 0.96, green: 0.62, blue: 0.14)
-    private let chassisBg = Color(red: 0.06, green: 0.06, blue: 0.07)
-    private let panelBg = Color(red: 0.12, green: 0.12, blue: 0.14)
 
     public init(store: FilmRollStore, l10n: LanguageManager) {
         self.store = store
@@ -92,14 +89,27 @@ public struct SLRCameraView: View {
 
     private var activeRoll: FilmRoll? { store.activeRoll(for: .slrManual) }
 
-    private var activeProfile: FilmProfile? {
-        guard let id = activeRoll?.filmID else { return nil }
-        return FilmProfileLibrary.shared.profile(for: id)
-    }
-
     private var currentAperture: Double {
         let stops = activeLens.apertureStops
         return stops[min(apertureIndex, stops.count - 1)]
+    }
+
+    /// Logarithmic helicoid focus distance curve matching authentic 35mm SLR focus throws
+    private var focusDistanceM: Double {
+        let minD = activeLens.minFocusDistanceM
+        let maxD = 15.0
+        let t = Double(max(0, min(focusStopCount - 1, focusStepIndex))) / Double(focusStopCount - 1)
+        return minD * pow(maxD / minD, t)
+    }
+
+    private var focusReadoutText: String {
+        if focusStepIndex >= focusStopCount - 1 { return "∞" }
+        let d = focusDistanceM
+        return d < 1.0 ? String(format: "%.2fm", d) : String(format: "%.1fm", d)
+    }
+
+    private var isInFocus: Bool {
+        abs(focusDistanceM - cam.liveEstimatedDistanceM) < max(0.14, cam.liveEstimatedDistanceM * 0.09)
     }
 
     private var effectiveShutterSeconds: Double {
@@ -115,7 +125,6 @@ public struct SLRCameraView: View {
         return s > 0 ? s : max(0.5, bulbElapsedSeconds)
     }
 
-    /// Meter needle deflection in EV stops (0 = match-needle center, + = over, - = under)
     private var meterDeflectionEV: Double {
         let target = ExposureMath.deltaStop(
             ev100Scene: cam.liveEV100 - exposureCompEV,
@@ -141,19 +150,128 @@ public struct SLRCameraView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 8) {
-            topPlateHeader
-            opticalViewfinder
-            focusAndLensStrip
-            primaryExposureDials
-            quickMechanicalControlsStrip
-            Spacer(minLength: 2)
-            bottomThumbDeck
+        ZStack {
+            // LAYER 0: Full-Screen Natural Optical Viewfinder (NEVER applies film look!)
+            fullScreenOpticalViewfinder
+
+            // LAYER 1: Subtle Top & Bottom Gradient Scrims for High Legibility
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Color.black.opacity(0.68), Color.clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 120)
+                Spacer()
+                LinearGradient(colors: [Color.clear, Color.black.opacity(0.84)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 250)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
+            // LAYER 2: Left-Edge Slim Optical Match-Needle Meter
+            HStack {
+                leftVerticalExposureMeter
+                    .padding(.leading, 12)
+                Spacer()
+            }
+            .allowsHitTesting(false)
+
+            // LAYER 3: Right-Edge Slim Vertical Gesture Dial (Focus — Mockup B Dual-Axis!)
+            if activeOverlay == .none {
+                HStack {
+                    Spacer()
+                    SlimVerticalGestureDial(
+                        axisLabel: l10n.string("ui.focus_short"),
+                        readoutText: focusReadoutText,
+                        isAccentActive: isInFocus,
+                        itemCount: focusStopCount,
+                        selectedIndex: $focusStepIndex,
+                        tickSound: .apertureClick,
+                        stepPoints: 12,
+                        onIndexChanged: { _ in
+                            cam.applyManualFocus(distanceMeters: focusDistanceM, minFocusM: activeLens.minFocusDistanceM)
+                            let nowInFocus = isInFocus
+                            if nowInFocus && !wasInFocus {
+                                audio.play(.focusSnapTick)
+                            }
+                            wasInFocus = nowInFocus
+                        }
+                    )
+                    .frame(height: 230)
+                    .padding(.trailing, 10)
+                    .padding(.bottom, 64)
+                }
+            }
+
+            // LAYER 4: Top Minimal Glass HUD + Smart Contextual Pill + Bottom Dual-Axis Controls
+            VStack(spacing: 0) {
+                topMinimalHUD
+                    .padding(.horizontal, 14)
+                    .padding(.top, 8)
+
+                contextualSmartPill
+                    .padding(.top, 8)
+
+                Spacer()
+
+                if activeOverlay == .none {
+                    bottomDualAxisDeck
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 10)
+                }
+            }
+
+            // LAYER 5: Swipeable Lens / Film Card Carousel Overlay
+            if activeOverlay != .none {
+                Color.black.opacity(0.35)
+                    .ignoresSafeArea()
+                    .onTapGesture {
+                        withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                            activeOverlay = .none
+                        }
+                    }
+
+                VStack {
+                    Spacer()
+                    if activeOverlay == .lensCarousel {
+                        LensCarouselOverlay(
+                            lenses: VirtualLensSpec.slrLenses,
+                            activeLensID: activeLens.id,
+                            l10n: l10n,
+                            onSelect: { lens in
+                                selectLens(lens)
+                                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                                    activeOverlay = .none
+                                }
+                            },
+                            onClose: {
+                                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                                    activeOverlay = .none
+                                }
+                            }
+                        )
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 10)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else if activeOverlay == .filmCarousel {
+                        FilmCarouselOverlay(
+                            store: store,
+                            bodyType: .slrManual,
+                            l10n: l10n,
+                            onClose: {
+                                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                                    activeOverlay = .none
+                                }
+                            },
+                            onOpenRewindDeck: {
+                                showingMechanicalDeckSheet = true
+                            }
+                        )
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 10)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+            }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 6)
-        .padding(.bottom, 10)
-        .background(chassisBg.ignoresSafeArea())
+        .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear {
             if let roll = activeRoll {
@@ -169,9 +287,6 @@ public struct SLRCameraView: View {
         .onDisappear {
             cam.stop()
         }
-        .sheet(isPresented: $showingLoadRollSheet) {
-            LoadFilmSheet(store: store, bodyType: .slrManual, l10n: l10n)
-        }
         .sheet(isPresented: $showingMechanicalDeckSheet) {
             SLRMechanicalDeckSheet(
                 store: store,
@@ -184,22 +299,23 @@ public struct SLRCameraView: View {
                 flashMounted: $flashMounted,
                 flashReady: $flashReady,
                 flashChargeProgress: $flashChargeProgress,
+                shutterLocked: $shutterLocked,
+                selfTimerArmed: $selfTimerArmed,
+                multipleExposureArmed: $multipleExposureArmed,
+                dofPreviewActive: $dofPreviewActive,
+                lensCapOn: $lensCapOn,
                 rewindButtonPressed: $rewindButtonPressed,
                 cameraBackOpen: $cameraBackOpen,
                 isoSteps: isoSteps,
                 shutterSpeeds: shutterSpeeds,
-                onSelectLens: { lens in
-                    audio.play(.apertureClick)
-                    activeLens = lens
-                    apertureIndex = min(apertureIndex, lens.apertureStops.count - 1)
-                    focusDistanceM = max(focusDistanceM, lens.minFocusDistanceM)
-                    cam.switchPhysicalLens(lens.physicalLens, previewCropZoom: lens.cropZoomFactor)
-                },
+                onSelectLens: selectLens,
                 onBackLatchTap: handleBackLatchTap,
                 onLoadNewRollTap: {
                     showingMechanicalDeckSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                        showingLoadRollSheet = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) {
+                        withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                            activeOverlay = .filmCarousel
+                        }
                     }
                 },
                 onToast: showToast
@@ -213,237 +329,97 @@ public struct SLRCameraView: View {
                 audio.play(.backLatchOpen)
                 cameraBackOpen = true
                 let fogged = store.openCameraBackPrematurely(for: .slrManual)
-                showToast("LIGHT LEAK! \(fogged) frames fogged!")
+                showToast("LIGHT LEAK • \(fogged) exp")
             }
         } message: {
             Text(l10n.string("slr.back_warning_msg"))
         }
     }
 
-    // MARK: - 1. Compact Top Plate Header (Roll Status, Counter, Lens Cap, M/A)
+    // MARK: - Layer 0: Full-Screen Natural Optical Viewfinder
 
-    private var topPlateHeader: some View {
-        HStack(spacing: 8) {
-            // Film Canister & Frame Counter Pill
-            Button {
-                if activeRoll == nil {
-                    showingLoadRollSheet = true
-                } else {
-                    showingMechanicalDeckSheet = true
-                }
-            } label: {
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(canisterColor(for: activeProfile))
-                        .frame(width: 9, height: 9)
-
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(activeRoll?.filmDisplayName ?? l10n.string("slr.load_film"))
-                            .font(.caption.bold())
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-                        if let roll = activeRoll {
-                            GeometryReader { g in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.white.opacity(0.15))
-                                    Capsule()
-                                        .fill(rollNeedsRewind ? Color.red : brassAccent)
-                                        .frame(width: g.size.width * CGFloat(min(1.0, Double(roll.currentFrameIndex) / Double(max(1, roll.totalExposures)))))
-                                }
-                            }
-                            .frame(width: 82, height: 3)
-                        }
-                    }
-
-                    Text(activeRoll.map { "\($0.currentFrameIndex)/\($0.totalExposures)" } ?? "E")
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(Color.black)
-                        .foregroundColor(rollNeedsRewind ? .red : brassAccent)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(panelBg)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(activeRoll == nil ? brassAccent.opacity(0.75) : Color.white.opacity(0.12), lineWidth: 1))
-            }
-
-            Spacer(minLength: 4)
-
-            // Lens Cap Quick Toggle
-            Button {
-                audio.play(.lensCapToggle)
-                lensCapOn.toggle()
-            } label: {
-                Image(systemName: lensCapOn ? "circle.fill" : "circle.dashed")
-                    .font(.caption.bold())
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 7)
-                    .background(lensCapOn ? Color.red : panelBg)
-                    .foregroundColor(.white)
-                    .clipShape(Capsule())
-            }
-            .accessibilityLabel(lensCapOn ? l10n.string("slr.cap_on") : l10n.string("slr.cap_off"))
-
-            // Compact M / A Mode Switch
-            HStack(spacing: 2) {
-                ForEach(SLRExposureMode.allCases, id: \.self) { m in
-                    Button {
-                        audio.play(.shutterDialDetent)
-                        mode = m
-                    } label: {
-                        Text(m.rawValue)
-                            .font(.caption.monospaced().bold())
-                            .frame(width: 28, height: 26)
-                            .background(mode == m ? brassAccent : Color.clear)
-                            .foregroundColor(mode == m ? .black : .gray)
-                            .clipShape(Capsule())
-                    }
-                }
-            }
-            .padding(2)
-            .background(panelBg)
-            .clipShape(Capsule())
-        }
-    }
-
-    // MARK: - 2. Natural 95% Optical Viewfinder + Tap-to-Spot-Meter + Smart Guidance
-
-    private var opticalViewfinder: some View {
-        let dofDarkening = dofPreviewActive ? min(0.78, log2(max(1.0, currentAperture / activeLens.maxAperture)) * 0.14) : 0.0
+    private var fullScreenOpticalViewfinder: some View {
+        let dofDarkening = dofPreviewActive ? min(0.76, log2(max(1.0, currentAperture / activeLens.maxAperture)) * 0.14) : 0.0
         let focusErr = focusDistanceM - cam.liveEstimatedDistanceM
         let splitShiftPx = max(-14.0, min(14.0, focusErr * 8.0))
-        let inFocus = abs(focusErr) < max(0.12, cam.liveEstimatedDistanceM * 0.08)
+        let sharp = isInFocus
 
         return GeometryReader { geo in
             ZStack {
-                // Natural live camera preview (ZERO film color preview per SPEC Section 3!)
-                CameraPreviewView(session: cam.session)
+                CameraPreviewView(session: cam.session, videoGravity: .resizeAspectFill)
                     .scaleEffect(CGFloat(activeLens.cropZoomFactor))
+                    .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
 
-                // Tap-to-spot-meter layer
+                // Tap-to-spot-meter anywhere on viewfinder
                 Color.clear
                     .contentShape(Rectangle())
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onEnded { val in
-                                guard !lensCapOn else { return }
+                                guard !lensCapOn, activeOverlay == .none else { return }
                                 let pt = val.location
                                 let nx = max(0.05, min(0.95, pt.x / max(geo.size.width, 1)))
                                 let ny = max(0.05, min(0.95, pt.y / max(geo.size.height, 1)))
                                 cam.meterAtPoint(CGPoint(x: nx, y: ny))
                                 audio.play(.focusSnapTick)
                                 meterReticlePoint = pt
-                                withAnimation(.easeOut(duration: 0.15)) { showMeterReticle = true }
+                                withAnimation(.easeOut(duration: 0.14)) { showMeterReticle = true }
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                    withAnimation(.easeIn(duration: 0.25)) { showMeterReticle = false }
+                                    withAnimation(.easeIn(duration: 0.22)) { showMeterReticle = false }
                                 }
                             }
                     )
 
-                // DOF preview darkening
                 if dofDarkening > 0 {
                     Color.black.opacity(dofDarkening)
                         .allowsHitTesting(false)
                 }
 
-                // Matte ground-glass bezel (95% viewfinder coverage)
+                // Subtle 3:2 optical framing lines inside full-screen finder
                 RoundedRectangle(cornerRadius: 4)
-                    .stroke(Color.black.opacity(0.85), lineWidth: 10)
+                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 80)
+                    .padding(.bottom, 185)
                     .allowsHitTesting(false)
 
-                // Spot-meter tap reticle
+                // Tap spot-meter reticle (single accent color)
                 if showMeterReticle, let pt = meterReticlePoint {
                     Circle()
-                        .stroke(brassAccent, lineWidth: 1.5)
-                        .frame(width: 34, height: 34)
+                        .stroke(ModernCameraTheme.accent, lineWidth: 1.5)
+                        .frame(width: 38, height: 38)
                         .position(pt)
                         .allowsHitTesting(false)
                 }
 
-                // Microprism Collar + Split-Image Rangefinder Prism
+                // Optical Split-Image Prism & Microprism Collar
                 ZStack {
                     Circle()
-                        .strokeBorder(style: StrokeStyle(lineWidth: 1.8, dash: inFocus ? [] : [2, 2]))
-                        .foregroundColor(inFocus ? Color.green.opacity(0.8) : Color.white.opacity(0.8))
-                        .frame(width: 54, height: 54)
+                        .strokeBorder(style: StrokeStyle(lineWidth: 1.6, dash: sharp ? [] : [2, 2.5]))
+                        .foregroundColor(sharp ? ModernCameraTheme.accent : Color.white.opacity(0.75))
+                        .frame(width: 58, height: 58)
 
                     Rectangle()
-                        .fill(Color.white.opacity(0.7))
-                        .frame(width: 32, height: 1)
+                        .fill(Color.white.opacity(0.65))
+                        .frame(width: 36, height: 1)
 
                     VStack(spacing: 2) {
                         Rectangle()
-                            .fill(inFocus ? Color.green : Color.white.opacity(0.9))
-                            .frame(width: 2, height: 10)
+                            .fill(sharp ? ModernCameraTheme.accent : Color.white.opacity(0.92))
+                            .frame(width: 2, height: 11)
                             .offset(x: CGFloat(splitShiftPx))
                         Rectangle()
-                            .fill(inFocus ? Color.green : Color.white.opacity(0.9))
-                            .frame(width: 2, height: 10)
+                            .fill(sharp ? ModernCameraTheme.accent : Color.white.opacity(0.92))
+                            .frame(width: 2, height: 11)
                             .offset(x: CGFloat(-splitShiftPx))
                     }
                 }
+                .offset(y: -48)
                 .allowsHitTesting(false)
 
-                // Right-edge Match-Needle Optical Light Meter
-                HStack {
-                    Spacer()
-                    VStack(spacing: 4) {
-                        Text("+").font(.system(size: 10, weight: .bold)).foregroundColor(meterDeflectionEV > 0.4 ? .red : .white.opacity(0.5))
-                        ZStack {
-                            Rectangle().fill(Color.white.opacity(0.25)).frame(width: 2, height: 64)
-                            Circle().stroke(Color.green, lineWidth: 1.5).frame(width: 10, height: 10)
-                            Rectangle()
-                                .fill(abs(meterDeflectionEV) <= 0.35 ? Color.green : brassAccent)
-                                .frame(width: 14, height: 2.5)
-                                .offset(y: CGFloat(-meterDeflectionEV / 3.0 * 30.0))
-                        }
-                        Text("−").font(.system(size: 10, weight: .bold)).foregroundColor(meterDeflectionEV < -0.4 ? .red : .white.opacity(0.5))
-                        Text(abs(meterDeflectionEV) <= 0.25 ? "OK" : String(format: "%+.1f", meterDeflectionEV))
-                            .font(.system(size: 9, weight: .bold, design: .monospaced))
-                            .foregroundColor(abs(meterDeflectionEV) <= 0.35 ? .green : brassAccent)
-                    }
-                    .padding(.vertical, 6)
-                    .padding(.horizontal, 6)
-                    .background(Color.black.opacity(0.48))
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                    .padding(.trailing, 14)
-                }
-                .allowsHitTesting(false)
-
-                // Top Contextual Smart Guidance / Toast Pill
-                VStack {
-                    contextualSmartPill
-                        .padding(.top, 12)
-                    Spacer()
-                }
-
-                // Bottom Viewfinder LED Readout Bar
-                VStack {
-                    Spacer()
-                    HStack(spacing: 8) {
-                        Text("\(Int(activeLens.focalLengthMM))mm")
-                            .foregroundColor(.white.opacity(0.75))
-                        Text(String(format: "f/%.1f", currentAperture))
-                        Text(mode == .aperturePriority ? "A \(formatShutter(effectiveShutterSeconds))" : shutterSpeeds[shutterIndex].label)
-                            .foregroundColor(shutterSpeeds[shutterIndex].isSync && mode == .manual ? brassAccent : .green)
-                        Spacer()
-                        Text(String(format: "ISO %.0f  EC %+.1f", dialISO, exposureCompEV))
-                    }
-                    .font(.system(size: 11, weight: .bold, design: .monospaced))
-                    .foregroundColor(.green)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 5)
-                    .background(Color.black.opacity(0.5))
-                    .padding(.horizontal, 8)
-                    .padding(.bottom, 8)
-                }
-                .allowsHitTesting(false)
-
-                // Lens Cap Blackout or Mirror Blackout
+                // Lens Cap or Mirror Blackout
                 if lensCapOn || mirrorBlackout {
                     Color.black
                         .overlay(
@@ -455,60 +431,175 @@ public struct SLRCameraView: View {
                                     } label: {
                                         Label(l10n.string("slr.hint_cap_on"), systemImage: "circle.dashed")
                                             .font(.caption.monospaced().bold())
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 7)
-                                            .background(Color.white.opacity(0.15))
-                                            .foregroundColor(.white)
-                                            .clipShape(Capsule())
+                                            .padding(.horizontal, 14)
+                                            .padding(.vertical, 9)
+                                            .modernGlass(cornerRadius: 20, strong: true)
+                                            .foregroundColor(ModernCameraTheme.accent)
                                     }
                                 }
                             }
                         )
                 }
 
-                // Self-timer Countdown LED
                 if selfTimerRemaining > 0 {
-                    Text("\(selfTimerRemaining)s")
-                        .font(.system(size: 42, weight: .bold, design: .monospaced))
-                        .foregroundColor(.red)
-                        .padding(14)
-                        .background(Color.black.opacity(0.68))
-                        .clipShape(Circle())
+                    Text("\(selfTimerRemaining)")
+                        .font(.system(size: 56, weight: .bold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundColor(ModernCameraTheme.accent)
+                        .padding(24)
+                        .modernGlass(cornerRadius: 48, strong: true)
                 }
             }
         }
-        .aspectRatio(3.0 / 2.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.18), lineWidth: 1))
+        .ignoresSafeArea()
     }
+
+    // MARK: - Top Minimal Translucent HUD
+
+    private var topMinimalHUD: some View {
+        HStack(alignment: .center, spacing: 10) {
+            // Large Clear Exposure Counter + Film Info
+            Button {
+                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                    activeOverlay = activeRoll == nil ? .filmCarousel : .none
+                }
+                if activeRoll != nil {
+                    showingMechanicalDeckSheet = true
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(activeRoll.map { String(format: "%02d", $0.currentFrameIndex) } ?? "E")
+                        .font(.system(size: 24, weight: .bold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundColor(rollNeedsRewind ? ModernCameraTheme.accent : .white)
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(activeRoll?.filmDisplayName ?? l10n.string("ui.no_film_short"))
+                            .font(.caption.bold())
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text(activeRoll.map { "ISO \(Int(dialISO)) • \($0.currentFrameIndex)/\($0.totalExposures)" } ?? "35mm SLR")
+                            .font(.system(size: 10, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundColor(ModernCameraTheme.textSecondary)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .modernGlass(cornerRadius: 16)
+            }
+
+            Spacer()
+
+            // Quick Mode M / A + Live EV Readout + DOF / Deck Indicator
+            HStack(spacing: 6) {
+                Button {
+                    audio.play(.shutterDialDetent)
+                    mode = (mode == .manual) ? .aperturePriority : .manual
+                } label: {
+                    Text(mode.rawValue)
+                        .font(.system(size: 13, weight: .bold, design: .monospaced))
+                        .foregroundColor(ModernCameraTheme.accent)
+                        .frame(width: 30, height: 30)
+                        .modernGlass(cornerRadius: 15)
+                }
+
+                // Live EV deviation readout
+                Text(abs(meterDeflectionEV) <= 0.25 ? "EV 0.0" : String(format: "EV %+.1f", meterDeflectionEV))
+                    .font(.system(size: 11, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundColor(abs(meterDeflectionEV) <= 0.35 ? ModernCameraTheme.accent : .white)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 7)
+                    .modernGlass(cornerRadius: 15)
+
+                // Mechanical Deck & Accessories Button (Flash / Timer / ME / Lock / Rewind / Back)
+                Button {
+                    showingMechanicalDeckSheet = true
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: cameraBackOpen ? "rectangle.portrait.slash.fill" : "slider.horizontal.3")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(hasSecondaryModeActive ? ModernCameraTheme.accent : .white)
+                            .frame(width: 34, height: 30)
+                            .modernGlass(cornerRadius: 15)
+
+                        if hasSecondaryModeActive {
+                            Circle()
+                                .fill(ModernCameraTheme.accent)
+                                .frame(width: 6, height: 6)
+                                .offset(x: -2, y: 2)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var hasSecondaryModeActive: Bool {
+        flashMounted || selfTimerArmed || multipleExposureArmed || shutterLocked || dofPreviewActive || lensCapOn || cameraBackOpen
+    }
+
+    // MARK: - Left Slim Vertical Optical Meter
+
+    private var leftVerticalExposureMeter: some View {
+        let clampedNorm = max(-1.0, min(1.0, meterDeflectionEV / 2.5))
+        return VStack(spacing: 6) {
+            Text("+")
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .foregroundColor(meterDeflectionEV > 0.35 ? ModernCameraTheme.accent : ModernCameraTheme.textMuted)
+            ZStack {
+                Capsule()
+                    .fill(Color.white.opacity(0.18))
+                    .frame(width: 2.5, height: 92)
+                Rectangle()
+                    .fill(Color.white.opacity(0.7))
+                    .frame(width: 10, height: 1.5)
+                Circle()
+                    .fill(ModernCameraTheme.accent)
+                    .frame(width: 9, height: 9)
+                    .offset(y: CGFloat(-clampedNorm * 40.0))
+                    .animation(.interactiveSpring(response: 0.2, dampingFraction: 0.85), value: clampedNorm)
+            }
+            Text("−")
+                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .foregroundColor(meterDeflectionEV < -0.35 ? ModernCameraTheme.accent : ModernCameraTheme.textMuted)
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 7)
+        .modernGlass(cornerRadius: 16)
+        .padding(.bottom, 64)
+    }
+
+    // MARK: - Contextual Smart Guidance / Toast Pill
 
     @ViewBuilder
     private var contextualSmartPill: some View {
         if let err = cam.lastError {
             Text(err)
                 .font(.caption2.monospaced().bold())
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.red.opacity(0.85))
                 .foregroundColor(.white)
-                .clipShape(Capsule())
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .modernGlass(cornerRadius: 16, strong: true)
         } else if let toast = toastMessage {
             Text(toast)
                 .font(.caption2.monospaced().bold())
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.black.opacity(0.78))
-                .foregroundColor(brassAccent)
-                .clipShape(Capsule())
+                .foregroundColor(ModernCameraTheme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .modernGlass(cornerRadius: 16, strong: true)
         } else if activeRoll == nil {
             Button {
-                showingLoadRollSheet = true
+                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                    activeOverlay = .filmCarousel
+                }
             } label: {
                 Label(l10n.string("slr.hint_no_film"), systemImage: "film.fill")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(brassAccent)
+                    .font(.caption2.monospaced().bold())
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(ModernCameraTheme.accent)
                     .foregroundColor(.black)
                     .clipShape(Capsule())
             }
@@ -517,10 +608,10 @@ public struct SLRCameraView: View {
                 handleBackLatchTap()
             } label: {
                 Label(l10n.string("slr.hint_back_open"), systemImage: "rectangle.portrait.fill")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.green)
+                    .font(.caption2.monospaced().bold())
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(ModernCameraTheme.accent)
                     .foregroundColor(.black)
                     .clipShape(Capsule())
             }
@@ -532,10 +623,10 @@ public struct SLRCameraView: View {
                 showToast(l10n.string("slr.unloaded_to_lab"))
             } label: {
                 Label(l10n.string("slr.unload_roll"), systemImage: "tray.and.arrow.up.fill")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.green)
+                    .font(.caption2.monospaced().bold())
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(ModernCameraTheme.accent)
                     .foregroundColor(.black)
                     .clipShape(Capsule())
             }
@@ -544,322 +635,210 @@ public struct SLRCameraView: View {
                 showingMechanicalDeckSheet = true
             } label: {
                 Label(l10n.string("slr.hint_roll_full"), systemImage: "arrow.counterclockwise.circle.fill")
-                    .font(.caption2.bold())
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.red)
-                    .foregroundColor(.white)
+                    .font(.caption2.monospaced().bold())
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(ModernCameraTheme.accent)
+                    .foregroundColor(.black)
                     .clipShape(Capsule())
             }
         } else if let roll = activeRoll, !roll.isWound {
-            Label(l10n.string("slr.hint_wind_lever"), systemImage: "hand.draw.fill")
+            Label(l10n.string("slr.hint_wind_lever"), systemImage: "arrow.clockwise")
                 .font(.caption2.monospaced().bold())
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.black.opacity(0.68))
-                .foregroundColor(brassAccent)
-                .clipShape(Capsule())
+                .foregroundColor(ModernCameraTheme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .modernGlass(cornerRadius: 16)
         }
     }
 
-    // MARK: - 3. Tactile Manual Focus Ring + Live DOF + Bayonet Lens Quick Menu
+    // MARK: - Bottom Dual-Axis Translucent Deck (Aperture + Shutter Dials + Floating Thumb Dock)
 
-    private var focusAndLensStrip: some View {
-        let f = activeLens.focalLengthMM / 1000.0
-        let coc = 0.00003
-        let hyperfocal = (f * f) / (currentAperture * coc) + f
-        let nearM = (hyperfocal * focusDistanceM) / max(hyperfocal + (focusDistanceM - f), 0.01)
-        let farM = focusDistanceM >= hyperfocal ? Double.infinity : (hyperfocal * focusDistanceM) / max(hyperfocal - (focusDistanceM - f), 0.01)
-        let inFocus = abs(focusDistanceM - cam.liveEstimatedDistanceM) < max(0.12, cam.liveEstimatedDistanceM * 0.08)
+    private var bottomDualAxisDeck: some View {
+        let apertureText = currentAperture.truncatingRemainder(dividingBy: 1) == 0
+            ? String(format: "f/%.0f", currentAperture)
+            : String(format: "f/%.1f", currentAperture)
+        let shutterText = (mode == .aperturePriority)
+            ? "A \(formatShutter(effectiveShutterSeconds))"
+            : (shutterSpeeds[shutterIndex].isSync ? "\(shutterSpeeds[shutterIndex].label)⚡" : shutterSpeeds[shutterIndex].label)
 
-        return VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                // Instant 5-Lens Bayonet Picker Menu (0ms switch when sharing physical sensor!)
-                Menu {
-                    ForEach(VirtualLensSpec.slrLenses) { lens in
-                        Button {
-                            audio.play(.apertureClick)
-                            activeLens = lens
-                            apertureIndex = min(apertureIndex, lens.apertureStops.count - 1)
-                            focusDistanceM = max(focusDistanceM, lens.minFocusDistanceM)
-                            cam.switchPhysicalLens(lens.physicalLens, previewCropZoom: lens.cropZoomFactor)
-                        } label: {
-                            Label(lens.displayName, systemImage: lens.id == activeLens.id ? "checkmark" : "camera.aperture")
-                        }
+        return VStack(spacing: 10) {
+            // Dual Slim Horizontal Gesture Dials (always ready — zero tab switching!)
+            VStack(spacing: 7) {
+                SlimHorizontalGestureDial(
+                    label: l10n.string("ui.aperture_short"),
+                    valueText: apertureText,
+                    isAccentValue: true,
+                    itemCount: activeLens.apertureStops.count,
+                    selectedIndex: $apertureIndex,
+                    tickSound: .apertureClick,
+                    stepPoints: 22
+                )
+
+                SlimHorizontalGestureDial(
+                    label: l10n.string("ui.shutter_short"),
+                    valueText: shutterText,
+                    isAccentValue: shutterSpeeds[shutterIndex].isSync && mode == .manual,
+                    itemCount: shutterSpeeds.count,
+                    selectedIndex: $shutterIndex,
+                    tickSound: .shutterDialDetent,
+                    stepPoints: 20,
+                    onUserAdjust: {
+                        if mode != .manual { mode = .manual }
                     }
-                } label: {
-                    HStack(spacing: 3) {
-                        Text(activeLens.displayName)
-                            .font(.caption2.monospaced().bold())
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 8))
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(brassAccent.opacity(0.2))
-                    .foregroundColor(brassAccent)
-                    .clipShape(Capsule())
-                }
+                )
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .modernGlass(cornerRadius: 20)
 
-                Circle()
-                    .fill(inFocus ? Color.green : Color.gray.opacity(0.5))
-                    .frame(width: 6, height: 6)
-
-                Text(String(format: "%.2fm", focusDistanceM))
-                    .font(.caption2.monospaced().bold())
-                    .foregroundColor(inFocus ? .green : .white)
-
-                Spacer()
-
-                Text(farM.isInfinite ? String(format: "DOF %.1fm–∞", nearM) : String(format: "DOF %.1f–%.1fm", nearM, farM))
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(.cyan)
-
+            // Floating Thumb Dock: Lens Card | Advance + Shutter | Film Card
+            HStack(spacing: 10) {
+                // Left: Lens Carousel Trigger Card
                 Button {
                     audio.play(.apertureClick)
-                    dofPreviewActive.toggle()
+                    withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                        activeOverlay = .lensCarousel
+                    }
                 } label: {
-                    Text("DOF")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(dofPreviewActive ? Color.cyan : Color.white.opacity(0.14))
-                        .foregroundColor(dofPreviewActive ? .black : .white)
-                        .clipShape(Capsule())
-                }
-            }
-
-            Slider(value: $focusDistanceM, in: activeLens.minFocusDistanceM...12.0)
-                .tint(inFocus ? .green : brassAccent)
-                .onChange(of: focusDistanceM) { newVal in
-                    cam.applyManualFocus(distanceMeters: newVal, minFocusM: activeLens.minFocusDistanceM)
-                    let nowInFocus = abs(newVal - cam.liveEstimatedDistanceM) < max(0.12, cam.liveEstimatedDistanceM * 0.08)
-                    if nowInFocus && !wasInFocus {
-                        audio.play(.focusSnapTick)
-                    }
-                    wasInFocus = nowInFocus
-                }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(panelBg)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-    }
-
-    // MARK: - 4. Primary Tactile Dials (Aperture & Shutter — Always 1-Tap Visible)
-
-    private var primaryExposureDials: some View {
-        VStack(spacing: 6) {
-            // Aperture Ring
-            HStack(spacing: 6) {
-                Text("f/")
-                    .font(.caption2.monospaced().bold())
-                    .foregroundColor(brassAccent)
-                    .frame(width: 18, alignment: .leading)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 5) {
-                        ForEach(activeLens.apertureStops.indices, id: \.self) { idx in
-                            let stop = activeLens.apertureStops[idx]
-                            let selected = apertureIndex == idx
-                            Button {
-                                audio.play(.apertureClick)
-                                apertureIndex = idx
-                            } label: {
-                                Text(stop.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", stop) : String(format: "%.1f", stop))
-                                    .font(.caption2.monospaced().bold())
-                                    .frame(minWidth: 34, minHeight: 26)
-                                    .background(selected ? brassAccent : Color.black.opacity(0.65))
-                                    .foregroundColor(selected ? .black : .white)
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Shutter Speed Dial (1/60s Flash Sync highlighted)
-            HStack(spacing: 6) {
-                Text("T")
-                    .font(.caption2.monospaced().bold())
-                    .foregroundColor(mode == .aperturePriority ? .cyan : brassAccent)
-                    .frame(width: 18, alignment: .leading)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 5) {
-                        ForEach(shutterSpeeds.indices, id: \.self) { idx in
-                            let sp = shutterSpeeds[idx]
-                            let selected = shutterIndex == idx && mode == .manual
-                            Button {
-                                audio.play(.shutterDialDetent)
-                                shutterIndex = idx
-                                mode = .manual
-                            } label: {
-                                Text(sp.isSync ? "\(sp.label)⚡" : sp.label)
-                                    .font(.caption2.monospaced().bold())
-                                    .padding(.horizontal, 7)
-                                    .frame(minHeight: 26)
-                                    .background(selected ? (sp.isSync ? Color.red : Color.white) : Color.black.opacity(0.65))
-                                    .foregroundColor(selected ? .black : (sp.isSync ? brassAccent : (mode == .aperturePriority ? .gray : .white)))
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(panelBg)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-    }
-
-    // MARK: - 5. Compact Secondary Mechanical Controls Strip (1-Tap Chips)
-
-    private var quickMechanicalControlsStrip: some View {
-        HStack(spacing: 6) {
-            // ISO & EC quick badge -> opens precision Deck sheet
-            Button {
-                showingMechanicalDeckSheet = true
-            } label: {
-                HStack(spacing: 4) {
-                    Text("ISO \(Int(dialISO))")
-                    Text("•")
-                    Text(String(format: "%+.1f", exposureCompEV))
-                        .foregroundColor(exposureCompEV == 0 ? .gray : brassAccent)
-                }
-                .font(.system(size: 11, weight: .bold, design: .monospaced))
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(panelBg)
-                .foregroundColor(.white)
-                .clipShape(Capsule())
-            }
-
-            Spacer(minLength: 2)
-
-            compactIconToggle(icon: "bolt.fill", label: flashMounted ? (flashReady ? "GN24" : "\(Int(flashChargeProgress * 100))%") : nil, active: flashMounted, color: .yellow) {
-                audio.play(.apertureClick)
-                flashMounted.toggle()
-                if flashMounted && shutterSpeeds[shutterIndex].seconds < 1.0 / 60.0 && shutterSpeeds[shutterIndex].seconds > 0 {
-                    shutterIndex = 7 // snap to 1/60s X-sync
-                }
-            }
-
-            compactIconToggle(icon: "timer", label: selfTimerArmed ? "10s" : nil, active: selfTimerArmed, color: .cyan) {
-                audio.play(.shutterDialDetent)
-                selfTimerArmed.toggle()
-            }
-
-            compactIconToggle(icon: "square.stack.3d.down.right", label: multipleExposureArmed ? "ME" : nil, active: multipleExposureArmed, color: .purple) {
-                audio.play(.shutterDialDetent)
-                multipleExposureArmed.toggle()
-            }
-
-            compactIconToggle(icon: shutterLocked ? "lock.fill" : "lock.open", label: nil, active: shutterLocked, color: .red) {
-                audio.play(.shutterDialDetent)
-                shutterLocked.toggle()
-            }
-        }
-    }
-
-    // MARK: - 6. Pinned Bottom Ergonomic Thumb Deck (Advance Lever | Shutter | Deck/Rewind)
-
-    private var bottomThumbDeck: some View {
-        HStack(spacing: 12) {
-            // Left: Swipe Film Advance Lever (or 1-tap Rewind Deck when roll hits 36/36)
-            if rollNeedsRewind {
-                Button {
-                    showingMechanicalDeckSheet = true
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.counterclockwise")
-                        Text(l10n.string("slr.rewind_btn").uppercased())
-                    }
-                    .font(.caption.monospaced().bold())
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(Color.red.opacity(0.85))
-                    .foregroundColor(.white)
-                    .clipShape(Capsule())
-                }
-            } else {
-                GeometryReader { geo in
-                    let wound = activeRoll?.isWound == true
-                    ZStack(alignment: .leading) {
-                        Capsule()
-                            .fill(Color.black)
-                            .overlay(Capsule().stroke(wound ? Color.green.opacity(0.5) : brassAccent.opacity(0.6), lineWidth: 1))
-                        Capsule()
-                            .fill(wound ? Color.green.opacity(0.32) : brassAccent)
-                            .frame(width: max(40, geo.size.width * CGFloat(wound ? 1.0 : leverDragProgress)))
-                        Text(wound ? "✓ COCKED" : "WIND →")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(l10n.string("ui.lens_short"))
+                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                            .foregroundColor(ModernCameraTheme.textMuted)
+                        Text(activeLens.displayName)
                             .font(.caption.monospaced().bold())
-                            .foregroundColor(wound ? .green : .white)
-                            .frame(maxWidth: .infinity)
+                            .foregroundColor(.white)
+                            .lineLimit(1)
                     }
-                    .gesture(
-                        DragGesture(minimumDistance: 5)
-                            .onChanged { val in
-                                guard activeRoll?.isWound == false else { return }
-                                let p = max(0, min(1, Double(val.translation.width) / max(Double(geo.size.width) - 34.0, 1.0)))
-                                if Int(p * 4) > Int(leverDragProgress * 4) {
-                                    audio.play(.apertureClick)
-                                }
-                                leverDragProgress = p
+                    .padding(.horizontal, 12)
+                    .frame(minWidth: 94, minHeight: 52, alignment: .leading)
+                    .modernGlass(cornerRadius: 16)
+                }
+
+                Spacer(minLength: 4)
+
+                // Center: Tactile Advance Lever (Swipe or Tap) + Minimal Circular Shutter
+                HStack(spacing: 10) {
+                    if rollNeedsRewind {
+                        Button {
+                            showingMechanicalDeckSheet = true
+                        } label: {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(.black)
+                                .frame(width: 46, height: 46)
+                                .background(ModernCameraTheme.accent)
+                                .clipShape(Circle())
+                        }
+                    } else {
+                        let wound = activeRoll?.isWound == true
+                        ZStack {
+                            Circle()
+                                .fill(Color.clear)
+                                .frame(width: 46, height: 46)
+                                .modernGlass(cornerRadius: 23)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(wound ? ModernCameraTheme.accent.opacity(0.6) : ModernCameraTheme.accent, lineWidth: 1.5)
+                                )
+                            Image(systemName: wound ? "checkmark" : "arrow.clockwise")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundColor(wound ? .white : ModernCameraTheme.accent)
+                                .rotationEffect(.degrees(Double(leverDragOffset) * 2.5))
+                        }
+                        .onTapGesture {
+                            guard activeRoll?.isWound == false else { return }
+                            if store.windSLRFilm(for: .slrManual, multipleExposureActive: multipleExposureArmed) {
+                                audio.play(.windLeverRatchet)
                             }
-                            .onEnded { _ in
-                                if leverDragProgress >= 0.82 {
-                                    if store.windSLRFilm(for: .slrManual, multipleExposureActive: multipleExposureArmed) {
-                                        audio.play(.windLeverRatchet)
+                        }
+                        .gesture(
+                            DragGesture(minimumDistance: 6)
+                                .onChanged { val in
+                                    guard activeRoll?.isWound == false else { return }
+                                    leverDragOffset = max(0, min(60, val.translation.width))
+                                }
+                                .onEnded { val in
+                                    if val.translation.width >= 32, activeRoll?.isWound == false {
+                                        if store.windSLRFilm(for: .slrManual, multipleExposureActive: multipleExposureArmed) {
+                                            audio.play(.windLeverRatchet)
+                                        }
+                                    }
+                                    withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.8)) {
+                                        leverDragOffset = 0
                                     }
                                 }
-                                leverDragProgress = 0
+                        )
+                    }
+
+                    // Minimalist Single-Accent Shutter Button
+                    Button {
+                        handleShutterTap()
+                    } label: {
+                        ZStack {
+                            Circle()
+                                .stroke(shutterLocked ? Color.white.opacity(0.25) : (canFireShutter ? Color.white : Color.white.opacity(0.35)), lineWidth: 2.5)
+                                .frame(width: 68, height: 68)
+                            Circle()
+                                .fill(bulbActive ? Color.white : (canFireShutter ? ModernCameraTheme.accent : Color.white.opacity(0.18)))
+                                .frame(width: 56, height: 56)
+                            if bulbActive {
+                                Text(String(format: "%.1fs", bulbElapsedSeconds))
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .monospacedDigit()
+                                    .foregroundColor(.black)
+                            } else if shutterLocked {
+                                Image(systemName: "lock.fill")
+                                    .font(.caption.bold())
+                                    .foregroundColor(.white.opacity(0.75))
+                            } else if shutterSpeeds[shutterIndex].label == "B" && mode == .manual {
+                                Text("B")
+                                    .font(.system(size: 16, weight: .black, design: .monospaced))
+                                    .foregroundColor(.black)
                             }
-                    )
+                        }
+                    }
+                    .disabled(!canFireShutter && !bulbActive)
                 }
-                .frame(height: 48)
-            }
 
-            // Center: Large Mechanical Shutter Release
-            Button {
-                handleShutterTap()
-            } label: {
-                ZStack {
-                    Circle()
-                        .stroke(shutterLocked ? Color.red : (canFireShutter ? Color.white : Color.gray.opacity(0.5)), lineWidth: 3)
-                        .frame(width: 68, height: 68)
-                    Circle()
-                        .fill(bulbActive ? Color.red : (canFireShutter ? brassAccent : Color.gray.opacity(0.28)))
-                        .frame(width: 54, height: 54)
-                    Text(bulbActive ? String(format: "%.1fs", bulbElapsedSeconds) : (shutterSpeeds[shutterIndex].label == "B" && mode == .manual ? "BULB" : "●"))
-                        .font(.system(size: bulbActive ? 11 : 13, weight: .bold, design: .monospaced))
-                        .foregroundColor(.black)
-                }
-            }
-            .disabled(!canFireShutter && !bulbActive)
+                Spacer(minLength: 4)
 
-            // Right: Mechanical Deck, Back Latch & Rewind Crank Sheet Button
-            Button {
-                showingMechanicalDeckSheet = true
-            } label: {
-                VStack(spacing: 3) {
-                    Image(systemName: cameraBackOpen ? "rectangle.portrait.slash.fill" : "dial.medium.fill")
-                        .font(.title3)
-                    Text(l10n.string("slr.back_deck_btn"))
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                // Right: Film Carousel Trigger Card
+                Button {
+                    audio.play(.apertureClick)
+                    withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                        activeOverlay = .filmCarousel
+                    }
+                } label: {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(l10n.string("ui.film_short"))
+                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                            .foregroundColor(ModernCameraTheme.textMuted)
+                        Text(activeRoll?.filmDisplayName ?? l10n.string("ui.no_film_short"))
+                            .font(.caption.monospaced().bold())
+                            .foregroundColor(ModernCameraTheme.accent)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(minWidth: 94, minHeight: 52, alignment: .trailing)
+                    .modernGlass(cornerRadius: 16)
                 }
-                .frame(width: 64, height: 48)
-                .background(cameraBackOpen ? Color.red.opacity(0.8) : panelBg)
-                .foregroundColor(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.15), lineWidth: 1))
             }
         }
     }
 
     // MARK: - Actions
 
+    private func selectLens(_ lens: VirtualLensSpec) {
+        audio.play(.apertureClick)
+        activeLens = lens
+        apertureIndex = min(apertureIndex, lens.apertureStops.count - 1)
+        cam.switchPhysicalLens(lens.physicalLens, previewCropZoom: lens.cropZoomFactor)
+    }
+
     private func showToast(_ text: String) {
         toastMessage = text
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
             if toastMessage == text {
                 toastMessage = nil
             }
@@ -885,7 +864,6 @@ public struct SLRCameraView: View {
     }
 
     private func handleShutterTap() {
-        // Bulb Cable Release toggle (start / stop)
         if mode == .manual && shutterSpeeds[shutterIndex].label == "B" {
             if !bulbActive {
                 bulbActive = true
@@ -987,27 +965,9 @@ public struct SLRCameraView: View {
         if t >= 0.5 { return String(format: "%.1fs", t) }
         return "1/\(max(1, Int(round(1.0 / t))))"
     }
-
-    private func compactIconToggle(icon: String, label: String?, active: Bool, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.caption2.bold())
-                if let label = label {
-                    Text(label)
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                }
-            }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 6)
-            .background(active ? color : panelBg)
-            .foregroundColor(active ? .black : .white.opacity(0.85))
-            .clipShape(Capsule())
-        }
-    }
 }
 
-// MARK: - SLR Mechanical Deck, Lenses, ISO/EC, Flash & Rewind Crank Sheet
+// MARK: - SLR Mechanical Deck Sheet (Rewind Crank, Back Latch, ISO/EC, Switches, Flash GN24)
 
 private struct SLRMechanicalDeckSheet: View {
     @ObservedObject var store: FilmRollStore
@@ -1020,6 +980,11 @@ private struct SLRMechanicalDeckSheet: View {
     @Binding var flashMounted: Bool
     @Binding var flashReady: Bool
     @Binding var flashChargeProgress: Double
+    @Binding var shutterLocked: Bool
+    @Binding var selfTimerArmed: Bool
+    @Binding var multipleExposureArmed: Bool
+    @Binding var dofPreviewActive: Bool
+    @Binding var lensCapOn: Bool
     @Binding var rewindButtonPressed: Bool
     @Binding var cameraBackOpen: Bool
 
@@ -1039,7 +1004,7 @@ private struct SLRMechanicalDeckSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                // 1. Rewind Crank & Camera Back (top priority when shooting/unloading!)
+                // 1. Rewind Crank & Camera Back
                 Section(l10n.string("slr.section_rewind")) {
                     if let roll = activeRoll {
                         VStack(alignment: .leading, spacing: 10) {
@@ -1049,7 +1014,7 @@ private struct SLRMechanicalDeckSheet: View {
                                 Spacer()
                                 Text(String(format: "%.0f%%", roll.rewindProgress * 100))
                                     .font(.caption.monospaced().bold())
-                                    .foregroundColor(roll.isRewound ? .green : .orange)
+                                    .foregroundColor(ModernCameraTheme.accent)
                             }
 
                             Text(l10n.string("slr.rewind_hint"))
@@ -1065,25 +1030,24 @@ private struct SLRMechanicalDeckSheet: View {
                                         .font(.caption2.monospaced().bold())
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 9)
-                                        .background(rewindButtonPressed ? Color.orange : Color.gray.opacity(0.25))
+                                        .background(rewindButtonPressed ? ModernCameraTheme.accent : Color.gray.opacity(0.25))
                                         .foregroundColor(rewindButtonPressed ? .black : .primary)
                                         .clipShape(RoundedRectangle(cornerRadius: 8))
                                 }
                                 .buttonStyle(.plain)
 
-                                // Real Rotary Rewind Crank
                                 ZStack {
                                     Circle()
-                                        .stroke(rewindButtonPressed ? Color.orange : Color.gray.opacity(0.4), lineWidth: 2.5)
+                                        .stroke(rewindButtonPressed ? ModernCameraTheme.accent : Color.gray.opacity(0.4), lineWidth: 2.5)
                                         .frame(width: 60, height: 60)
                                     Circle()
                                         .trim(from: 0, to: CGFloat(roll.rewindProgress))
-                                        .stroke(Color.green, lineWidth: 4.5)
+                                        .stroke(ModernCameraTheme.accent, lineWidth: 4.5)
                                         .frame(width: 60, height: 60)
                                         .rotationEffect(.degrees(-90))
                                     Image(systemName: "arrow.clockwise")
                                         .font(.title3.bold())
-                                        .foregroundColor(rewindButtonPressed ? .orange : .gray)
+                                        .foregroundColor(rewindButtonPressed ? ModernCameraTheme.accent : .gray)
                                 }
                                 .gesture(
                                     DragGesture(minimumDistance: 2)
@@ -1118,8 +1082,8 @@ private struct SLRMechanicalDeckSheet: View {
                                         .font(.caption2.monospaced().bold())
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 9)
-                                        .background(cameraBackOpen ? Color.green : Color.red.opacity(0.85))
-                                        .foregroundColor(.white)
+                                        .background(cameraBackOpen ? ModernCameraTheme.accent : Color.white.opacity(0.16))
+                                        .foregroundColor(cameraBackOpen ? .black : .white)
                                         .clipShape(RoundedRectangle(cornerRadius: 8))
                                 }
                                 .buttonStyle(.plain)
@@ -1138,7 +1102,7 @@ private struct SLRMechanicalDeckSheet: View {
                                         .frame(maxWidth: .infinity)
                                 }
                                 .buttonStyle(.borderedProminent)
-                                .tint(.green)
+                                .tint(ModernCameraTheme.accent)
                             }
                         }
                         .padding(.vertical, 4)
@@ -1161,6 +1125,7 @@ private struct SLRMechanicalDeckSheet: View {
                         Button("−") { stepISO(-1) }.buttonStyle(.bordered)
                         Text(String(format: "%.0f", dialISO))
                             .font(.subheadline.monospaced().bold())
+                            .monospacedDigit()
                             .frame(minWidth: 46)
                         Button("+") { stepISO(1) }.buttonStyle(.bordered)
                         if let roll = activeRoll {
@@ -1170,7 +1135,7 @@ private struct SLRMechanicalDeckSheet: View {
                             }
                             .font(.caption2.bold())
                             .buttonStyle(.borderedProminent)
-                            .tint(.orange)
+                            .tint(ModernCameraTheme.accent)
                         }
                     }
 
@@ -1181,36 +1146,22 @@ private struct SLRMechanicalDeckSheet: View {
                         Button("−") { stepEC(-1.0 / 3.0) }.buttonStyle(.bordered)
                         Text(String(format: "%+.1f EV", exposureCompEV))
                             .font(.subheadline.monospaced().bold())
-                            .foregroundColor(.orange)
+                            .monospacedDigit()
+                            .foregroundColor(ModernCameraTheme.accent)
                             .frame(minWidth: 64)
                         Button("+") { stepEC(1.0 / 3.0) }.buttonStyle(.bordered)
                     }
                 }
 
-                // 3. 5 Interchangeable Bayonet Lenses
-                Section(l10n.string("slr.section_lens")) {
-                    ForEach(VirtualLensSpec.slrLenses) { lens in
-                        Button {
-                            onSelectLens(lens)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(lens.displayName)
-                                        .font(.subheadline.bold())
-                                        .foregroundColor(.primary)
-                                    Text(String(format: "Min %.2fm • Sensor: %@ (%.2fx)", lens.minFocusDistanceM, lens.physicalLens.rawValue, lens.cropZoomFactor))
-                                        .font(.caption2.monospaced())
-                                        .foregroundColor(.secondary)
-                                }
-                                Spacer()
-                                if lens.id == activeLens.id {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.orange)
-                                }
-                            }
-                        }
-                    }
+                // 3. Mechanical Switches (DOF, Lens Cap, 10s Timer, Multiple Exposure, Shutter Lock)
+                Section(l10n.string("ui.section_camera_switches")) {
+                    Toggle(l10n.string("ui.dof_preview"), isOn: $dofPreviewActive)
+                    Toggle(l10n.string("slr.cap_on"), isOn: $lensCapOn)
+                    Toggle("10s Self-Timer", isOn: $selfTimerArmed)
+                    Toggle("ME (Multiple Exposure)", isOn: $multipleExposureArmed)
+                    Toggle("Shutter Lock", isOn: $shutterLocked)
                 }
+                .tint(ModernCameraTheme.accent)
 
                 // 4. Hot-Shoe Flash GN24
                 Section(l10n.string("slr.section_flash")) {
@@ -1224,15 +1175,16 @@ private struct SLRMechanicalDeckSheet: View {
                             }
                         }
                     ))
+                    .tint(ModernCameraTheme.accent)
                     if flashMounted {
                         HStack {
                             Text(flashReady ? "READY ⚡" : String(format: "CHARGING %.0f%%", flashChargeProgress * 100))
                                 .font(.caption.monospaced().bold())
-                                .foregroundColor(flashReady ? .green : .orange)
+                                .foregroundColor(ModernCameraTheme.accent)
                             Spacer()
                             ProgressView(value: flashChargeProgress)
                                 .frame(width: 120)
-                                .tint(flashReady ? .green : .orange)
+                                .tint(ModernCameraTheme.accent)
                         }
                     }
                 }
@@ -1260,40 +1212,13 @@ private struct SLRMechanicalDeckSheet: View {
     }
 }
 
-// MARK: - Shared Smart Roll Loader Sheet (Filterable 16 Stocks with Canister Badges)
-
-private func canisterColor(for profile: FilmProfile?) -> Color {
-    guard let p = profile else { return Color.gray }
-    if p.isSlide { return Color.cyan }
-    if p.isBW { return Color(white: 0.78) }
-    if p.color_balance_kelvin.value < 4000 { return Color(red: 0.95, green: 0.35, blue: 0.32) }
-    if p.id.contains("fuji") { return Color.green }
-    return Color(red: 0.96, green: 0.68, blue: 0.16)
-}
+// MARK: - Compatibility Wrapper for LoadFilmSheet
 
 public struct LoadFilmSheet: View {
     @ObservedObject var store: FilmRollStore
     public let bodyType: CameraBodyType
     @ObservedObject var l10n: LanguageManager
     @Environment(\.dismiss) private var dismiss
-
-    @State private var filter: FilmProcessFilter = .all
-    @State private var selectedProfileID: String = "kodak_portra_400"
-    @State private var exposures: Int = 36
-    @State private var simulateLeaderSlip: Bool = false
-
-    private var allProfiles: [FilmProfile] { FilmProfileLibrary.shared.profiles }
-
-    private var filteredProfiles: [FilmProfile] {
-        switch filter {
-        case .all: return allProfiles
-        case .c41: return allProfiles.filter { !$0.isBW && !$0.isSlide }
-        case .e6: return allProfiles.filter { $0.isSlide }
-        case .bw: return allProfiles.filter { $0.isBW }
-        }
-    }
-
-    private var hasActiveRoll: Bool { store.activeRoll(for: bodyType) != nil }
 
     public init(store: FilmRollStore, bodyType: CameraBodyType, l10n: LanguageManager) {
         self.store = store
@@ -1302,96 +1227,13 @@ public struct LoadFilmSheet: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            Form {
-                if hasActiveRoll {
-                    Section {
-                        Label(l10n.string("roll.already_loaded"), systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
-                }
-
-                Section {
-                    Picker("Filter", selection: $filter) {
-                        Text("\(l10n.string("roll.filter_all")) (\(allProfiles.count))").tag(FilmProcessFilter.all)
-                        Text("C-41").tag(FilmProcessFilter.c41)
-                        Text("E-6").tag(FilmProcessFilter.e6)
-                        Text("B&W").tag(FilmProcessFilter.bw)
-                    }
-                    .pickerStyle(.segmented)
-                }
-
-                Section(l10n.string("roll.select_stock")) {
-                    ForEach(filteredProfiles) { profile in
-                        Button {
-                            MechanicalAudioHaptics.shared.play(.apertureClick)
-                            selectedProfileID = profile.id
-                        } label: {
-                            HStack(spacing: 10) {
-                                // Color-coded 35mm Canister Badge
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(canisterColor(for: profile))
-                                    .frame(width: 24, height: 32)
-                                    .overlay(
-                                        Text("\(Int(profile.dxISO))")
-                                            .font(.system(size: 8, weight: .black, design: .monospaced))
-                                            .foregroundColor(.black)
-                                    )
-
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(profile.display_name)
-                                        .foregroundColor(.primary)
-                                        .font(.subheadline.bold())
-                                    Text("\(profile.recommended_ei != nil ? "EI \(Int(profile.dxISO)) (ISO \(Int(profile.iso_true.value)))" : "ISO \(Int(profile.iso_true.value))") • \(profile.process.value) • \(Int(profile.color_balance_kelvin.value))K")
-                                        .font(.caption2.monospaced())
-                                        .foregroundColor(.secondary)
-                                }
-
-                                Spacer()
-
-                                if selectedProfileID == profile.id {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.orange)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Section(l10n.string("roll.options")) {
-                    Picker(l10n.string("roll.exposures"), selection: $exposures) {
-                        Text("24 exp").tag(24)
-                        Text("36 exp").tag(36)
-                    }
-                    .pickerStyle(.segmented)
-
-                    if bodyType == .slrManual {
-                        Toggle(l10n.string("roll.simulate_slip"), isOn: $simulateLeaderSlip)
-                    }
-                }
-
-                Section {
-                    Button {
-                        if let prof = allProfiles.first(where: { $0.id == selectedProfileID }) ?? allProfiles.first {
-                            MechanicalAudioHaptics.shared.play(bodyType == .slrManual ? .backLatchClose : .pnsMotorAdvance)
-                            _ = store.loadNewRoll(profile: prof, exposures: exposures, into: bodyType, simulateLeaderSlip: simulateLeaderSlip)
-                            dismiss()
-                        }
-                    } label: {
-                        Text(l10n.string("roll.load_button"))
-                            .frame(maxWidth: .infinity)
-                            .bold()
-                    }
-                    .disabled(hasActiveRoll)
-                }
+        ZStack {
+            Color.black.ignoresSafeArea()
+            FilmCarouselOverlay(store: store, bodyType: bodyType, l10n: l10n) {
+                dismiss()
             }
-            .navigationTitle(l10n.string("slr.load_film"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(l10n.string("captures.cancel")) { dismiss() }
-                }
-            }
+            .padding()
         }
+        .preferredColorScheme(.dark)
     }
 }
