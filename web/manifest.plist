@@ -17,13 +17,13 @@
 					<key>kind</key>
 					<string>display-image</string>
 					<key>url</key>
-					<string>https://khangwannafly-rgb.github.io/FilmApp/icon-57.png</string>
+					<string>https://khangwannafly-rgb.github.io/FilmApp/web/icon-57.png</string>
 				</dict>
 				<dict>
 					<key>kind</key>
 					<string>full-size-image</string>
 					<key>url</key>
-					<string>https://khangwannafly-rgb.github.io/FilmApp/icon-512.png</string>
+					<string>https://khangwannafly-rgb.github.io/FilmApp/web/icon-512.png</string>
 				</dict>
 			</array>
 			<key>metadata</key>

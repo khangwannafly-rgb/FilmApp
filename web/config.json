@@ -6,7 +6,7 @@
   "build": "1",
   "minOSVersion": "16.0",
   "releaseDate": "2026-12-26",
-  "baseUrl": "https://khangwannafly-rgb.github.io/FilmApp",
+  "baseUrl": "https://khangwannafly-rgb.github.io/FilmApp/web",
   "repoUrl": "https://github.com/khangwannafly-rgb/FilmApp",
   "actionsUrl": "https://github.com/khangwannafly-rgb/FilmApp/actions/workflows/build-ios.yml",
   "releasesUrl": "https://github.com/khangwannafly-rgb/FilmApp/releases",

@@ -3,8 +3,8 @@
   "subtitle": "35mm Analog Film Camera Simulator (Metal GPU)",
   "description": "Nguồn cài đặt chính thức cho FilmApp — mô phỏng máy ảnh phim 35mm SLR & Point-and-Shoot bằng quang học và sensitometry vật lý hoàn toàn offline trên iPhone.",
   "identifier": "com.khang.filmapp.source",
-  "iconURL": "https://khangwannafly-rgb.github.io/FilmApp/icon-512.png",
-  "website": "https://khangwannafly-rgb.github.io/FilmApp/",
+  "iconURL": "https://khangwannafly-rgb.github.io/FilmApp/web/icon-512.png",
+  "website": "https://khangwannafly-rgb.github.io/FilmApp/web/",
   "tintColor": "#F59E0B",
   "featuredApps": [
     "com.khang.filmapp"
@@ -16,7 +16,7 @@
       "developerName": "FilmApp Dev",
       "subtitle": "35mm SLR & Point-and-Shoot • 43 cuộn phim • 24 ống kính • 8 kính lọc",
       "localizedDescription": "Mô phỏng máy ảnh phim 35mm SLR & Point-and-Shoot hoàn toàn offline trên Metal GPU: 43 cuộn phim (C-41, ECN-2, E-6, K-14, B&W), 24 ống kính data-driven, 8 kính lọc quang học 33 băng tần, đo sáng TTL, thước thủy, DOF/Hyperfocal, Lab & Lightbox 2.0 với kính lúp soi hạt 5x. Không gửi ảnh ra khỏi điện thoại.",
-      "iconURL": "https://khangwannafly-rgb.github.io/FilmApp/icon-512.png",
+      "iconURL": "https://khangwannafly-rgb.github.io/FilmApp/web/icon-512.png",
       "tintColor": "#F59E0B",
       "category": "photo-video",
       "versions": [

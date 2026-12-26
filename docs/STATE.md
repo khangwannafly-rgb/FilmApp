@@ -18,10 +18,10 @@ Cập nhật lần cuối: 2026-12-26 (Hoàn tất Nâng cấp v7: 8 Kính lọc
 
 | Hạng mục | Windows (Python / Static) | macOS CI (`macos-15`) | iPhone 13 Pro thật |
 |---|---|---|---|
-| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (43 phim JSON + Swift Codable, 24 ống kính JSON, 8 kính lọc JSON 33 băng tần, 30 trường Metal↔Swift, 204/204 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | **Chưa chạy sau nâng cấp v7** | — |
-| Unit tests Python (`unittest discover`) | **PASS 26/26** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`, `test_v7_optical_filters`) | **Chưa chạy sau nâng cấp v7** | — |
-| **Phim Đợt 1** (`Portra 400`, `Gold 200`, `Tri-X 400`) | **PASS** (gray card ±0.10, −3..+5 stop, hạt 36×24mm, ISO ×2 = −1 stop, WB cố định, golden 45 ca) | **Chưa nghiệm thu trên iOS** | **Chưa nghiệm thu trên máy thật** |
-| Biên dịch Swift/Metal + XCTest + `.ipa` | Không có Xcode trên Windows | **Chưa chạy sau commit mới** | **Chưa cài thử trên iPhone 13 Pro** |
+| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (43 phim JSON + Swift Codable, 24 ống kính JSON, 8 kính lọc JSON 33 băng tần, 30 trường Metal↔Swift, 204/204 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | **PASS** (Run `51905727362`, `de4f21c`) | — |
+| Unit tests Python (`unittest discover`) | **PASS 26/26** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`, `test_v7_optical_filters`) | — | — |
+| **Phim Đợt 1** (`Portra 400`, `Gold 200`, `Tri-X 400`) | **PASS** (gray card ±0.10, −3..+5 stop, hạt 36×24mm, ISO ×2 = −1 stop, WB cố định, golden 45 ca) | **PASS** (XCTest Simulator Run `51905727362`) | **Chưa nghiệm thu trên máy thật** |
+| Biên dịch Swift/Metal + XCTest + `.ipa` | Không có Xcode trên Windows | **PASS** (Run `51905727362`: XCTest xanh + xuất `FilmApp-unsigned.ipa`) | **Chưa cài thử trên iPhone 13 Pro** |
 
 ---
 

@@ -13,6 +13,9 @@ concurrency:
   group: build-ios-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build-unsigned-ipa:
     name: Generate, Test & Build Unsigned IPA
@@ -165,6 +168,22 @@ jobs:
           path: build/FilmApp-unsigned.ipa
           retention-days: 14
           if-no-files-found: error
+
+      - name: Publish unsigned IPA to GitHub Release (latest) for direct web / SideStore / AltStore download
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          NOTES="FilmApp unsigned iOS build from commit ${GITHUB_SHA::7} (43 films, 24 lenses, 8 optical filters, Modern Dark UI + Lightbox 2.0). Sign locally with your own Apple ID via SideStore, AltStore, or Sideloadly."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/FilmApp-unsigned.ipa --clobber
+            gh release edit "$TAG" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" build/FilmApp-unsigned.ipa \
+              --title "FilmApp Latest Unsigned IPA" \
+              --notes "$NOTES" \
+              --latest
+          fi
 
       - name: Upload build logs on failure
         if: failure()
