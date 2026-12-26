@@ -84,6 +84,8 @@ public struct PointAndShootView: View {
     @State private var flashReady: Bool = true
     @State private var toastMessage: String? = nil
     @State private var showingFilmCarousel: Bool = false
+    @State private var isViewVisible: Bool = false
+    @AppStorage("filmapp_volume_shutter") private var volumeShutterEnabled: Bool = true
 
     private let audio = MechanicalAudioHaptics.shared
 
@@ -229,13 +231,27 @@ public struct PointAndShootView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+
+            // Hardware Volume Button Shutter (when clamshell lens cover is open & film loaded)
+            HardwareVolumeShutterListener(
+                isEnabled: isViewVisible && volumeShutterEnabled && lensCoverOpen && !showingFilmCarousel,
+                onTrigger: {
+                    if let roll = activeRoll, roll.isWound, !roll.isRewound, roll.currentFrameIndex < roll.totalExposures, !cam.isShooting {
+                        triggerPnSShutter()
+                    }
+                }
+            )
+            .frame(width: 1, height: 1)
+            .allowsHitTesting(false)
         }
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear {
+            isViewVisible = true
             if lensCoverOpen { cam.start(physicalLens: activeLens.physicalLens) }
         }
         .onDisappear {
+            isViewVisible = false
             cam.stop()
         }
     }

@@ -64,12 +64,17 @@ public struct LatentFrame: Codable, Identifiable, Equatable {
     public let dateBackStamp: String?
     public let panoramaMask: Bool
     public var backOpenedLightLeakEV: Double   // 0 unless back was opened before rewind!
-    public var developedJPEGName: String?
-    public var developedTIFFName: String?
-    public var developedNegativeName: String?
-    public var developDurationMs: Double?
+    public var developedJPEGName: String? = nil
+    public var developedTIFFName: String? = nil
+    public var developedNegativeName: String? = nil
+    public var developDurationMs: Double? = nil
+    public var opticalFilterID: String? = nil
+    public var meteringMode: String? = nil
+    public var isStarred: Bool? = nil
+    public var frameNote: String? = nil
 
     public var isMultipleExposure: Bool { rawFileNames.count > 1 }
+    public var starred: Bool { isStarred ?? false }
 }
 
 public struct FilmRoll: Codable, Identifiable, Equatable {
@@ -97,6 +102,23 @@ public struct FilmRoll: Codable, Identifiable, Equatable {
     public var readyAt: Date?
     public var developedAt: Date?
     public var contactSheetFileName: String?
+    public var customTitle: String? = nil
+    public var rollNotes: String? = nil
+
+    public var displayTitle: String {
+        if let trimmed = customTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
+            return trimmed
+        }
+        return filmDisplayName
+    }
+
+    public var starredFrames: [LatentFrame] {
+        frames.filter { $0.starred }
+    }
+
+    public var starredCount: Int {
+        starredFrames.count
+    }
 }
 
 public struct PersistedVaultState: Codable {
@@ -339,6 +361,43 @@ public final class FilmRollStore: ObservableObject {
     public func saveCalibration(_ override: FilmCalibrationOverride) {
         calibrations[override.filmID] = override
         saveToDisk()
+    }
+
+    // MARK: - Vault Metadata, Starring & Roll Management
+
+    public func updateRollMetadata(rollID: String, customTitle: String?, notes: String?) {
+        guard let idx = rolls.firstIndex(where: { $0.id == rollID }) else { return }
+        let cleanedTitle = customTitle?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedNotes = notes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        rolls[idx].customTitle = (cleanedTitle?.isEmpty == true) ? nil : cleanedTitle
+        rolls[idx].rollNotes = (cleanedNotes?.isEmpty == true) ? nil : cleanedNotes
+        saveToDisk()
+    }
+
+    public func toggleFrameStar(rollID: String, frameID: String) {
+        guard let rIdx = rolls.firstIndex(where: { $0.id == rollID }),
+              let fIdx = rolls[rIdx].frames.firstIndex(where: { $0.id == frameID }) else { return }
+        let next = !(rolls[rIdx].frames[fIdx].isStarred ?? false)
+        rolls[rIdx].frames[fIdx].isStarred = next
+        saveToDisk()
+    }
+
+    public func updateFrameNote(rollID: String, frameID: String, note: String?) {
+        guard let rIdx = rolls.firstIndex(where: { $0.id == rollID }),
+              let fIdx = rolls[rIdx].frames.firstIndex(where: { $0.id == frameID }) else { return }
+        let cleaned = note?.trimmingCharacters(in: .whitespacesAndNewlines)
+        rolls[rIdx].frames[fIdx].frameNote = (cleaned?.isEmpty == true) ? nil : cleaned
+        saveToDisk()
+    }
+
+    public func deleteRoll(rollID: String) {
+        guard let idx = rolls.firstIndex(where: { $0.id == rollID }) else { return }
+        guard rolls[idx].status != .loaded else { return }
+        let dir = rollsDirectoryURL.appendingPathComponent(rollID, isDirectory: true)
+        rolls.remove(at: idx)
+        try? fileManager.removeItem(at: dir)
+        saveToDisk()
+        AppLogger.shared.info("Vault", "Deleted roll \(rollID)")
     }
 
     // MARK: - Backup & Restore Entire FilmVault (7-Day Free Apple ID Protection)

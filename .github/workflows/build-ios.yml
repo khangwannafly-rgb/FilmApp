@@ -62,7 +62,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/DerivedData
-          key: deriveddata-v1-${{ runner.os }}-${{ hashFiles('project.yml', 'ios/**', 'films/**', 'tests/golden_reference_phase1.json') }}
+          key: deriveddata-v1-${{ runner.os }}-${{ hashFiles('project.yml', 'ios/**', 'films/**', 'lenses/**', 'filters/**', 'tests/golden_reference_phase1.json') }}
           restore-keys: |
             deriveddata-v1-${{ runner.os }}-
 
@@ -130,12 +130,18 @@ jobs:
           test -d "$APP_PATH/lenses"
           test -f "$APP_PATH/lenses/nikon_16_f28_fisheye.json"
           test -f "$APP_PATH/lenses/canon_ef_28_135_f35_56.json"
+          test -d "$APP_PATH/filters"
+          test -f "$APP_PATH/filters/wratten_85b.json"
+          test -f "$APP_PATH/filters/nd_09_3stop.json"
+          test -f "$APP_PATH/filters/wratten_25_red.json"
           test -f "$APP_PATH/golden_reference_phase1.json"
           FILM_COUNT=$(ls "$APP_PATH/films"/*.json | wc -l | tr -d ' ')
           LENS_COUNT=$(ls "$APP_PATH/lenses"/*.json | wc -l | tr -d ' ')
-          echo "Verified Metal library + $FILM_COUNT film JSONs + $LENS_COUNT lens JSONs + golden reference inside FilmApp.app"
+          FILTER_COUNT=$(ls "$APP_PATH/filters"/*.json | wc -l | tr -d ' ')
+          echo "Verified Metal library + $FILM_COUNT film JSONs + $LENS_COUNT lens JSONs + $FILTER_COUNT optical filter JSONs + golden reference inside FilmApp.app"
           test "$FILM_COUNT" -ge 43
           test "$LENS_COUNT" -ge 24
+          test "$FILTER_COUNT" -ge 8
           BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
           FILE_SHARING=$(/usr/libexec/PlistBuddy -c "Print :UIFileSharingEnabled" "$APP_PATH/Info.plist")
           echo "Verified Bundle ID: $BUNDLE_ID"

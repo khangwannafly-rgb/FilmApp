@@ -69,6 +69,7 @@ public struct MetalDevelopRequest {
     public var focusDistanceM: Double = 2.0
     public var focalLengthOverrideMM: Double? = nil
     public var lensSpec: VirtualLensSpec? = nil
+    public var opticalFilter: OpticalFilterSpec? = nil
     public var enableOptics: Bool = true
     public var enableHalation: Bool = true
     public var enableGrain: Bool = true
@@ -738,15 +739,20 @@ public final class MetalFilmEngine {
             request.enableGrain ? 1 : 0
         )
 
+        let filterStops = request.opticalFilter?.filter_factor_stops ?? 0.0
         let rec = p.reciprocityMultiplier(shutterSeconds: request.shutterVirtualSeconds)
-        let gain = Float(pow(2.0, request.deltaStops)) * rec
+        let gain = Float(pow(2.0, request.deltaStops - filterStops)) * rec
         u.exposureAndLeak = SIMD4<Float>(gain.x, gain.y, gain.z, Float(request.backOpenedLightLeakEV))
         u.extraExposureGain = SIMD4<Float>(gain.x, gain.y, gain.z, 0)
 
         let ht = p.halation.tint_rgb
         u.halationParams = SIMD4<Float>(Float(ht[0]), Float(ht[1]), Float(ht[2]), Float(p.halation.strength))
 
-        let (sp0, sp1, sp2) = SensitometryMath.spectralExposureMatrix(for: p)
+        let (sp0, sp1, sp2) = SensitometryMath.spectralExposureMatrix(
+            for: p,
+            opticalFilter: request.opticalFilter,
+            compensateScalarFactor: request.opticalFilter != nil
+        )
         u.specRow0 = sp0; u.specRow1 = sp1; u.specRow2 = sp2
         u.curveBounds = SIMD4<Float>(Float(p.characteristic_curve.logH_ref), Float(logHMin), Float(logHMax), Float(p.dir_couplers.adjacency_strength))
         u.flagsB = SIMD4<Int32>(

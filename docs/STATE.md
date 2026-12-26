@@ -1,6 +1,6 @@
 # FilmApp — Trạng thái dự án (STATE)
 
-Cập nhật lần cuối: 2026-12-25 (Hoàn tất đủ 4 mục Feature Update v6: Modern UI Mockup B, 22+2 Ống kính Data-driven, Free Zoom, và đủ 43 cuộn phim gồm 37 datasheet PDF chính hãng + 6 cuộn `approximate` đã duyệt)
+Cập nhật lần cuối: 2026-12-26 (Hoàn tất Nâng cấp v7: 8 Kính lọc quang học 33 băng tần, Công cụ khung ngắm SLR chuyên sâu, Đồng bộ Modern Dark UI 3 tab + Lab & Lightbox 2.0, Quản lý Kho phim & Sổ tay nâng cao)
 
 ---
 
@@ -8,8 +8,8 @@ Cập nhật lần cuối: 2026-12-25 (Hoàn tất đủ 4 mục Feature Update 
 
 - [AGENTS.md](../AGENTS.md) — Luật cứng và nguyên tắc bắt buộc.
 - [docs/SPEC.md](SPEC.md) — Đặc tả nền tảng (GĐ 0 → GĐ 5).
-- [docs/spec/6-features.md](spec/6-features.md) — Bản cập nhật tính năng (ghi đè đặc tả cũ ở các điểm khác biệt).
-- [docs/DATASHEETS-AND-LICENSES.md](DATASHEETS-AND-LICENSES.md) — Toàn bộ nguồn datasheet phim, nguồn thông số 22+2 ống kính và giấy phép thư viện/âm thanh.
+- [docs/spec/6-features.md](spec/6-features.md) — Bản cập nhật tính năng v6 (ghi đè đặc tả cũ ở các điểm khác biệt).
+- [docs/DATASHEETS-AND-LICENSES.md](DATASHEETS-AND-LICENSES.md) — Toàn bộ nguồn datasheet phim, nguồn thông số 22+2 ống kính, 8 kính lọc quang học và giấy phép thư viện/âm thanh.
 - `docs/spec/2-film.md` — **Chưa có trong repo**; áp dụng nguyên tắc số liệu phim từ `docs/SPEC.md` + `AGENTS.md` + `docs/spec/6-features.md`.
 
 ---
@@ -18,40 +18,37 @@ Cập nhật lần cuối: 2026-12-25 (Hoàn tất đủ 4 mục Feature Update 
 
 | Hạng mục | Windows (Python / Static) | macOS CI (`macos-15`) | iPhone 13 Pro thật |
 |---|---|---|---|
-| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (43 phim JSON + Swift Codable, 24 ống kính JSON, 30 trường Metal↔Swift, 161/161 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | Đang kích hoạt CI | — |
-| Unit tests Python (`unittest discover`) | **PASS 21/21** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`) | Đang kích hoạt CI | — |
+| Kiểm tra tĩnh (`scripts/verify_phase0.py`) | **PASS** (43 phim JSON + Swift Codable, 24 ống kính JSON, 8 kính lọc JSON 33 băng tần, 30 trường Metal↔Swift, 204/204 khóa `vi == en`, 0 TODO/stub/GPL/virtual cam) | **Chưa chạy sau nâng cấp v7** | — |
+| Unit tests Python (`unittest discover`) | **PASS 26/26** (`test_engine_phase1`, `test_batch2_films`, `test_features_v6`, `test_v7_optical_filters`) | **Chưa chạy sau nâng cấp v7** | — |
 | **Phim Đợt 1** (`Portra 400`, `Gold 200`, `Tri-X 400`) | **PASS** (gray card ±0.10, −3..+5 stop, hạt 36×24mm, ISO ×2 = −1 stop, WB cố định, golden 45 ca) | **Chưa nghiệm thu trên iOS** | **Chưa nghiệm thu trên máy thật** |
 | Biên dịch Swift/Metal + XCTest + `.ipa` | Không có Xcode trên Windows | **Chưa chạy sau commit mới** | **Chưa cài thử trên iPhone 13 Pro** |
 
 ---
 
-## 3. Hiện trạng mã nguồn theo 4 mục của `docs/spec/6-features.md`
+## 3. Hiện trạng mã nguồn theo các bản nâng cấp
 
-### Mục 1 — Modern UI (Hoàn tất code theo Mockup B)
-- Full-screen viewfinder quang học tự nhiên (`.resizeAspectFill`), **tuyệt đối không phủ màu phim lên khung ngắm**.
-- Kính mờ `.modernGlass`, chữ số lớn rõ (`monospacedDigit`), 1 màu nhấn duy nhất (`#F59E0B`), lò xo mượt 120Hz.
-- Thanh dial cử chỉ mỏng (`SlimHorizontalGestureDial`, `SlimVerticalGestureDial`) cho Khẩu, Tốc, Nét, Zoom có vạch detent, âm thanh cơ khí tự tổng hợp & CoreHaptics.
-- Carousel thẻ vuốt ngang cho chọn ống kính & chọn phim.
+### Feature Update v6 — Nền tảng Modern UI, 24 Ống kính, Free Zoom & 43 Cuộn phim
+- **Modern UI (Mockup B — Tactile Dual-Axis):** Full-screen viewfinder quang học (`.resizeAspectFill`, tuyệt đối không phủ màu phim), kính mờ `.modernGlass`, chữ số lớn `monospacedDigit`, 1 màu nhấn duy nhất `#F59E0B`, lò xo mượt 120Hz, dial cử chỉ mỏng (Khẩu/Tốc/Nét/Zoom), carousel vuốt ngang cho Ống kính & Phim.
+- **24 Ống kính Data-driven (`lenses/*.json`):** 22 SLR (9 hãng) + 2 PnS; quang học đồng bộ Python/Metal (méo fisheye/k1+k2, CA, flare, bokeh xoáy, soft-focus, nhựa, pinhole); tháo/lắp ngàm bayonet không ảnh hưởng phim; định tuyến camera RAW vật lý `<26 / 26–76 / 77+` & cảnh báo `<3MP`.
+- **Free Zoom:** SLR `Canon EF 28–135mm` & PnS `38–90mm` liên tục bằng dial/pinch, chuyển Wide↔Tele `77mm` không giật FOV.
+- **43 Cuộn phim (`films/*.json`):** 37 datasheet PDF chính hãng/lưu trữ + 6 cuộn `approximate` đã được người dùng duyệt (`Kodak ColorPlus 200`, `CineStill 400D`, `Agfa Vista 200`, `Harman Phoenix 200`, `Lomography CN 400`, `LomoChrome Purple`); hỗ trợ đầy đủ `C-41`, `ECN-2`, `E-6`, `K-14`, `B&W`, `B&W C-41`.
 
-### Mục 2 — Data-driven Lenses (Hoàn tất 22/22 SLR + 2 PnS = 24 file `lenses/*.json`)
-- Kiến trúc hoàn toàn data-driven: 1 file JSON / ống kính trong `lenses/`, thêm ống mới không cần sửa code; `project.yml` đã đóng gói thư mục `lenses/`.
-- Toàn bộ 22 ống SLR trải 9 hãng (`Nikon` 4, `Canon` 3, `Zeiss` 5, `Leica R` 2, `Pentax` 1, `Minolta` 1, `Olympus` 1, `Soviet` 2, `Toys` 3) + `pns_fixed_35.json` + `pns_zoom_38_90.json`. Tên hiển thị chỉ dạng chữ nằm trong JSON (0 logo/artwork sao chép), có trích dẫn `specs_source` và gắn nhãn `"confidence": "estimated"` cho đặc tính quang học chưa có đo lab.
-- Quang học nâng cấp đồng bộ giữa Python (`engine/optics.py`) và Metal (`FilmPipelineShaders.metal`, 30 trường SIMD4): méo fisheye/k1+k2, quang sai màu ngang (CA), flare/veiling glare vùng sáng gắt, bokeh xoáy (Helios/Jupiter), soft-focus glow, viền mềm ống nhựa, nhiễu xạ + suy giảm $\cos^4\theta$ lỗ kim pinhole.
-- Đổi ống kính có nút mở ngàm bayonet → xoay tháo → khóa lắp (animation + âm thanh `.lensReleaseClick` / `.lensTwistMount`), nhóm theo hãng, **tuyệt đối không ảnh hưởng cuộn phim đang lắp**.
-- Chọn camera vật lý theo tiêu cự: `<26mm` Ultra-Wide 13mm, `26–76mm` Wide 26mm, `77mm+` Tele 77mm (chỉ RAW từ camera vật lý, cấm virtual multi-cam); cảnh báo `<3MP` tự động khi crop vượt ngưỡng.
-
-### Mục 3 — Free Zoom (Hoàn tất SLR `EF 28–135mm` & PnS `38–90mm`)
-- SLR: `Canon EF 28-135mm f/3.5-5.6` zoom liên tục bằng dial dọc (nút chuyển `NÉT ↔ ZOOM`) hoặc chụm 2 ngón (pinch), khẩu tối đa nội suy liên tục `f/3.5–5.6`.
-- Point-and-Shoot: thay zoom nhảy 4 bậc bằng zoom liên tục `38–90mm` (`f/3.8–8.0`), điều khiển bằng dial dọc hoặc chụm 2 ngón.
-- Chuyển camera vật lý Wide (`<77mm`) ↔ Tele (`≥77mm`) kèm bù zoom FOV và hiệu ứng làm mờ ngắn che điểm chuyển để tránh giật hình trên khung ngắm (cần kiểm chứng thực tế trên iPhone 13 Pro).
-
-### Mục 4 — Films (Hoàn tất đủ 43/43 cuộn: 37 datasheet PDF chính hãng + 6 cuộn `approximate` đã duyệt)
-- Đã bổ sung đầy đủ quy trình hóa học mới đồng bộ Python + Metal:
-  - **`ECN-2`** (đường cong in 2383 cinema & DI scan, remjet giữ halation cực thấp).
-  - **`K-14`** (Kodachrome 64 slide quy đổi Status A → E.N.D. trung tính + độ tương phản chiếu K-14).
-  - **`B&W C-41` (`bw_c41`)** cho `Ilford XP2 Super 400`.
-- Đã cập nhật bộ lọc Film Picker theo **Hãng / Loại (`C-41`, `ECN-2`, `E-6`, `K-14`, `B&W`, `B&W C-41`) / ISO**, thẻ có ISO, loại, 24/36 kiểu, mô tả ngắn song ngữ, box art hình học nguyên bản và huy hiệu **`APPROX`** trên 6 cuộn ước lượng.
-- **37 cuộn có datasheet PDF chính hãng/lưu trữ (`approximate: false`):** 16 cuộn nền tảng + 21 cuộn mới số hóa (Đợt 1–5, 6 ảnh so sánh tại `captures/comparisons/round1..round5b`).
-- **6 cuộn không có datasheet D-log E chính thức — đã được người dùng duyệt gắn nhãn `"approximate": true` (`confidence: "estimated"`):**
-  - Đợt 6a (`captures/comparisons/round6_approx_color.jpg`): `Kodak ColorPlus 200`, `CineStill 400D`, `Agfa Vista 200`, `Lomography Color Negative 400`.
-  - Đợt 6b (`captures/comparisons/round6b_approx_creative.jpg`): `Harman Phoenix 200` (không mặt nạ cam, tương phản gắt, halation đỏ mạnh), `LomoChrome Purple` (đảo phổ 33 bước sóng thuần vật lý biến tán lá xanh thành tím mộng mơ mà không dùng LUT giả hay sửa code).
+### Feature & UI Upgrade v7 (Mới hoàn tất trên Windows, chờ build CI macOS & test iPhone 13 Pro)
+1. **Bộ 8 Kính lọc quang học vật lý 33 băng tần (`filters/*.json` + Python + Swift/Metal):**
+   - Data-driven (1 JSON / kính lọc, đóng gói sẵn trong `project.yml` & CI): `ND 0.9` (3 stop trung tính, `official`), `85B` (Daylight→Tungsten cho Vision3 500T/200T/CineStill 800T), `80A` (Tungsten→Daylight), `81A` (Warming), `#8 Yellow`, `#21 Orange`, `#25 Red`, `#11 Green` (`estimated` theo Kodak Publication B-3).
+   - Tích hợp thuần vật lý vào ma trận phổ 33 bước sóng `S_c(λ)·T(λ)·I(λ)·b_p(λ)` đồng bộ Python + Metal, suy hao quang thông trước Stage 5 Halation, tự bù đo sáng TTL trên SLR, **không phủ màu giả lên khung ngắm**; carousel chọn kính lọc + âm thanh vặn ren `.filterThreadScrew`.
+   - Ảnh đối chiếu vật lý: `captures/comparisons/v7_optical_filters.jpg`.
+2. **Công cụ quang học & cầm máy SLR (`SLRCameraView`, `AnalogCaptureController`, `HardwareVolumeShutter`):**
+   - **Thước thủy cân bằng điện tử** (`CoreMotion` gravity 24Hz chỉ chạy khi bật, khóa sáng `#F59E0B` + rung `.horizonLevelSnap` tại `±1.2°`).
+   - **Lưới bố cục kính mờ (Focusing Screen Grid):** chu kỳ `OFF` / `3×3` / `CROSS` / `PHI` (tỷ lệ vàng).
+   - **Thước DOF & Khoảng siêu nét (`OpticalDOFMath`):** tính từ công thức quang học 35mm ($c = 0.030\text{ mm}$, $H = f^2 / (N\cdot c) + f$) kèm nút chạm nhanh **`HYP`** đưa vòng nét tới điểm siêu nét.
+   - **Đo sáng đa chế độ:** Trung bình ưu tiên tâm (`CW`) / Đo sáng điểm (`SPOT`) / Khóa phơi sáng cứng **`AE-L`**.
+   - **Bấm chụp bằng nút tăng/giảm âm lượng iPhone** (`HardwareVolumeShutterListener` dùng `AVAudioSession.outputVolume` KVO + `MPVolumeView` ẩn, tự giải phóng khi rời màn hình chụp; dùng chung cho cả SLR và PnS, bật/tắt được trong Cài đặt).
+   - **Trợ lý bù Reciprocity Failure cho Bulb / phơi sáng lâu:** giải ngược chính xác từ thông số `reciprocity` trong JSON từng cuộn phim (`FilmProfile.reciprocityCorrectedSeconds`), hiện gợi ý thời gian bù trực tiếp + tiếng bíp báo đạt thời gian khi bấm Bulb.
+3. **Đồng bộ Modern Dark UI toàn app (3 tab) + Lab & Lightbox 2.0 (`FilmApp.swift`, `LabAndVaultView.swift`, `CalibrationAndSelfTestView.swift`, `DiagnosticsView.swift`):**
+   - Rút gọn thanh TabBar chính xuống **3 tab tối kính mờ** (`SLR` | `Point & Shoot` | `Lab & Kho phim`); đưa `Self-Test & Hiệu chuẩn` và `Cài đặt & Chẩn đoán` vào 2 nút gọn trên thanh tiêu đề của Lab.
+   - Đồng bộ nền obsidian `#08080A`, thẻ `.modernGlass`, màu nhấn `#F59E0B` xuyên suốt Lab, Lab Order, Re-Develop, Self-Test & Chẩn đoán.
+   - **Lightbox 2.0:** vuốt ngang mượt 120Hz giữa các ảnh (`TabView` trang), phóng to 1×–5× + kéo pan mượt (tự tắt drag khi 1× để không cướp cử chỉ vuốt trang), chuyển tức thời **Dương bản ↔ Âm bản (`POS / NEG`)**, **Kính lúp soi hạt 5× (`LoupeInspectableImageView`)** trên cả Lightbox và Bàn sáng âm bản 35mm.
+4. **Quản lý Kho phim & Sổ tay nâng cao (`FilmRollStore`, `LabProcessor`, `LabAndVaultView`):**
+   - Đặt tên tùy chỉnh & ghi chú cho từng cuộn phim (`customTitle`, `rollNotes`), ghi chú riêng từng kiểu ảnh (`frameNote`), lưu vết kính lọc (`opticalFilterID`) & chế độ đo sáng (`meteringMode`) trong EXIF HUD và Sổ chụp (tương thích ngược 100% với `vault_state.json` cũ).
+   - Đánh dấu ★ chọn ảnh đẹp trên Lưới ảnh, Contact Sheet, Sổ chụp và Lightbox; lọc kho phim theo từ khóa / `Màu` / `Slide` / `Đen trắng` / `★ Chọn lọc`; xuất hàng loạt toàn bộ ảnh ★ của cuộn vào thư viện Photos chỉ với 1 chạm; hỗ trợ xóa cuộn phim có xác nhận.

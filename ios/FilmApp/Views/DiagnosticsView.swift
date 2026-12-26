@@ -13,6 +13,7 @@ public struct DiagnosticsView: View {
     @State private var showingPhase0Captures = false
     @State private var soundEnabled: Bool = MechanicalAudioHaptics.shared.isSoundEnabled
     @State private var hapticsEnabled: Bool = MechanicalAudioHaptics.shared.isHapticsEnabled
+    @AppStorage("filmapp_volume_shutter") private var volumeShutterEnabled: Bool = true
 
     public init(camera: CameraCaptureManager, logger: AppLogger, l10n: LanguageManager) {
         self.camera = camera
@@ -53,9 +54,9 @@ public struct DiagnosticsView: View {
                         Text(l10n.string("diag.loaded_films"))
                             .foregroundColor(.secondary)
                         Spacer()
-                        Text("\(FilmProfileLibrary.shared.profiles.count)")
+                        Text("\(FilmProfileLibrary.shared.profiles.count) • \(LensLibrary.shared.allLenses.count)L • \(OpticalFilterLibrary.shared.filters.count)F")
                             .font(.caption.monospaced().bold())
-                            .foregroundColor(.orange)
+                            .foregroundColor(ModernCameraTheme.accent)
                     }
                     Toggle(l10n.string("diag.sound_toggle"), isOn: $soundEnabled)
                         .onChange(of: soundEnabled) { val in
@@ -67,7 +68,9 @@ public struct DiagnosticsView: View {
                             MechanicalAudioHaptics.shared.isHapticsEnabled = val
                             if val { MechanicalAudioHaptics.shared.play(.apertureClick) }
                         }
+                    Toggle(l10n.string("slr.toggle_volume_shutter"), isOn: $volumeShutterEnabled)
                 }
+                .tint(ModernCameraTheme.accent)
 
                 // Phase 0 Raw Capture Probe & DNG Vault Tools
                 Section(l10n.string("diag.phase0_tools")) {
@@ -182,6 +185,10 @@ public struct DiagnosticsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(ModernCameraTheme.canvas)
+            .preferredColorScheme(.dark)
+            .tint(ModernCameraTheme.accent)
             .navigationTitle(l10n.string("diag.title"))
             .sheet(isPresented: Binding(
                 get: { shareURLs != nil },

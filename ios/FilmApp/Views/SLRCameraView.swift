@@ -23,6 +23,12 @@ private enum SLROverlayMode {
     case none
     case lensCarousel
     case filmCarousel
+    case filterCarousel
+}
+
+private enum SLRMeteringMode: String, CaseIterable {
+    case centerWeighted = "CW"
+    case spot = "SPOT"
 }
 
 private enum SLRRightAxisMode {
@@ -48,6 +54,17 @@ public struct SLRCameraView: View {
     @State private var exposureCompEV: Double = 0.0
     @State private var wasInFocus: Bool = false
     @State private var lensMountAnimating: Bool = false
+
+    // Physical Screw-In Optical Filter & Optical Viewfinder Aids
+    @State private var activeFilter: OpticalFilterSpec? = nil
+    @State private var meteringMode: SLRMeteringMode = .centerWeighted
+    @State private var gridStyle: ViewfinderGridStyle = .off
+    @State private var horizonLevelEnabled: Bool = false
+    @State private var wasHorizonLevel: Bool = false
+    @State private var showDOFScale: Bool = true
+    @State private var isViewVisible: Bool = false
+    @State private var bulbTargetNotified: Bool = false
+    @AppStorage("filmapp_volume_shutter") private var volumeShutterEnabled: Bool = true
 
     @State private var lensCapOn: Bool = false
     @State private var shutterLocked: Bool = false
@@ -97,6 +114,38 @@ public struct SLRCameraView: View {
     }
 
     private var activeRoll: FilmRoll? { store.activeRoll(for: .slrManual) }
+    private var activeFilmProfile: FilmProfile? {
+        activeRoll.flatMap { FilmProfileLibrary.shared.profile(for: $0.filmID) }
+    }
+
+    /// True TTL scene EV after optical filter attenuation (filter factor)
+    private var ttlEV100: Double {
+        cam.liveEV100 - (activeFilter?.filter_factor_stops ?? 0.0)
+    }
+
+    private var dofInfo: (nearM: Double, farM: Double?, hyperfocalM: Double) {
+        OpticalDOFMath.dofRangeM(
+            focalLengthMM: effectiveFocalMM,
+            apertureF: currentAperture,
+            focusDistanceM: focusDistanceM
+        )
+    }
+
+    private var longExposureReciprocity: (metered: Double, corrected: Double, extraStops: Double, isEstimated: Bool)? {
+        guard let profile = activeFilmProfile else { return nil }
+        let isBulb = (mode == .manual && shutterSpeeds[shutterIndex].label == "B")
+        let metered = ExposureMath.meteredShutterSeconds(
+            ev100Scene: ttlEV100 - exposureCompEV,
+            dialISO: dialISO,
+            aperture: currentAperture
+        )
+        let refTime = isBulb ? max(1.0, metered) : effectiveShutterSeconds
+        guard isBulb || refTime >= 1.0 || metered >= 1.0 else { return nil }
+        let targetMeter = isBulb ? max(1.0, min(600.0, metered)) : max(1.0, min(600.0, refTime))
+        let res = profile.reciprocityCorrectedSeconds(meteredSeconds: targetMeter)
+        guard isBulb || res.compensationStops >= 0.08 else { return nil }
+        return (targetMeter, res.correctedSeconds, res.compensationStops, res.isEstimated)
+    }
 
     private var effectiveFocalMM: Double {
         activeLens.is_zoom ? currentFocalMM : activeLens.focal_length_mm
@@ -162,7 +211,7 @@ public struct SLRCameraView: View {
     private var effectiveShutterSeconds: Double {
         if mode == .aperturePriority {
             let metered = ExposureMath.meteredShutterSeconds(
-                ev100Scene: cam.liveEV100 - exposureCompEV,
+                ev100Scene: ttlEV100 - exposureCompEV,
                 dialISO: dialISO,
                 aperture: currentAperture
             )
@@ -174,7 +223,7 @@ public struct SLRCameraView: View {
 
     private var meterDeflectionEV: Double {
         let target = ExposureMath.deltaStop(
-            ev100Scene: cam.liveEV100 - exposureCompEV,
+            ev100Scene: ttlEV100 - exposureCompEV,
             filmISO: dialISO,
             virtualAperture: currentAperture,
             virtualShutterSeconds: effectiveShutterSeconds
@@ -266,23 +315,49 @@ public struct SLRCameraView: View {
                 }
             }
 
-            // LAYER 4: Top Minimal Glass HUD + Smart Contextual Pill + Bottom Dual-Axis Controls
+            // LAYER 4: Top Minimal Glass HUD + Optical Strip + Smart Pill + Bottom Dual-Axis Controls
             VStack(spacing: 0) {
                 topMinimalHUD
                     .padding(.horizontal, 14)
                     .padding(.top, 8)
 
+                opticalUtilityStrip
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+
                 contextualSmartPill
-                    .padding(.top, 8)
+                    .padding(.top, 6)
 
                 Spacer()
 
                 if activeOverlay == .none {
+                    if showDOFScale && !activeLens.isPinhole {
+                        dofAndReciprocityRow
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 6)
+                    } else if longExposureReciprocity != nil {
+                        dofAndReciprocityRow
+                            .padding(.horizontal, 14)
+                            .padding(.bottom, 6)
+                    }
+
                     bottomDualAxisDeck
                         .padding(.horizontal, 12)
                         .padding(.bottom, 10)
                 }
             }
+
+            // Hardware Volume Button Shutter Listener (active only while SLR camera is visible & no modal open)
+            HardwareVolumeShutterListener(
+                isEnabled: isViewVisible && volumeShutterEnabled && activeOverlay == .none && !showingMechanicalDeckSheet,
+                onTrigger: {
+                    if canFireShutter || bulbActive {
+                        handleShutterTap()
+                    }
+                }
+            )
+            .frame(width: 1, height: 1)
+            .allowsHitTesting(false)
 
             // LAYER 5: Swipeable Lens / Film Card Carousel Overlay
             if activeOverlay != .none {
@@ -333,6 +408,31 @@ public struct SLRCameraView: View {
                         .padding(.horizontal, 10)
                         .padding(.bottom, 10)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else if activeOverlay == .filterCarousel {
+                        OpticalFilterCarouselOverlay(
+                            filters: OpticalFilterLibrary.shared.filters,
+                            activeFilterID: activeFilter?.id,
+                            l10n: l10n,
+                            onSelect: { flt in
+                                activeFilter = flt
+                                if let flt = flt {
+                                    showToast("\(flt.code) • -\(String(format: "%.1f", flt.filter_factor_stops)) EV")
+                                } else {
+                                    showToast(l10n.string("filter.removed_toast"))
+                                }
+                                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                                    activeOverlay = .none
+                                }
+                            },
+                            onClose: {
+                                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                                    activeOverlay = .none
+                                }
+                            }
+                        )
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 10)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
             }
@@ -340,17 +440,33 @@ public struct SLRCameraView: View {
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear {
+            isViewVisible = true
             if let roll = activeRoll {
                 dialISO = closestISOStep(to: roll.dxISO)
             }
             cam.start(physicalLens: activeLens.physicalLens)
+            if horizonLevelEnabled {
+                cam.setHorizonLevelEnabled(true)
+            }
         }
         .onChange(of: activeRoll?.id) { _ in
             if let roll = activeRoll {
                 dialISO = closestISOStep(to: roll.dxISO)
             }
         }
+        .onChange(of: horizonLevelEnabled) { enabled in
+            cam.setHorizonLevelEnabled(enabled)
+        }
+        .onChange(of: cam.horizonRollDegrees) { deg in
+            guard horizonLevelEnabled else { return }
+            let nowLevel = abs(deg) <= 1.2
+            if nowLevel && !wasHorizonLevel {
+                audio.play(.horizonLevelSnap)
+            }
+            wasHorizonLevel = nowLevel
+        }
         .onDisappear {
+            isViewVisible = false
             cam.stop()
         }
         .sheet(isPresented: $showingMechanicalDeckSheet) {
@@ -372,6 +488,10 @@ public struct SLRCameraView: View {
                 lensCapOn: $lensCapOn,
                 rewindButtonPressed: $rewindButtonPressed,
                 cameraBackOpen: $cameraBackOpen,
+                showDOFScale: $showDOFScale,
+                horizonLevelEnabled: $horizonLevelEnabled,
+                gridStyle: $gridStyle,
+                volumeShutterEnabled: $volumeShutterEnabled,
                 isoSteps: isoSteps,
                 shutterSpeeds: shutterSpeeds,
                 onSelectLens: selectLens,
@@ -442,11 +562,12 @@ public struct SLRCameraView: View {
                                 let pt = val.location
                                 let nx = max(0.05, min(0.95, pt.x / max(geo.size.width, 1)))
                                 let ny = max(0.05, min(0.95, pt.y / max(geo.size.height, 1)))
+                                meteringMode = .spot
                                 cam.meterAtPoint(CGPoint(x: nx, y: ny))
                                 audio.play(.focusSnapTick)
                                 meterReticlePoint = pt
                                 withAnimation(.easeOut(duration: 0.14)) { showMeterReticle = true }
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
                                     withAnimation(.easeIn(duration: 0.22)) { showMeterReticle = false }
                                 }
                             }
@@ -457,14 +578,26 @@ public struct SLRCameraView: View {
                         .allowsHitTesting(false)
                 }
 
-                // Subtle 3:2 optical framing lines inside full-screen finder
-                RoundedRectangle(cornerRadius: 4)
-                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 80)
-                    .padding(.bottom, 185)
-                    .allowsHitTesting(false)
+                // Subtle 3:2 optical framing lines + optional focusing screen grid
+                ZStack {
+                    RoundedRectangle(cornerRadius: 4)
+                        .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
+                    if gridStyle != .off {
+                        OpticalCompositionGridOverlay(style: gridStyle)
+                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                .padding(.horizontal, 18)
+                .padding(.top, 96)
+                .padding(.bottom, 185)
+                .allowsHitTesting(false)
+
+                // Electronic Spirit Level (CoreMotion Horizon Hairline)
+                if horizonLevelEnabled {
+                    ElectronicHorizonOverlay(rollDegrees: cam.horizonRollDegrees)
+                        .offset(y: -48)
+                }
 
                 // Tap spot-meter reticle (single accent color)
                 if showMeterReticle, let pt = meterReticlePoint {
@@ -618,7 +751,184 @@ public struct SLRCameraView: View {
     }
 
     private var hasSecondaryModeActive: Bool {
-        flashMounted || selfTimerArmed || multipleExposureArmed || shutterLocked || dofPreviewActive || lensCapOn || cameraBackOpen
+        flashMounted || selfTimerArmed || multipleExposureArmed || shutterLocked || dofPreviewActive || lensCapOn || cameraBackOpen || activeFilter != nil || cam.isExposureLocked
+    }
+
+    // MARK: - Slim Optical Utility Strip (Filter | Metering / AE-L | Grid | Horizon Level)
+
+    private var opticalUtilityStrip: some View {
+        HStack(spacing: 6) {
+            // Screw-in Optical Filter Button
+            Button {
+                audio.play(.apertureClick)
+                withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.85)) {
+                    activeOverlay = (activeOverlay == .filterCarousel) ? .none : .filterCarousel
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    if let flt = activeFilter {
+                        Circle()
+                            .fill(ModernCameraTheme.color(hex: flt.swatch_hex))
+                            .frame(width: 8, height: 8)
+                        Text(flt.code)
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundColor(ModernCameraTheme.accent)
+                    } else {
+                        Image(systemName: "camera.filters")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.85))
+                        Text(l10n.string("filter.short_label"))
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .modernGlass(cornerRadius: 12)
+            }
+
+            // Metering Mode toggle (Center-Weighted <-> Spot)
+            Button {
+                audio.play(.apertureClick)
+                if meteringMode == .spot {
+                    meteringMode = .centerWeighted
+                    cam.setCenterWeightedMetering()
+                    showToast(l10n.string("slr.meter_cw"))
+                } else {
+                    meteringMode = .spot
+                    showToast(l10n.string("slr.meter_spot_hint"))
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: meteringMode == .spot ? "scope" : "camera.metering.center.weighted")
+                        .font(.system(size: 10, weight: .semibold))
+                    Text(meteringMode.rawValue)
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                }
+                .foregroundColor(meteringMode == .spot ? ModernCameraTheme.accent : .white.opacity(0.85))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .modernGlass(cornerRadius: 12)
+            }
+
+            // AE-L Exposure Lock Button
+            Button {
+                audio.play(.shutterDialDetent)
+                let next = !cam.isExposureLocked
+                cam.setExposureLocked(next)
+                showToast(next ? l10n.string("slr.ael_locked") : l10n.string("slr.ael_unlocked"))
+            } label: {
+                Text("AE-L")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundColor(cam.isExposureLocked ? .black : .white.opacity(0.85))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(cam.isExposureLocked ? ModernCameraTheme.accent : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(cam.isExposureLocked ? ModernCameraTheme.accent : ModernCameraTheme.borderSubtle, lineWidth: 1)
+                    )
+                    .background(
+                        Group {
+                            if !cam.isExposureLocked {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(.ultraThinMaterial)
+                                    .overlay(Color.black.opacity(0.4).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)))
+                            }
+                        }
+                    )
+            }
+
+            Spacer()
+
+            // Focusing Screen Composition Grid Cycle
+            Button {
+                audio.play(.apertureClick)
+                gridStyle = gridStyle.next()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "grid")
+                        .font(.system(size: 10, weight: .semibold))
+                    if gridStyle != .off {
+                        Text(gridStyle.rawValue)
+                            .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                    }
+                }
+                .foregroundColor(gridStyle != .off ? ModernCameraTheme.accent : .white.opacity(0.8))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .modernGlass(cornerRadius: 12)
+            }
+
+            // Electronic Spirit Level Toggle
+            Button {
+                audio.play(.apertureClick)
+                horizonLevelEnabled.toggle()
+            } label: {
+                Image(systemName: "level")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(horizonLevelEnabled ? ModernCameraTheme.accent : .white.opacity(0.8))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .modernGlass(cornerRadius: 12)
+            }
+        }
+    }
+
+    // MARK: - Live DOF / Hyperfocal & Reciprocity Guidance Strip
+
+    private var dofAndReciprocityRow: some View {
+        HStack(spacing: 8) {
+            if showDOFScale && !activeLens.isPinhole {
+                let d = dofInfo
+                HStack(spacing: 6) {
+                    Text("DOF \(OpticalDOFMath.formatDistance(d.nearM))–\(OpticalDOFMath.formatDistance(d.farM))")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundColor(.white.opacity(0.9))
+                    Text("• H \(OpticalDOFMath.formatDistance(d.hyperfocalM))")
+                        .font(.system(size: 10, weight: .medium, design: .monospaced))
+                        .monospacedDigit()
+                        .foregroundColor(ModernCameraTheme.textSecondary)
+                    Button {
+                        snapFocusToHyperfocal()
+                    } label: {
+                        Text("HYP")
+                            .font(.system(size: 9, weight: .black, design: .monospaced))
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(ModernCameraTheme.accent)
+                            .clipShape(Capsule())
+                    }
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .modernGlass(cornerRadius: 12)
+            }
+
+            Spacer(minLength: 4)
+
+            if let rec = longExposureReciprocity {
+                HStack(spacing: 4) {
+                    Image(systemName: "timer")
+                        .font(.system(size: 9.5, weight: .bold))
+                    Text(String(format: "%.1fs→%.1fs (+%.1fEV)", rec.metered, rec.corrected, rec.extraStops))
+                        .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                        .monospacedDigit()
+                    if rec.isEstimated {
+                        Text("EST")
+                            .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            .opacity(0.75)
+                    }
+                }
+                .foregroundColor(ModernCameraTheme.accent)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .modernGlass(cornerRadius: 12, strong: true)
+            }
+        }
     }
 
     // MARK: - Left Slim Vertical Optical Meter
@@ -971,12 +1281,27 @@ public struct SLRCameraView: View {
         }
     }
 
+    private func snapFocusToHyperfocal() {
+        let hM = dofInfo.hyperfocalM
+        let minD = activeLens.minFocusDistanceM
+        let maxD = 15.0
+        let clamped = max(minD, min(maxD, hM))
+        let t = log(clamped / minD) / max(log(maxD / minD), 1e-6)
+        let idx = max(0, min(focusStopCount - 1, Int(round(t * Double(focusStopCount - 1)))))
+        focusStepIndex = idx
+        cam.applyManualFocus(distanceMeters: focusDistanceM, minFocusM: minD)
+        audio.play(.focusSnapTick)
+        showToast("HYP • \(OpticalDOFMath.formatDistance(focusDistanceM))")
+    }
+
     private func handleShutterTap() {
         if mode == .manual && shutterSpeeds[shutterIndex].label == "B" {
             if !bulbActive {
                 bulbActive = true
+                bulbTargetNotified = false
                 bulbStartDate = Date()
                 bulbElapsedSeconds = 0.0
+                let targetRecip = longExposureReciprocity?.corrected
                 audio.play(.slrMirrorShutter)
                 mirrorBlackout = true
                 Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { timer in
@@ -986,6 +1311,10 @@ public struct SLRCameraView: View {
                     }
                     if let start = bulbStartDate {
                         bulbElapsedSeconds = Date().timeIntervalSince(start)
+                        if let tgt = targetRecip, !bulbTargetNotified, bulbElapsedSeconds >= tgt {
+                            bulbTargetNotified = true
+                            audio.play(.selfTimerBeep)
+                        }
                     }
                 }
             } else {
@@ -1026,6 +1355,7 @@ public struct SLRCameraView: View {
         }
 
         let shotShutter = overrideShutterSeconds ?? effectiveShutterSeconds
+        let meterTag = cam.isExposureLocked ? "AE-L" : meteringMode.rawValue
         let params = AnalogShotParams(
             body: .slrManual,
             lensSpec: activeLens,
@@ -1041,7 +1371,9 @@ public struct SLRCameraView: View {
             lensCapOn: lensCapOn,
             multipleExposure: multipleExposureArmed,
             dateBackStamp: nil,
-            panoramaMask: false
+            panoramaMask: false,
+            opticalFilterID: activeFilter?.id,
+            meteringMode: meterTag
         )
 
         cam.captureLatentFrame(params: params, store: store) { result in
@@ -1096,6 +1428,10 @@ private struct SLRMechanicalDeckSheet: View {
     @Binding var lensCapOn: Bool
     @Binding var rewindButtonPressed: Bool
     @Binding var cameraBackOpen: Bool
+    @Binding var showDOFScale: Bool
+    @Binding var horizonLevelEnabled: Bool
+    @Binding var gridStyle: ViewfinderGridStyle
+    @Binding var volumeShutterEnabled: Bool
 
     let isoSteps: [Double]
     let shutterSpeeds: [(label: String, seconds: Double, isSync: Bool)]
@@ -1272,6 +1608,19 @@ private struct SLRMechanicalDeckSheet: View {
                 }
                 .tint(ModernCameraTheme.accent)
 
+                // 3b. Optical Viewfinder & Ergonomic Aids
+                Section(l10n.string("slr.section_viewfinder_aids")) {
+                    Toggle(l10n.string("slr.toggle_dof_scale"), isOn: $showDOFScale)
+                    Toggle(l10n.string("slr.toggle_horizon"), isOn: $horizonLevelEnabled)
+                    Picker(l10n.string("slr.grid_style"), selection: $gridStyle) {
+                        ForEach(ViewfinderGridStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }
+                    Toggle(l10n.string("slr.toggle_volume_shutter"), isOn: $volumeShutterEnabled)
+                }
+                .tint(ModernCameraTheme.accent)
+
                 // 4. Hot-Shoe Flash GN24
                 Section(l10n.string("slr.section_flash")) {
                     Toggle("Hot-Shoe Flash (GN24 • Sync 1/60s)", isOn: Binding(
@@ -1298,6 +1647,9 @@ private struct SLRMechanicalDeckSheet: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(ModernCameraTheme.canvas)
+            .preferredColorScheme(.dark)
             .navigationTitle(l10n.string("slr.deck_title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -81,11 +81,28 @@ Các hãng không công bố datasheet đường cong D-log E chính thức cho 
 
 ---
 
+## 2b. Danh mục 8 Kính lọc Quang học Data-Driven (`filters/*.json`) & Nguồn Đường cong Truyền qua Phổ
+
+| ID | Mã | Công dụng | Hệ số lọc TTL | Confidence | Nguồn tham chiếu |
+|---|---|---|---|---|---|
+| `nd_09_3stop` | `ND8` | Giảm sáng trung tính 3 stop ($D = 0.90$) | −3.0 EV | `official` | Định luật Beer-Lambert chính xác $T(\lambda) = 10^{-0.90} = 0.12589$ (380–700nm) |
+| `wratten_85b` | `85B` | Chuyển Daylight 5500K → Tungsten 3200K (+131 mired) | −0.67 EV | `estimated` | Kodak Publication B-3 (Wratten 85B, factor 2/3 stop) + tỷ số bức xạ Planck $B(3200\text{K})/B(5500\text{K})$ |
+| `wratten_80a` | `80A` | Chuyển Tungsten 3200K → Daylight 5500K (−131 mired) | −2.0 EV | `estimated` | Kodak Publication B-3 (Wratten 80A, factor 2 stop) + tỷ số bức xạ Planck $B(5500\text{K})/B(3200\text{K})$ |
+| `wratten_81a` | `81A` | Làm ấm nhẹ (+18 mired) | −0.33 EV | `estimated` | Kodak Publication B-3 (Wratten 81A, factor 1/3 stop) + tỷ số Planck $B(5000\text{K})/B(5500\text{K})$ |
+| `wratten_8_yellow` | `#8 Y` | Lọc tương phản B&W vàng (K2, cắt ~488nm) | −1.0 EV | `estimated` | Kodak Publication B-3 (Wratten #8 / K2, hệ số ánh sáng ngày 2×) |
+| `wratten_21_orange` | `#21 O` | Lọc tương phản B&W cam (cắt ~556nm) | −2.0 EV | `estimated` | Kodak Publication B-3 (Wratten #21, hệ số ánh sáng ngày 4×) |
+| `wratten_25_red` | `#25 R` | Lọc tương phản B&W đỏ kịch tính (A, cắt ~600nm) | −3.0 EV | `estimated` | Kodak Publication B-3 (Wratten #25 / A, hệ số ánh sáng ngày 8×) |
+| `wratten_11_green` | `#11 G` | Lọc B&W xanh lá X1 (đỉnh ~525nm) | −2.0 EV | `estimated` | Kodak Publication B-3 (Wratten #11 / X1, hệ số ánh sáng ngày 4×) |
+
+- **Nguyên tắc vật lý (Luật cứng #2):** Không dùng LUT giả; đường cong $T(\lambda)$ 33 băng tần được nhân trực tiếp vào tích phân độ nhạy phổ phim $S_c(\lambda)\cdot T(\lambda)\cdot I(\lambda)\cdot b_p(\lambda)$ đồng bộ Python + Swift/Metal, đồng thời suy hao quang thông bước Stage 4 trước halation và bù đo sáng TTL thật.
+
+---
+
 ## 3. Giấy phép Thư viện, Công cụ & Tài nguyên Âm thanh
 
 ### Ứng dụng iOS (`ios/FilmApp/`)
-- **100% khung Apple SDK gốc (Apple SDK License):** `SwiftUI`, `UIKit`, `AVFoundation`, `CoreImage`, `Metal`, `CoreMotion`, `CoreHaptics`, `Photos`, `UserNotifications`, `UniformTypeIdentifiers`, `simd`. **Không phụ thuộc bất kỳ gói CocoaPods hay Swift Package bên thứ ba nào.**
-- **Âm thanh cơ khí (`Core/MechanicalAudioHaptics.swift`):** **100% tự tổng hợp PCM bằng toán học** (gồm màn trập, gương lật, cần lên phim, vòng khẩu/tốc/nét, và tiếng khóa ngàm bayonet tháo/lắp ống kính `.lensReleaseClick` / `.lensTwistMount`), không sao chép âm thanh bản quyền hãng.
+- **100% khung Apple SDK gốc (Apple SDK License):** `SwiftUI`, `UIKit`, `AVFoundation`, `MediaPlayer`, `QuartzCore`, `CoreImage`, `Metal`, `CoreMotion`, `CoreHaptics`, `Photos`, `UserNotifications`, `UniformTypeIdentifiers`, `simd`. **Không phụ thuộc bất kỳ gói CocoaPods hay Swift Package bên thứ ba nào.**
+- **Âm thanh cơ khí (`Core/MechanicalAudioHaptics.swift`):** **100% tự tổng hợp PCM bằng toán học** (gồm màn trập, gương lật, cần lên phim, vòng khẩu/tốc/nét, tiếng khóa ngàm bayonet tháo/lắp ống kính `.lensReleaseClick` / `.lensTwistMount`, tiếng vặn ren kính lọc `.filterThreadScrew` và nhịp cân bằng thước thủy `.horizonLevelSnap`), không sao chép âm thanh bản quyền hãng.
 - **Box art thẻ phim (`Views/ModernCameraComponents.swift`):** 100% đồ họa hình học SwiftUI nguyên bản, không dùng hình/logo hộp phim có bản quyền.
 - **Lưu trữ & ZIP (`Core/StorageManager.swift`):** Tự viết hoàn toàn bằng Swift (PKZIP Store mode + IEEE 802.3 CRC-32), 0 thư viện ngoài.
 - **TIFF 16-bit (`Engine/MetalFilmEngine.swift`):** Tự viết bộ mã hóa TIFF 16-bit RGB không nén chuẩn TIFF 6.0.

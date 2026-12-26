@@ -8,6 +8,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from .film_stock import FilmStock
+from .filters import OpticalFilter
 from .spectral import linear_rgb_to_emulsion_logH
 
 FILM_GATE_WIDTH_MM = 36.0
@@ -129,9 +130,16 @@ def expose_and_develop_density(
     stock: FilmStock,
     process_mode: str = "normal",
     apply_mtf: bool = True,
+    optical_filter: OpticalFilter | None = None,
+    compensate_scalar_factor: bool = False,
 ) -> np.ndarray:
     """Stage 6 full pass: Spectral upsampling -> emulsion logH -> MTF -> H&D curve -> DIR couplers."""
-    logH = linear_rgb_to_emulsion_logH(linear_exposed_rgb, stock)
+    logH = linear_rgb_to_emulsion_logH(
+        linear_exposed_rgb,
+        stock,
+        optical_filter=optical_filter,
+        compensate_scalar_factor=compensate_scalar_factor,
+    )
     if apply_mtf:
         logH = apply_film_mtf_and_adjacency(logH, stock)
     density = stock.evaluate_characteristic_curve(logH, process_mode=process_mode)

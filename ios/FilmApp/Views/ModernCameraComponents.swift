@@ -13,11 +13,23 @@ import SwiftUI
 public enum ModernCameraTheme {
     /// Single unified accent color across the entire Modern Camera UI (#F59E0B)
     public static let accent = Color(red: 0.961, green: 0.620, blue: 0.043)
+    public static let canvas = Color(red: 0.031, green: 0.031, blue: 0.039)
+    public static let elevatedSurface = Color(red: 0.075, green: 0.075, blue: 0.090)
     public static let textPrimary = Color.white
-    public static let textSecondary = Color.white.opacity(0.60)
-    public static let textMuted = Color.white.opacity(0.38)
+    public static let textSecondary = Color.white.opacity(0.62)
+    public static let textMuted = Color.white.opacity(0.40)
     public static let borderSubtle = Color.white.opacity(0.14)
     public static let borderStrong = Color.white.opacity(0.22)
+
+    public static func color(hex: String) -> Color {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var int: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&int)
+        let r = Double((int >> 16) & 0xFF) / 255.0
+        let g = Double((int >> 8) & 0xFF) / 255.0
+        let b = Double(int & 0xFF) / 255.0
+        return Color(red: r, green: g, blue: b)
+    }
 }
 
 public struct ModernGlassModifier: ViewModifier {
@@ -907,5 +919,310 @@ public struct FilmCarouselOverlay: View {
             return vi ? "Hạt cực mịn, màu sạch chi tiết cao cho ánh sáng ban ngày." : "Ultra-fine grain, vivid daylight detail & latitude."
         }
         return vi ? "Âm bản màu C-41 đa dụng, giữ chi tiết vùng sáng tốt." : "Versatile C-41 color negative with wide highlight roll-off."
+    }
+}
+
+// MARK: - Focusing Screen Composition Grid & Electronic Horizon Spirit Level
+
+public enum ViewfinderGridStyle: String, CaseIterable, Identifiable {
+    case off = "OFF"
+    case thirds = "3x3"
+    case crosshair = "CROSS"
+    case golden = "PHI"
+
+    public var id: String { rawValue }
+
+    public func next() -> ViewfinderGridStyle {
+        let all = Self.allCases
+        let idx = all.firstIndex(of: self) ?? 0
+        return all[(idx + 1) % all.count]
+    }
+}
+
+public struct OpticalCompositionGridOverlay: View {
+    public let style: ViewfinderGridStyle
+
+    public init(style: ViewfinderGridStyle) {
+        self.style = style
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            Path { path in
+                switch style {
+                case .off:
+                    break
+                case .thirds:
+                    for i in 1...2 {
+                        let x = w * CGFloat(i) / 3.0
+                        let y = h * CGFloat(i) / 3.0
+                        path.move(to: CGPoint(x: x, y: 0))
+                        path.addLine(to: CGPoint(x: x, y: h))
+                        path.move(to: CGPoint(x: 0, y: y))
+                        path.addLine(to: CGPoint(x: w, y: y))
+                    }
+                case .golden:
+                    let ratios: [CGFloat] = [0.382, 0.618]
+                    for r in ratios {
+                        path.move(to: CGPoint(x: w * r, y: 0))
+                        path.addLine(to: CGPoint(x: w * r, y: h))
+                        path.move(to: CGPoint(x: 0, y: h * r))
+                        path.addLine(to: CGPoint(x: w, y: h * r))
+                    }
+                case .crosshair:
+                    path.move(to: CGPoint(x: w * 0.5, y: 0))
+                    path.addLine(to: CGPoint(x: w * 0.5, y: h))
+                    path.move(to: CGPoint(x: 0, y: h * 0.5))
+                    path.addLine(to: CGPoint(x: w, y: h * 0.5))
+                }
+            }
+            .stroke(Color.white.opacity(0.22), lineWidth: 0.7)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+public struct ElectronicHorizonOverlay: View {
+    public let rollDegrees: Double
+
+    public init(rollDegrees: Double) {
+        self.rollDegrees = rollDegrees
+    }
+
+    private var isLevel: Bool { abs(rollDegrees) <= 1.2 }
+
+    public var body: some View {
+        ZStack {
+            // Fixed horizontal reference ticks on left & right
+            HStack(spacing: 112) {
+                Rectangle()
+                    .fill(isLevel ? ModernCameraTheme.accent : Color.white.opacity(0.45))
+                    .frame(width: 14, height: 1.4)
+                Rectangle()
+                    .fill(isLevel ? ModernCameraTheme.accent : Color.white.opacity(0.45))
+                    .frame(width: 14, height: 1.4)
+            }
+
+            // Rotating horizon hairline
+            HStack(spacing: 66) {
+                Rectangle()
+                    .fill(isLevel ? ModernCameraTheme.accent : Color.white.opacity(0.85))
+                    .frame(width: 24, height: isLevel ? 2.0 : 1.3)
+                Rectangle()
+                    .fill(isLevel ? ModernCameraTheme.accent : Color.white.opacity(0.85))
+                    .frame(width: 24, height: isLevel ? 2.0 : 1.3)
+            }
+            .rotationEffect(.degrees(-rollDegrees))
+            .animation(.interactiveSpring(response: 0.14, dampingFraction: 0.85), value: rollDegrees)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+// MARK: - Swipeable Screw-In Optical Filter Carousel Overlay (33-Band Spectral Physics)
+
+public struct OpticalFilterCarouselOverlay: View {
+    public let filters: [OpticalFilterSpec]
+    public let activeFilterID: String?
+    @ObservedObject public var l10n: LanguageManager
+    public let onSelect: (OpticalFilterSpec?) -> Void
+    public let onClose: () -> Void
+
+    @State private var selectedCategory: String = "ALL"
+    private let audio = MechanicalAudioHaptics.shared
+
+    public init(
+        filters: [OpticalFilterSpec],
+        activeFilterID: String?,
+        l10n: LanguageManager,
+        onSelect: @escaping (OpticalFilterSpec?) -> Void,
+        onClose: @escaping () -> Void
+    ) {
+        self.filters = filters
+        self.activeFilterID = activeFilterID
+        self.l10n = l10n
+        self.onSelect = onSelect
+        self.onClose = onClose
+    }
+
+    private var filteredItems: [OpticalFilterSpec] {
+        switch selectedCategory {
+        case "CONV": return filters.filter { $0.category == "conversion" || $0.category == "nd" }
+        case "BW": return filters.filter { $0.category == "bw_contrast" }
+        default: return filters
+        }
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(l10n.string("filter.picker_title"))
+                        .font(.caption.monospaced().bold())
+                        .foregroundColor(.white)
+                    Text(l10n.string("filter.picker_subtitle"))
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundColor(ModernCameraTheme.textSecondary)
+                }
+                Spacer()
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.caption.bold())
+                        .foregroundColor(.white)
+                        .frame(width: 28, height: 28)
+                        .background(Color.white.opacity(0.14))
+                        .clipShape(Circle())
+                }
+            }
+
+            HStack(spacing: 6) {
+                categoryChip(id: "ALL", label: l10n.string("filter.cat_all"))
+                categoryChip(id: "CONV", label: l10n.string("filter.cat_color_nd"))
+                categoryChip(id: "BW", label: l10n.string("filter.cat_bw"))
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    // Card 0: No Filter (Bare Glass)
+                    noFilterCard
+
+                    ForEach(filteredItems) { flt in
+                        filterCard(flt)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+        .padding(14)
+        .modernGlass(cornerRadius: 24, strong: true)
+    }
+
+    private func categoryChip(id: String, label: String) -> some View {
+        let active = selectedCategory == id
+        return Button {
+            audio.play(.apertureClick)
+            selectedCategory = id
+        } label: {
+            Text(label)
+                .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                .foregroundColor(active ? .black : .white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(active ? ModernCameraTheme.accent : Color.white.opacity(0.10))
+                .clipShape(Capsule())
+        }
+    }
+
+    private var noFilterCard: some View {
+        let isSelected = activeFilterID == nil
+        return Button {
+            audio.play(.filterThreadScrew)
+            onSelect(nil)
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    ZStack {
+                        Circle()
+                            .stroke(Color.white.opacity(0.45), lineWidth: 2.5)
+                            .frame(width: 34, height: 34)
+                        Image(systemName: "circle.slash")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.7))
+                    }
+                    Spacer()
+                    Text("0 EV")
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
+                        .foregroundColor(ModernCameraTheme.textSecondary)
+                }
+                Text(l10n.string("filter.none_title"))
+                    .font(.caption.bold())
+                    .foregroundColor(.white)
+                Text(l10n.string("filter.none_desc"))
+                    .font(.system(size: 10))
+                    .foregroundColor(ModernCameraTheme.textSecondary)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(width: 158, height: 150, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isSelected ? ModernCameraTheme.accent.opacity(0.16) : Color.white.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(isSelected ? ModernCameraTheme.accent : ModernCameraTheme.borderSubtle, lineWidth: isSelected ? 1.6 : 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func filterCard(_ flt: OpticalFilterSpec) -> some View {
+        let isSelected = activeFilterID == flt.id
+        let ringColor = ModernCameraTheme.color(hex: flt.swatch_hex)
+        let desc = (l10n.current == .vietnamese) ? flt.description_vi : flt.description_en
+
+        return Button {
+            audio.play(.filterThreadScrew)
+            onSelect(flt)
+        } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    ZStack {
+                        Circle()
+                            .fill(ringColor.opacity(0.35))
+                            .frame(width: 34, height: 34)
+                        Circle()
+                            .stroke(ringColor, lineWidth: 2.5)
+                            .frame(width: 34, height: 34)
+                        Text(flt.code)
+                            .font(.system(size: 8.5, weight: .black, design: .monospaced))
+                            .foregroundColor(.white)
+                    }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(String(format: "-%.1f EV", flt.filter_factor_stops))
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundColor(ModernCameraTheme.accent)
+                        if flt.isEstimated {
+                            Text("EST")
+                                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .background(Color.white.opacity(0.14))
+                                .foregroundColor(ModernCameraTheme.textSecondary)
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+
+                Text(flt.display_name)
+                    .font(.caption.bold())
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+
+                Text(desc)
+                    .font(.system(size: 10))
+                    .foregroundColor(ModernCameraTheme.textSecondary)
+                    .lineLimit(3)
+                    .multilineTextAlignment(.leading)
+
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(width: 174, height: 150, alignment: .topLeading)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isSelected ? ModernCameraTheme.accent.opacity(0.16) : Color.white.opacity(0.06))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(isSelected ? ModernCameraTheme.accent : ModernCameraTheme.borderSubtle, lineWidth: isSelected ? 1.6 : 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 }

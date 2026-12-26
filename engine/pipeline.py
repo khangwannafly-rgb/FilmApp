@@ -12,6 +12,7 @@ import numpy as np
 from .emulsion import apply_film_grain_density, apply_halation_exposure, expose_and_develop_density
 from .exposure import apply_exposure_reciprocity_and_multi, apply_fixed_film_white_balance
 from .film_stock import FilmStock, load_film_stock
+from .filters import OpticalFilter, load_optical_filter
 from .io_utils import load_dng_linear_srgb, save_jpeg_8bit, save_tiff_16bit_rgb
 from .optics import LENS_CATALOG, LensProfile, apply_optics
 from .output import render_negative_strip_srgb, render_output_srgb
@@ -26,6 +27,7 @@ class DevelopOptions:
     aperture_virtual: float = 2.8
     focus_distance_m: float = 2.0
     lens_id: str | None = None
+    optical_filter_id: str | None = None
     enable_optics: bool = False
     enable_halation: bool = True
     enable_mtf: bool = True
@@ -58,6 +60,10 @@ def develop_linear_image(
     """Executes all 8 physical stages strictly in linear float32 space per SPEC Section 7."""
     film = stock if stock is not None else load_film_stock(options.film_id)
     lens: LensProfile | None = LENS_CATALOG.get(options.lens_id) if options.lens_id else None
+    opt_filter: OpticalFilter | None = (
+        load_optical_filter(options.optical_filter_id) if options.optical_filter_id else None
+    )
+    filter_stops = opt_filter.filter_factor_stops if opt_filter is not None else 0.0
 
     # Stage 2: Fixed film white balance (NO AWB)
     img = apply_fixed_film_white_balance(linear_rgb, options.scene_kelvin, film.color_balance_kelvin)
@@ -73,10 +79,11 @@ def develop_linear_image(
         enable_optics=options.enable_optics,
     )
 
-    # Stage 4: Virtual exposure (delta_stop), reciprocity failure, multiple exposure, physical light leak
+    # Stage 4: Virtual exposure (delta_stop - physical filter attenuation before halation),
+    # reciprocity failure, multiple exposure, physical light leak
     exposed = apply_exposure_reciprocity_and_multi(
         img,
-        delta_stops=options.delta_stops,
+        delta_stops=options.delta_stops - filter_stops,
         shutter_virtual_s=options.shutter_virtual_s,
         stock=film,
         extra_exposures=options.extra_exposures,
@@ -88,12 +95,14 @@ def develop_linear_image(
     if options.enable_halation:
         exposed = apply_halation_exposure(exposed, film)
 
-    # Stage 6: Spectral upsampling -> emulsion exposure -> MTF -> characteristic curve -> DIR couplers
+    # Stage 6: Spectral upsampling (with 33-band optical filter transmittance) -> emulsion -> MTF -> H&D -> DIR
     density = expose_and_develop_density(
         exposed,
         stock=film,
         process_mode=options.process_mode,
         apply_mtf=options.enable_mtf,
+        optical_filter=opt_filter,
+        compensate_scalar_factor=(opt_filter is not None),
     )
 
     # Stage 7: Physical film grain in density domain (36x24mm frame-scaled)
@@ -122,6 +131,7 @@ def develop_linear_image(
         "process_mode": options.process_mode,
         "output_mode": options.output_mode,
         "delta_stops": options.delta_stops,
+        "optical_filter_id": options.optical_filter_id,
         "shutter_virtual_s": options.shutter_virtual_s,
         "mean_density_rgb": [round(float(x), 4) for x in np.mean(density, axis=(0, 1))],
         "mean_srgb": [round(float(x), 4) for x in np.mean(output_srgb, axis=(0, 1))],

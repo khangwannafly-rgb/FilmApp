@@ -10,6 +10,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from .film_stock import FilmStock
+from .filters import OpticalFilter
 
 WL_GRID = np.arange(380.0, 710.0, 10.0, dtype=np.float64)  # 33 wavelengths: 380..700nm
 
@@ -42,21 +43,29 @@ def srgb_spectral_basis(wl_nm: np.ndarray = WL_GRID) -> np.ndarray:
     return raw / total
 
 
-def compute_film_spectral_exposure_matrix(stock: FilmStock) -> np.ndarray:
+def compute_film_spectral_exposure_matrix(
+    stock: FilmStock,
+    optical_filter: OpticalFilter | None = None,
+    compensate_scalar_factor: bool = False,
+) -> np.ndarray:
     """Computes exact 3x3 matrix mapping linear scene sRGB -> film layer relative exposures (18% gray -> 1.0).
 
-    Integrates smooth RGB spectral basis * calibration illuminant * datasheet spectral sensitivity S_c(lambda).
+    Integrates smooth RGB spectral basis * calibration illuminant * optional physical optical filter T(lambda)
+    * datasheet spectral sensitivity S_c(lambda), normalized against unfiltered sensitivity Z_c so color filters
+    and ND filters preserve exact physical spectral attenuation and conversion.
     """
     ss = stock.data["spectral_sensitivity"]
     wl = np.asarray(ss["wavelengths_nm"], dtype=np.float64)
     basis = srgb_spectral_basis(wl)  # (3, N)
     illuminant = planck_illuminant_spectrum(stock.color_balance_kelvin, wl)  # (N,)
+    trans = optical_filter.transmittance_on_grid(wl) if optical_filter is not None else np.ones_like(wl)
+    factor_comp = (2.0 ** optical_filter.filter_factor_stops) if (optical_filter is not None and compensate_scalar_factor) else 1.0
 
     if stock.is_bw:
         s_pan = np.power(10.0, np.asarray(ss["log_s_pan"], dtype=np.float64))
-        weights = (basis * illuminant[None, :]) @ s_pan  # (3,)
-        w_sum = float(np.sum(weights))
-        row = weights / max(w_sum, 1e-12)
+        z0 = float(np.sum(s_pan * illuminant))
+        weights = (basis * (illuminant * trans)[None, :]) @ s_pan  # (3,)
+        row = (weights / max(z0, 1e-12)) * factor_comp
         return np.stack([row, row, row], axis=0).astype(np.float32)
 
     s_red = np.power(10.0, np.asarray(ss["log_s_red"], dtype=np.float64))
@@ -64,21 +73,30 @@ def compute_film_spectral_exposure_matrix(stock: FilmStock) -> np.ndarray:
     s_blue = np.power(10.0, np.asarray(ss["log_s_blue"], dtype=np.float64))
     sens = np.stack([s_red, s_green, s_blue], axis=0)  # (3, N)
 
-    # Integral: M[layer, primary] = sum_wl sens[layer, wl] * illuminant[wl] * basis[primary, wl]
-    mat = (sens * illuminant[None, :]) @ basis.T  # (3, 3)
-    # Normalize each emulsion layer so neutral illuminant reflectance [1, 1, 1] produces exposure 1.0
-    row_sums = np.maximum(np.sum(mat, axis=1, keepdims=True), 1e-12)
-    mat = mat / row_sums
+    # Unfiltered normalization Z_c so [1, 1, 1] without filter -> exposure 1.0
+    z0 = np.maximum(np.sum(sens * illuminant[None, :], axis=1, keepdims=True), 1e-12)
+    # Filtered integral: M[layer, primary] = sum_wl sens[layer, wl] * T(wl) * illuminant[wl] * basis[primary, wl]
+    mat = (sens * (illuminant * trans)[None, :]) @ basis.T  # (3, 3)
+    mat = (mat / z0) * factor_comp
     return mat.astype(np.float32)
 
 
-def linear_rgb_to_emulsion_logH(linear_exposed_rgb: np.ndarray, stock: FilmStock) -> np.ndarray:
+def linear_rgb_to_emulsion_logH(
+    linear_exposed_rgb: np.ndarray,
+    stock: FilmStock,
+    optical_filter: OpticalFilter | None = None,
+    compensate_scalar_factor: bool = False,
+) -> np.ndarray:
     """Stage 6a: Spectral upsampling & emulsion layer integration -> physical log10(H) in lux-seconds.
 
     Calibrated so a 18% reflectance neutral gray card (0.18, 0.18, 0.18) at delta_stop = 0
     lands at the film's exact datasheet logH_ref!
     """
-    mat = compute_film_spectral_exposure_matrix(stock)
+    mat = compute_film_spectral_exposure_matrix(
+        stock,
+        optical_filter=optical_filter,
+        compensate_scalar_factor=compensate_scalar_factor,
+    )
     rel_exp = np.einsum("...j,ij->...i", linear_exposed_rgb.astype(np.float32), mat)
     # 0.18 neutral reflectance -> relative exposure 1.0 -> log10(H) == stock.logH_ref
     h_ref = float(10.0 ** stock.logH_ref)

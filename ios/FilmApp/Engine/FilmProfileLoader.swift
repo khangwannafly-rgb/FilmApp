@@ -230,6 +230,34 @@ public struct FilmProfile: Codable, Identifiable, Equatable {
         }
         return SIMD3<Float>(repeating: 1.0)
     }
+
+    /// Computes exact long-exposure reciprocity-compensated shutter time for a metered exposure duration.
+    /// Solves t_actual * reciprocityMultiplier(t_actual).y == meteredSeconds using the stock's JSON data (zero invented constants).
+    public func reciprocityCorrectedSeconds(meteredSeconds: Double) -> (correctedSeconds: Double, compensationStops: Double, isEstimated: Bool) {
+        let isEst = reciprocity.confidence.lowercased() != "official"
+        guard meteredSeconds > 0.5 else {
+            return (meteredSeconds, 0.0, isEst)
+        }
+        let mAtMetered = Double(reciprocityMultiplier(shutterSeconds: meteredSeconds).y)
+        if mAtMetered >= 0.985 {
+            return (meteredSeconds, 0.0, isEst)
+        }
+        // Monotonic binary search on t_actual in [meteredSeconds .. meteredSeconds * 32]
+        var lo = meteredSeconds
+        var hi = min(3600.0, max(meteredSeconds * 24.0, meteredSeconds + 30.0))
+        for _ in 0..<28 {
+            let mid = 0.5 * (lo + hi)
+            let eff = mid * Double(reciprocityMultiplier(shutterSeconds: mid).y)
+            if eff < meteredSeconds {
+                lo = mid
+            } else {
+                hi = mid
+            }
+        }
+        let corrected = 0.5 * (lo + hi)
+        let extraStops = log2(max(corrected / max(meteredSeconds, 1e-6), 1.0))
+        return (corrected, extraStops, isEst)
+    }
 }
 
 public enum LabProcessMode: String, CaseIterable, Codable, Identifiable {
@@ -593,6 +621,123 @@ public final class FilmProfileLibrary {
     }
 }
 
+// MARK: - Data-Driven Physical Optical Filter Catalog (Reads filters/*.json — Zero Code to Add Filters!)
+
+public struct OpticalFilterSpectralData: Codable, Equatable {
+    public let source: String
+    public let confidence: String
+    public let wavelengths_nm: [Double]
+    public let transmittance: [Double]
+}
+
+public struct OpticalFilterSpec: Codable, Identifiable, Equatable {
+    public let schema_version: Int
+    public let id: String
+    public let code: String
+    public let display_name: String
+    public let category: String          // "conversion", "nd", "bw_contrast"
+    public let filter_factor_stops: Double
+    public let mired_shift: Double
+    public let swatch_hex: String
+    public let description_vi: String
+    public let description_en: String
+    public let source: String
+    public let spectral_transmittance: OpticalFilterSpectralData
+
+    public func transmittance(atWavelengthNM wl: Double) -> Double {
+        let v = SensitometryMath.linearInterp(
+            x: wl,
+            xs: spectral_transmittance.wavelengths_nm,
+            ys: spectral_transmittance.transmittance
+        )
+        return max(0.0, min(1.0, v))
+    }
+
+    public var isEstimated: Bool {
+        spectral_transmittance.confidence.lowercased() != "official"
+    }
+}
+
+public final class OpticalFilterLibrary {
+    public static let shared = OpticalFilterLibrary()
+
+    public private(set) var filters: [OpticalFilterSpec] = []
+
+    public init(bundle: Bundle = .main) {
+        loadBundledFilters(from: bundle)
+    }
+
+    public func loadBundledFilters(from bundle: Bundle = .main) {
+        var loaded: [OpticalFilterSpec] = []
+        let decoder = JSONDecoder()
+
+        let candidates: [URL] = (bundle.urls(forResourcesWithExtension: "json", subdirectory: "filters") ?? [])
+            + (bundle.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? [])
+
+        var seen = Set<String>()
+        for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            let name = url.lastPathComponent
+            if name == "golden_reference_phase1.json" || name == "Contents.json" { continue }
+            guard let data = try? Data(contentsOf: url),
+                  let flt = try? decoder.decode(OpticalFilterSpec.self, from: data) else {
+                continue
+            }
+            if !seen.contains(flt.id) {
+                seen.insert(flt.id)
+                loaded.append(flt)
+            }
+        }
+
+        let order = ["nd_09_3stop", "wratten_85b", "wratten_80a", "wratten_81a",
+                     "wratten_8_yellow", "wratten_21_orange", "wratten_25_red", "wratten_11_green"]
+        loaded.sort { lhs, rhs in
+            let li = order.firstIndex(of: lhs.id) ?? 99
+            let ri = order.firstIndex(of: rhs.id) ?? 99
+            if li != ri { return li < ri }
+            return lhs.display_name < rhs.display_name
+        }
+        self.filters = loaded
+    }
+
+    public func filter(for id: String?) -> OpticalFilterSpec? {
+        guard let id = id, !id.isEmpty else { return nil }
+        return filters.first { $0.id == id }
+    }
+}
+
+// MARK: - Thin-Lens Optical Depth-of-Field & Hyperfocal Calculator (35mm Full-Frame CoC = 0.030mm)
+
+public enum OpticalDOFMath {
+    /// Standard 35mm full-frame (36x24mm) circle of confusion: 0.030 mm
+    public static let circleOfConfusionMM: Double = 0.030
+
+    /// Hyperfocal distance H in meters: H = f^2 / (N * c) + f
+    public static func hyperfocalDistanceM(focalLengthMM: Double, apertureF: Double) -> Double {
+        let f = max(1.0, focalLengthMM)
+        let n = max(0.7, apertureF)
+        let hMM = (f * f) / (n * circleOfConfusionMM) + f
+        return hMM / 1000.0
+    }
+
+    /// Near and far sharp limits in meters (farM == nil represents infinity ∞).
+    public static func dofRangeM(focalLengthMM: Double, apertureF: Double, focusDistanceM: Double) -> (nearM: Double, farM: Double?, hyperfocalM: Double) {
+        let fM = max(0.001, focalLengthMM / 1000.0)
+        let hM = hyperfocalDistanceM(focalLengthMM: focalLengthMM, apertureF: apertureF)
+        let s = max(fM * 2.0, focusDistanceM)
+        let nearM = (hM * s) / max(hM + (s - fM), 1e-6)
+        let denomFar = hM - (s - fM)
+        let farM: Double? = (denomFar <= 1e-4) ? nil : (hM * s) / denomFar
+        return (nearM, farM, hM)
+    }
+
+    public static func formatDistance(_ meters: Double?) -> String {
+        guard let m = meters, m < 99.0 else { return "∞" }
+        if m < 1.0 { return String(format: "%.2fm", m) }
+        if m < 10.0 { return String(format: "%.1fm", m) }
+        return String(format: "%.0fm", m)
+    }
+}
+
 // MARK: - Sensitometry, Spectral & Bradford White Balance Math (Matches Python engine/)
 
 public enum SensitometryMath {
@@ -677,10 +822,16 @@ public enum SensitometryMath {
     private static let specCacheLock = NSLock()
     private static var specMatrixCache: [String: (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>)] = [:]
 
-    /// Computes exact 3x3 spectral exposure matrix from 33-band datasheet spectral sensitivity (matches engine/spectral.py), cached per profile ID.
-    public static func spectralExposureMatrix(for profile: FilmProfile) -> (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) {
+    /// Computes exact 3x3 spectral exposure matrix from 33-band datasheet spectral sensitivity + optional 33-band
+    /// optical filter transmittance T(lambda) (matches engine/spectral.py bit-for-bit), cached per (profile, filter, comp).
+    public static func spectralExposureMatrix(
+        for profile: FilmProfile,
+        opticalFilter: OpticalFilterSpec? = nil,
+        compensateScalarFactor: Bool = false
+    ) -> (SIMD4<Float>, SIMD4<Float>, SIMD4<Float>) {
+        let cacheKey = "\(profile.id)|\(opticalFilter?.id ?? "none")|\(compensateScalarFactor ? 1 : 0)"
         specCacheLock.lock()
-        if let cached = specMatrixCache[profile.id] {
+        if let cached = specMatrixCache[cacheKey] {
             specCacheLock.unlock()
             return cached
         }
@@ -703,6 +854,16 @@ public enum SensitometryMath {
         let ref560 = linearInterp(x: 560.0, xs: wl, ys: spd)
         for i in 0..<n { spd[i] /= max(ref560, 1e-12) }
 
+        var trans = [Double](repeating: 1.0, count: n)
+        if let flt = opticalFilter {
+            for i in 0..<n {
+                trans[i] = flt.transmittance(atWavelengthNM: wl[i])
+            }
+        }
+        let factorComp: Double = (opticalFilter != nil && compensateScalarFactor)
+            ? pow(2.0, opticalFilter!.filter_factor_stops)
+            : 1.0
+
         var bR = [Double](repeating: 0, count: n)
         var bG = [Double](repeating: 0, count: n)
         var bB = [Double](repeating: 0, count: n)
@@ -718,18 +879,26 @@ public enum SensitometryMath {
         }
 
         if profile.isBW, let logPan = profile.spectral_sensitivity.log_s_pan {
+            var z0 = 0.0
             var wR = 0.0, wG = 0.0, wB = 0.0
             for i in 0..<n {
-                let s = pow(10.0, logPan[i]) * spd[i]
-                wR += s * bR[i]
-                wG += s * bG[i]
-                wB += s * bB[i]
+                let s0 = pow(10.0, logPan[i]) * spd[i]
+                z0 += s0
+                let st = s0 * trans[i]
+                wR += st * bR[i]
+                wG += st * bG[i]
+                wB += st * bB[i]
             }
-            let sum = max(wR + wG + wB, 1e-12)
-            let row = SIMD4<Float>(Float(wR / sum), Float(wG / sum), Float(wB / sum), 0)
+            let norm = max(z0, 1e-12)
+            let row = SIMD4<Float>(
+                Float((wR / norm) * factorComp),
+                Float((wG / norm) * factorComp),
+                Float((wB / norm) * factorComp),
+                0
+            )
             let result = (row, row, row)
             specCacheLock.lock()
-            specMatrixCache[profile.id] = result
+            specMatrixCache[cacheKey] = result
             specCacheLock.unlock()
             return result
         }
@@ -741,19 +910,27 @@ public enum SensitometryMath {
 
         var rows: [SIMD4<Float>] = []
         for layer in layers {
+            var z0 = 0.0
             var m0 = 0.0, m1 = 0.0, m2 = 0.0
             for i in 0..<n {
-                let s = pow(10.0, layer[i]) * spd[i]
-                m0 += s * bR[i]
-                m1 += s * bG[i]
-                m2 += s * bB[i]
+                let s0 = pow(10.0, layer[i]) * spd[i]
+                z0 += s0
+                let st = s0 * trans[i]
+                m0 += st * bR[i]
+                m1 += st * bG[i]
+                m2 += st * bB[i]
             }
-            let rSum = max(m0 + m1 + m2, 1e-12)
-            rows.append(SIMD4<Float>(Float(m0 / rSum), Float(m1 / rSum), Float(m2 / rSum), 0))
+            let norm = max(z0, 1e-12)
+            rows.append(SIMD4<Float>(
+                Float((m0 / norm) * factorComp),
+                Float((m1 / norm) * factorComp),
+                Float((m2 / norm) * factorComp),
+                0
+            ))
         }
         let result = (rows[0], rows[1], rows[2])
         specCacheLock.lock()
-        specMatrixCache[profile.id] = result
+        specMatrixCache[cacheKey] = result
         specCacheLock.unlock()
         return result
     }

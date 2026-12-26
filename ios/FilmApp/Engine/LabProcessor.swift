@@ -83,6 +83,7 @@ public final class LabProcessor: ObservableObject {
                     req.focusDistanceM = frame.focusDistanceM
                     req.focalLengthOverrideMM = frame.focalLengthMM
                     req.lensSpec = lensSpec
+                    req.opticalFilter = OpticalFilterLibrary.shared.filter(for: frame.opticalFilterID)
                     req.enableOptics = !frame.lensCapWasOn
                     req.enableHalation = true
                     req.enableGrain = true
@@ -238,6 +239,7 @@ public final class LabProcessor: ObservableObject {
                 req.focusDistanceM = frame.focusDistanceM
                 req.focalLengthOverrideMM = frame.focalLengthMM
                 req.lensSpec = lensSpec
+                req.opticalFilter = OpticalFilterLibrary.shared.filter(for: frame.opticalFilterID)
                 req.enableOptics = !frame.lensCapWasOn
                 req.enableHalation = true
                 req.enableGrain = true
@@ -312,7 +314,7 @@ public final class LabProcessor: ObservableObject {
                 .font: UIFont.monospacedSystemFont(ofSize: 16, weight: .regular),
                 .foregroundColor: UIColor.lightGray
             ]
-            let header = "\(roll.filmDisplayName.uppercased())  •  ISO \(Int(roll.isoTrue))  •  \(roll.processMode.label.uppercased())"
+            let header = "\(roll.displayTitle.uppercased())  •  \(roll.filmDisplayName.uppercased())  •  ISO \(Int(roll.isoTrue))  •  \(roll.processMode.label.uppercased())"
             (header as NSString).draw(at: CGPoint(x: pad, y: 20), withAttributes: titleAttrs)
             let sub = "ROLL \(roll.id)  |  \(frames.count) FRAMES  |  OUTPUT: \(roll.outputMode.rawValue.uppercased())"
             (sub as NSString).draw(at: CGPoint(x: pad, y: 56), withAttributes: subAttrs)
@@ -353,6 +355,35 @@ public final class LabProcessor: ObservableObject {
                         completion(.success(()))
                     } else {
                         completion(.failure(err ?? NSError(domain: "com.khang.filmapp.photos", code: -2, userInfo: [NSLocalizedDescriptionKey: "Failed saving photo."])))
+                    }
+                }
+            }
+        }
+    }
+
+    public static func saveImagesToPhotosLibrary(fileURLs: [URL], completion: @escaping (Result<Int, Error>) -> Void) {
+        let existing = fileURLs.filter { FileManager.default.fileExists(atPath: $0.path) }
+        guard !existing.isEmpty else {
+            DispatchQueue.main.async { completion(.success(0)) }
+            return
+        }
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                DispatchQueue.main.async {
+                    completion(.failure(NSError(domain: "com.khang.filmapp.photos", code: -1, userInfo: [NSLocalizedDescriptionKey: "Photo Library write permission denied."])))
+                }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                for url in existing {
+                    PHAssetCreationRequest.forAsset().addResource(with: .photo, fileURL: url, options: nil)
+                }
+            }) { ok, err in
+                DispatchQueue.main.async {
+                    if ok {
+                        completion(.success(existing.count))
+                    } else {
+                        completion(.failure(err ?? NSError(domain: "com.khang.filmapp.photos", code: -2, userInfo: [NSLocalizedDescriptionKey: "Failed saving photos."])))
                     }
                 }
             }

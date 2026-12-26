@@ -219,6 +219,99 @@ final class FilmAppFullTests: XCTestCase {
         XCTAssertEqual(report.totalCases, 45)
         XCTAssertTrue(report.allPassed, "Metal vs Python Golden Self-Test failed: \(report.passedCases)/\(report.totalCases), maxD=\(report.maxDensityError), maxSRGB=\(report.maxSRGBError)")
     }
+
+    func testDataDrivenOpticalFiltersAndSpectralConversion() throws {
+        let flib = OpticalFilterLibrary(bundle: .main)
+        XCTAssertGreaterThanOrEqual(flib.filters.count, 8, "Expected >=8 physical optical filters bundled in filters/")
+
+        let nd = try XCTUnwrap(flib.filter(for: "nd_09_3stop"))
+        XCTAssertEqual(nd.filter_factor_stops, 3.0, accuracy: 1e-6)
+        XCTAssertFalse(nd.isEstimated)
+
+        let f85b = try XCTUnwrap(flib.filter(for: "wratten_85b"))
+        let f25r = try XCTUnwrap(flib.filter(for: "wratten_25_red"))
+        let v500t = try XCTUnwrap(FilmProfileLibrary.shared.profile(for: "kodak_vision3_500t"))
+        let trix = try XCTUnwrap(FilmProfileLibrary.shared.profile(for: "kodak_trix_400"))
+
+        // 85B on 500T must attenuate Blue emulsion much more than Red emulsion
+        let (r85, _, b85) = SensitometryMath.spectralExposureMatrix(for: v500t, opticalFilter: f85b, compensateScalarFactor: false)
+        let redSum = r85.x + r85.y + r85.z
+        let blueSum = b85.x + b85.y + b85.z
+        XCTAssertGreaterThan(redSum, blueSum * 2.0)
+
+        // #25 Red on Tri-X B&W must weight Red >> Blue
+        let (panRow, _, _) = SensitometryMath.spectralExposureMatrix(for: trix, opticalFilter: f25r, compensateScalarFactor: true)
+        XCTAssertGreaterThan(panRow.x, panRow.z * 8.0)
+    }
+
+    func testOpticalDOFHyperfocalAndReciprocityInversion() throws {
+        // 50mm f/8 on 35mm CoC 0.030mm -> H = 2500 / (8 * 0.030) + 50 = 10466.7mm ~ 10.47m
+        let h = OpticalDOFMath.hyperfocalDistanceM(focalLengthMM: 50, apertureF: 8.0)
+        XCTAssertEqual(h, 10.467, accuracy: 0.05)
+
+        let rangeClose = OpticalDOFMath.dofRangeM(focalLengthMM: 50, apertureF: 8.0, focusDistanceM: 3.0)
+        XCTAssertLessThan(rangeClose.nearM, 3.0)
+        XCTAssertGreaterThan(rangeClose.farM ?? 0, 3.0)
+
+        let rangeHyp = OpticalDOFMath.dofRangeM(focalLengthMM: 50, apertureF: 8.0, focusDistanceM: h)
+        XCTAssertNil(rangeHyp.farM, "Focusing at hyperfocal distance must extend DOF to infinity")
+
+        let trix = try XCTUnwrap(FilmProfileLibrary.shared.profile(for: "kodak_trix_400"))
+        let rec = trix.reciprocityCorrectedSeconds(meteredSeconds: 4.0)
+        XCTAssertGreaterThan(rec.correctedSeconds, 4.0)
+        XCTAssertGreaterThan(rec.compensationStops, 0.2)
+    }
+
+    func testVaultMetadataStarredFramesAndNotesPersistence() throws {
+        let tempRoot = FileManager.default.temporaryDirectory.appendingPathComponent("FilmVaultMetaTest_\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempRoot) }
+
+        let portra = try XCTUnwrap(FilmProfileLibrary.shared.profile(for: "kodak_portra_400"))
+        let store1 = FilmRollStore(baseDirectory: tempRoot)
+        let roll = store1.loadNewRoll(profile: portra, exposures: 24, into: .slrManual)
+        XCTAssertTrue(store1.windSLRFilm(for: .slrManual, multipleExposureActive: false))
+        let frame = LatentFrame(
+            id: "f_meta_1",
+            frameNumber: 1,
+            capturedAt: Date(),
+            rawFileNames: ["f1.dng"],
+            depthFileName: nil,
+            cameraBody: .slrManual,
+            lensID: "zeiss_planar_50_f14",
+            focalLengthMM: 50,
+            apertureVirtual: 2.0,
+            shutterVirtualSeconds: 1.0 / 250.0,
+            dialISO: 400,
+            ev100Scene: 12.0,
+            deltaStop: 0.0,
+            sceneKelvin: 5500,
+            focusDistanceM: 2.0,
+            measuredDistanceM: 2.0,
+            flashFired: false,
+            gyroMotionX: 0,
+            gyroMotionY: 0,
+            lensCapWasOn: false,
+            filmSlipped: false,
+            dateBackStamp: nil,
+            panoramaMask: false,
+            backOpenedLightLeakEV: 0.0,
+            opticalFilterID: "wratten_85b",
+            meteringMode: "AE-L"
+        )
+        store1.recordExposure(for: .slrManual, frame: frame, multipleExposureActive: false)
+        store1.updateRollMetadata(rollID: roll.id, customTitle: "Da Lat Morning", notes: "Misty pine hills")
+        store1.toggleFrameStar(rollID: roll.id, frameID: frame.id)
+        store1.updateFrameNote(rollID: roll.id, frameID: frame.id, note: "Shot with 85B filter")
+
+        let store2 = FilmRollStore(baseDirectory: tempRoot)
+        let reloaded = try XCTUnwrap(store2.rolls.first(where: { $0.id == roll.id }))
+        XCTAssertEqual(reloaded.displayTitle, "Da Lat Morning")
+        XCTAssertEqual(reloaded.rollNotes, "Misty pine hills")
+        XCTAssertEqual(reloaded.starredCount, 1)
+        XCTAssertEqual(reloaded.frames.first?.opticalFilterID, "wratten_85b")
+        XCTAssertEqual(reloaded.frames.first?.meteringMode, "AE-L")
+        XCTAssertEqual(reloaded.frames.first?.frameNote, "Shot with 85B filter")
+    }
 }
 
 private final class FilmAppMainBundleProbe {}

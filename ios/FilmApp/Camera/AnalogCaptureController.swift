@@ -28,6 +28,8 @@ public struct AnalogShotParams {
     public let multipleExposure: Bool
     public let dateBackStamp: String?
     public let panoramaMask: Bool
+    public let opticalFilterID: String?
+    public let meteringMode: String?
 
     public init(
         body: CameraBodyType,
@@ -44,7 +46,9 @@ public struct AnalogShotParams {
         lensCapOn: Bool,
         multipleExposure: Bool,
         dateBackStamp: String?,
-        panoramaMask: Bool
+        panoramaMask: Bool,
+        opticalFilterID: String? = nil,
+        meteringMode: String? = nil
     ) {
         self.body = body
         self.lensSpec = lensSpec
@@ -61,6 +65,8 @@ public struct AnalogShotParams {
         self.multipleExposure = multipleExposure
         self.dateBackStamp = dateBackStamp
         self.panoramaMask = panoramaMask
+        self.opticalFilterID = opticalFilterID
+        self.meteringMode = meteringMode
     }
 }
 
@@ -108,6 +114,8 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
     @Published public private(set) var isShooting: Bool = false
     @Published public private(set) var activePhysicalLens: PhysicalLens = .wide
     @Published public private(set) var isTransitioningSensor: Bool = false
+    @Published public private(set) var isExposureLocked: Bool = false
+    @Published public private(set) var horizonRollDegrees: Double = 0.0
     @Published public private(set) var telemetry = LiveMeterTelemetry()
     @Published public var lastError: String? = nil
 
@@ -129,6 +137,10 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
     private var lastTelemetry = LiveMeterTelemetry()
 
     private let motionManager = CMMotionManager()
+    private let horizonMotionManager = CMMotionManager()
+    private var horizonQueue = OperationQueue()
+    private var lockedEV100: Double? = nil
+    private var lockedSceneKelvin: Double? = nil
     private var accumulatedGyro = SIMD2<Float>(0, 0)
     private let gyroLock = NSLock()
 
@@ -154,6 +166,7 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
             self.telemetryTimer = nil
         }
         stopGyroSampling()
+        setHorizonLevelEnabled(false)
         sessionQueue.async { [weak self] in
             guard let self = self else { return }
             if self.session.isRunning {
@@ -185,7 +198,10 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
 
     public func meterAtPoint(_ pointOfInterest: CGPoint) {
         sessionQueue.async { [weak self] in
-            guard let device = self?.currentDevice else { return }
+            guard let self = self, let device = self.currentDevice else { return }
+            self.lockedEV100 = nil
+            self.lockedSceneKelvin = nil
+            DispatchQueue.main.async { self.isExposureLocked = false }
             do {
                 try device.lockForConfiguration()
                 if device.isExposurePointOfInterestSupported {
@@ -197,6 +213,67 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                 device.unlockForConfiguration()
             } catch {
                 // Non-fatal
+            }
+        }
+    }
+
+    public func setCenterWeightedMetering() {
+        meterAtPoint(CGPoint(x: 0.5, y: 0.5))
+    }
+
+    public func setExposureLocked(_ locked: Bool) {
+        sessionQueue.async { [weak self] in
+            guard let self = self, let device = self.currentDevice else { return }
+            if locked {
+                self.lockedEV100 = self.lastTelemetry.ev100
+                self.lockedSceneKelvin = self.lastTelemetry.sceneKelvin
+            } else {
+                self.lockedEV100 = nil
+                self.lockedSceneKelvin = nil
+            }
+            do {
+                try device.lockForConfiguration()
+                if locked, device.isExposureModeSupported(.locked) {
+                    device.exposureMode = .locked
+                } else if !locked, device.isExposureModeSupported(.continuousAutoExposure) {
+                    device.exposureMode = .continuousAutoExposure
+                }
+                device.unlockForConfiguration()
+            } catch {
+                // Non-fatal
+            }
+            DispatchQueue.main.async {
+                self.isExposureLocked = locked
+            }
+        }
+    }
+
+    public func setHorizonLevelEnabled(_ enabled: Bool) {
+        if !enabled {
+            if horizonMotionManager.isDeviceMotionActive {
+                horizonMotionManager.stopDeviceMotionUpdates()
+            }
+            DispatchQueue.main.async {
+                self.horizonRollDegrees = 0.0
+            }
+            return
+        }
+        guard horizonMotionManager.isDeviceMotionAvailable else { return }
+        if horizonMotionManager.isDeviceMotionActive { return }
+        horizonMotionManager.deviceMotionUpdateInterval = 1.0 / 24.0
+        horizonMotionManager.startDeviceMotionUpdates(to: horizonQueue) { [weak self] motion, _ in
+            guard let self = self, let g = motion?.gravity else { return }
+            // Portrait holding gravity: (0, -1, 0) -> angle around Z axis relative to vertical
+            let angleRad = atan2(g.x, -g.y)
+            let deg = angleRad * 180.0 / .pi
+            // Normalize to [-45..+45] around nearest 90-degree horizon orientation (portrait or landscape)
+            var wrapped = deg.truncatingRemainder(dividingBy: 90.0)
+            if wrapped > 45.0 { wrapped -= 90.0 }
+            if wrapped < -45.0 { wrapped += 90.0 }
+            DispatchQueue.main.async {
+                if abs(wrapped - self.horizonRollDegrees) >= 0.25 {
+                    self.horizonRollDegrees = wrapped
+                }
             }
         }
     }
@@ -353,13 +430,15 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     }
                 }
 
+                let effectiveEV = self.lockedEV100 ?? ev
+                let effectiveCCT = self.lockedSceneKelvin ?? cct
                 let next = LiveMeterTelemetry(
-                    ev100: ev,
+                    ev100: effectiveEV,
                     aperturePhone: n,
                     shutterPhone: t,
                     isoPhone: iso,
                     estimatedDistanceM: dist,
-                    sceneKelvin: cct
+                    sceneKelvin: effectiveCCT
                 )
                 let prev = self.lastTelemetry
                 let changed = abs(next.ev100 - prev.ev100) > 0.05
@@ -476,7 +555,9 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     filmSlipped: roll.leaderSlipped,
                     dateBackStamp: params.dateBackStamp,
                     panoramaMask: params.panoramaMask,
-                    backOpenedLightLeakEV: 0.0
+                    backOpenedLightLeakEV: 0.0,
+                    opticalFilterID: params.opticalFilterID,
+                    meteringMode: params.meteringMode
                 )
                 DispatchQueue.main.async {
                     store.recordExposure(for: params.body, frame: blankFrame, multipleExposureActive: params.multipleExposure)
@@ -568,7 +649,9 @@ public final class AnalogCaptureController: NSObject, ObservableObject {
                     filmSlipped: roll.leaderSlipped,
                     dateBackStamp: params.dateBackStamp,
                     panoramaMask: params.panoramaMask,
-                    backOpenedLightLeakEV: 0.0
+                    backOpenedLightLeakEV: 0.0,
+                    opticalFilterID: params.opticalFilterID,
+                    meteringMode: params.meteringMode
                 )
 
                 DispatchQueue.main.async {

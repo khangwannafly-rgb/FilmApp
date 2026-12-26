@@ -85,6 +85,7 @@ def check_docs_and_rules() -> None:
         "ios/FilmApp/Core/MechanicalAudioHaptics.swift",
         "ios/FilmApp/Models/FilmRollStore.swift",
         "ios/FilmApp/Camera/AnalogCaptureController.swift",
+        "ios/FilmApp/Camera/HardwareVolumeShutter.swift",
         "ios/FilmApp/Views/SLRCameraView.swift",
         "ios/FilmApp/Views/PointAndShootView.swift",
         "ios/FilmApp/Views/LabAndVaultView.swift",
@@ -345,6 +346,28 @@ def check_all_16_film_profiles_and_golden() -> None:
     check(slr_count >= 22, f"Expected >=22 SLR lenses in lenses/, found {slr_count}")
     proj_yml = read_text("project.yml")
     check("path: lenses" in proj_yml, "project.yml must bundle lenses/ folder as resources")
+    check("path: filters" in proj_yml, "project.yml must bundle filters/ folder as resources")
+
+    # Verify data-driven filters/*.json catalog (33-band physical optical filters)
+    filters_dir = ROOT / "filters"
+    check(filters_dir.exists(), "Missing filters/ directory")
+    filter_files = sorted(filters_dir.glob("*.json")) if filters_dir.exists() else []
+    check(len(filter_files) >= 8, f"Expected >=8 optical filter JSONs in filters/, found {len(filter_files)}")
+    filter_valid_conf = {"official", "datasheet", "measured", "estimated"}
+    for ff in filter_files:
+        try:
+            fdata = json.loads(ff.read_text(encoding="utf-8"))
+        except Exception as exc:
+            ERRORS.append(f"Invalid JSON in filters/{ff.name}: {exc}")
+            continue
+        for req_key in ("schema_version", "id", "code", "display_name", "category", "filter_factor_stops", "mired_shift", "swatch_hex", "description_vi", "description_en", "source", "spectral_transmittance"):
+            check(req_key in fdata, f"filters/{ff.name} missing Swift Codable key '{req_key}'")
+        st = fdata.get("spectral_transmittance", {})
+        wl = st.get("wavelengths_nm", [])
+        tr = st.get("transmittance", [])
+        check(len(wl) == 33 and len(tr) == 33, f"filters/{ff.name} must have 33 spectral points (380..700nm)")
+        check(st.get("confidence") in filter_valid_conf and bool(st.get("source")), f"filters/{ff.name} missing valid spectral source/confidence")
+        check(all(0.0 <= float(v) <= 1.0 for v in tr), f"filters/{ff.name} transmittance must be within [0, 1]")
 
     golden_p = ROOT / "tests/golden_reference_phase1.json"
     if golden_p.exists():
@@ -373,6 +396,7 @@ def check_localizations_and_swift() -> None:
         (["CHHapticEngine"], ["import CoreHaptics"]),
         (["UNUserNotificationCenter"], ["import UserNotifications"]),
         (["AVCaptureSession", "AVAudioEngine"], ["import AVFoundation"]),
+        (["MPVolumeView"], ["import MediaPlayer"]),
     ]
 
     used_loc_keys: set[str] = set()
@@ -431,7 +455,7 @@ def main() -> int:
         print(f"FAILED with {len(ERRORS)} error(s).")
         return 1
 
-    print("[PASS] All Phases 0-5 + Feature Update v6 docs, 43 film JSONs (37 datasheet + 6 approx), 24 lens JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
+    print("[PASS] All Phases 0-5 + Feature Update v6 & v7 docs, 43 film JSONs (37 datasheet + 6 approx), 24 lens JSONs, 8 optical filter JSONs, golden vectors, Metal/Swift parity, Info.plist, CI, and localizations passed!")
     return 0
 
 

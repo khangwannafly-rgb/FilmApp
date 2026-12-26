@@ -26,6 +26,8 @@ public enum MechanicalSoundType: String, CaseIterable {
     case focusSnapTick
     case lensReleaseClick
     case lensTwistMount
+    case filterThreadScrew
+    case horizonLevelSnap
 }
 
 public final class MechanicalAudioHaptics {
@@ -190,6 +192,20 @@ public final class MechanicalAudioHaptics {
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.95),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.95)
             ], relativeTime: 0.16))
+        case .filterThreadScrew:
+            events.append(CHHapticEvent(eventType: .hapticContinuous, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.22),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.78)
+            ], relativeTime: 0.0, duration: 0.10))
+            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.55),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.90)
+            ], relativeTime: 0.11))
+        case .horizonLevelSnap:
+            events.append(CHHapticEvent(eventType: .hapticTransient, parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: 0.24),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.95)
+            ], relativeTime: 0))
         }
 
         do {
@@ -206,8 +222,10 @@ public final class MechanicalAudioHaptics {
     private func synthesizeBuffer(for sound: MechanicalSoundType, format: AVAudioFormat) -> AVAudioPCMBuffer {
         let duration: Double
         switch sound {
-        case .apertureClick, .shutterDialDetent, .isoDialDetent, .rewindCrankTick, .lensCapToggle, .focusSnapTick, .lensReleaseClick:
+        case .apertureClick, .shutterDialDetent, .isoDialDetent, .rewindCrankTick, .lensCapToggle, .focusSnapTick, .lensReleaseClick, .horizonLevelSnap:
             duration = 0.045
+        case .filterThreadScrew:
+            duration = 0.16
         case .lensTwistMount:
             duration = 0.24
         case .pnsLeafShutter:
@@ -306,6 +324,15 @@ public final class MechanicalAudioHaptics {
                 let tl = max(0.0, t - 0.16)
                 let lockPin = (t >= 0.16) ? Float(exp(-tl * 160.0)) * (0.7 * sin(Float(2.0 * .pi * 1780.0 * tl)) + 0.3 * nextNoise()) * 0.58 : 0.0
                 sample = slide + lockPin
+            case .filterThreadScrew:
+                // Fine anodized aluminum filter-ring threading + subtle seating click
+                let thread = (t < 0.105) ? Float(sin(t / 0.105 * .pi)) * (0.55 * sin(Float(2.0 * .pi * 3400.0 * t)) + 0.45 * nextNoise()) * 0.14 : 0.0
+                let ts = max(0.0, t - 0.11)
+                let seat = (t >= 0.11) ? Float(exp(-ts * 210.0)) * (0.65 * sin(Float(2.0 * .pi * 2650.0 * ts)) + 0.35 * nextNoise()) * 0.34 : 0.0
+                sample = thread + seat
+            case .horizonLevelSnap:
+                let env = Float(exp(-t * 320.0))
+                sample = env * sin(Float(2.0 * .pi * 3200.0 * t)) * 0.10
             }
 
             ch[i] = max(-0.95, min(0.95, sample))

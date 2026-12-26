@@ -134,6 +134,10 @@ public struct CalibrationAndSelfTestView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(ModernCameraTheme.canvas)
+            .preferredColorScheme(.dark)
+            .tint(ModernCameraTheme.accent)
             .navigationTitle(l10n.string("selftest.title"))
             .fileImporter(isPresented: $pickingRaw, allowedContentTypes: [.data, .image], allowsMultipleSelection: false) { r in
                 if case .success(let urls) = r { rawURL = urls.first }
