@@ -1,0 +1,22 @@
+{
+  "appName": "FilmApp",
+  "subtitle": "35mm Analog SLR & Point-and-Shoot Simulator",
+  "bundleId": "com.khang.filmapp",
+  "version": "1.0.0",
+  "build": "1",
+  "minOSVersion": "16.0",
+  "releaseDate": "2026-12-26",
+  "baseUrl": "https://khangwannafly-rgb.github.io/FilmApp",
+  "repoUrl": "https://github.com/khangwannafly-rgb/FilmApp",
+  "actionsUrl": "https://github.com/khangwannafly-rgb/FilmApp/actions/workflows/build-ios.yml",
+  "releasesUrl": "https://github.com/khangwannafly-rgb/FilmApp/releases",
+  "unsignedIpaUrl": "https://github.com/khangwannafly-rgb/FilmApp/releases/latest/download/FilmApp-unsigned.ipa",
+  "signedAdHocIpaUrl": "",
+  "ipaSizeBytes": 0,
+  "highlights": {
+    "films": 43,
+    "lenses": 24,
+    "filters": 8,
+    "processes": ["C-41", "ECN-2", "E-6", "K-14", "B&W", "B&W C-41"]
+  }
+}

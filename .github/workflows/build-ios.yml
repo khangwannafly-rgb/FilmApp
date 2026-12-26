@@ -94,7 +94,11 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="-" \
             DEVELOPMENT_TEAM="" \
-            2>&1 | tee build/logs/xctest.log
+            2>&1 | tee build/logs/xctest.log || {
+              echo "=== FAILED XCTEST SUMMARY ==="
+              grep -E "Test Case|failed|error:|Assertion|XCTAssert" build/logs/xctest.log | tail -n 80 || true
+              exit 65
+            }
 
       - name: Build unsigned iOS app (Release, iphoneos)
         run: |

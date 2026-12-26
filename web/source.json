@@ -1,0 +1,54 @@
+{
+  "name": "FilmApp Official Source",
+  "subtitle": "35mm Analog Film Camera Simulator (Metal GPU)",
+  "description": "Nguồn cài đặt chính thức cho FilmApp — mô phỏng máy ảnh phim 35mm SLR & Point-and-Shoot bằng quang học và sensitometry vật lý hoàn toàn offline trên iPhone.",
+  "identifier": "com.khang.filmapp.source",
+  "iconURL": "https://khangwannafly-rgb.github.io/FilmApp/icon-512.png",
+  "website": "https://khangwannafly-rgb.github.io/FilmApp/",
+  "tintColor": "#F59E0B",
+  "featuredApps": [
+    "com.khang.filmapp"
+  ],
+  "apps": [
+    {
+      "name": "FilmApp",
+      "bundleIdentifier": "com.khang.filmapp",
+      "developerName": "FilmApp Dev",
+      "subtitle": "35mm SLR & Point-and-Shoot • 43 cuộn phim • 24 ống kính • 8 kính lọc",
+      "localizedDescription": "Mô phỏng máy ảnh phim 35mm SLR & Point-and-Shoot hoàn toàn offline trên Metal GPU: 43 cuộn phim (C-41, ECN-2, E-6, K-14, B&W), 24 ống kính data-driven, 8 kính lọc quang học 33 băng tần, đo sáng TTL, thước thủy, DOF/Hyperfocal, Lab & Lightbox 2.0 với kính lúp soi hạt 5x. Không gửi ảnh ra khỏi điện thoại.",
+      "iconURL": "https://khangwannafly-rgb.github.io/FilmApp/icon-512.png",
+      "tintColor": "#F59E0B",
+      "category": "photo-video",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-26",
+          "localizedDescription": "v7: 8 kính lọc quang học 33 băng tần (ND8, 85B, 80A, 81A, #8/#21/#25/#11), thước thủy CoreMotion, lưới bố cục, DOF/Hyperfocal, AE-L, chụp nút âm lượng, trợ lý Reciprocity Bulb, giao diện tối 3 tab + Lab & Lightbox 2.0 (vuốt 120Hz, zoom+pan, POS/NEG, kính lúp 5x, quản lý kho phim & sao ★).",
+          "downloadURL": "https://github.com/khangwannafly-rgb/FilmApp/releases/latest/download/FilmApp-unsigned.ipa",
+          "size": 12000000,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Chụp ảnh Bayer RAW trực tiếp từ từng camera vật lý để mô phỏng phơi sáng phim 35mm.",
+          "NSPhotoLibraryAddUsageDescription": "Lưu ảnh đã tráng (JPEG / TIFF 16-bit / Contact Sheet) vào thư viện Ảnh khi bạn chọn.",
+          "NSMotionUsageDescription": "Đo góc nghiêng thước thủy điện tử và độ rung tay khi phơi sáng tốc độ chậm."
+        }
+      }
+    }
+  ],
+  "news": [
+    {
+      "title": "FilmApp v1.0.0 (Feature Update v7)",
+      "identifier": "filmapp-v1-0-0-v7",
+      "caption": "43 cuộn phim, 24 ống kính, 8 kính lọc quang học 33 băng tần & Lightbox 2.0 với kính lúp 5x.",
+      "date": "2026-12-26",
+      "tintColor": "#F59E0B",
+      "appID": "com.khang.filmapp",
+      "notify": false
+    }
+  ]
+}

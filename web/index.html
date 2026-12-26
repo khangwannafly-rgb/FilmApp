@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#08080A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>FilmApp — Direct iOS Install</title>
+  <link rel="icon" type="image/png" href="./icon-512.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <main class="shell">
+    <!-- Top minimal bar -->
+    <header class="topbar">
+      <div class="brand-pill">
+        <span class="dot"></span>
+        <span>35MM ANALOG SIMULATOR</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="langToggle" class="ghost-btn" type="button" aria-label="Switch Language">EN</button>
+        <a id="repoLink" class="ghost-btn" href="https://github.com/khangwannafly-rgb/FilmApp" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </header>
+
+    <!-- Hero App Card (appinstall.cloud-inspired clean direct install layout in FilmApp Modern Dark style) -->
+    <section class="glass-card hero-card">
+      <div class="app-header">
+        <img class="app-icon" src="./icon-512.png" alt="FilmApp icon" width="84" height="84" />
+        <div class="app-meta">
+          <div class="title-row">
+            <h1 id="appName">FilmApp</h1>
+            <span id="versionBadge" class="badge accent">v1.0.0</span>
+          </div>
+          <p class="subtitle" data-i18n="subtitle">Máy ảnh phim 35mm SLR &amp; Point-and-Shoot vật lý trên Metal GPU</p>
+          <div class="meta-chips">
+            <span class="mono-chip" id="bundleIdChip">com.khang.filmapp</span>
+            <span class="mono-chip" id="iosChip">iOS 16.0+</span>
+            <span class="mono-chip" id="dateChip">2026-12-26</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Platform environment hint banner -->
+      <div id="envBanner" class="env-banner" role="status"></div>
+
+      <!-- Primary Direct Install Actions -->
+      <div class="action-stack">
+        <!-- 1. Safari OTA Direct Install (itms-services://) -->
+        <a id="otaInstallBtn" class="btn btn-primary" href="#">
+          <span class="btn-icon">⬇</span>
+          <span class="btn-text">
+            <strong data-i18n="cta_ota_title">Cài đặt trực tiếp trên iPhone (Safari OTA)</strong>
+            <small id="otaSublabel" data-i18n="cta_ota_sub">itms-services:// • Yêu cầu file .ipa đã tự ký Apple Developer Ad-Hoc</small>
+          </span>
+        </a>
+
+        <!-- 2. Free Apple ID One-Tap Sources: SideStore & AltStore -->
+        <div class="btn-grid">
+          <a id="sidestoreBtn" class="btn btn-secondary" href="#">
+            <span class="btn-text">
+              <strong>SideStore</strong>
+              <small data-i18n="cta_sidestore_sub">Tự ký miễn phí không cần PC</small>
+            </span>
+          </a>
+          <a id="altstoreBtn" class="btn btn-secondary" href="#">
+            <span class="btn-text">
+              <strong>AltStore</strong>
+              <small data-i18n="cta_altstore_sub">Thêm nguồn JSON chính chủ</small>
+            </span>
+          </a>
+        </div>
+
+        <!-- 3. Direct IPA Download (for Sideloadly / PC) + Copy Source URL -->
+        <div class="btn-grid">
+          <a id="ipaDownloadBtn" class="btn btn-outline" href="#" target="_blank" rel="noopener noreferrer">
+            <span class="btn-text">
+              <strong data-i18n="cta_ipa_title">Tải file .IPA</strong>
+              <small id="ipaSizeLabel" data-i18n="cta_ipa_sub">Cài bằng Sideloadly trên Windows</small>
+            </span>
+          </a>
+          <button id="copySourceBtn" class="btn btn-outline" type="button">
+            <span class="btn-text">
+              <strong data-i18n="cta_copy_source">Sao chép link nguồn</strong>
+              <small class="mono">source.json</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Honest Status Indicator for Signed OTA vs Unsigned Build -->
+      <div id="otaStatusNote" class="status-note"></div>
+    </section>
+
+    <!-- Specs strip -->
+    <section class="stats-grid">
+      <div class="glass-card stat-box">
+        <span class="stat-num" id="statFilms">43</span>
+        <span class="stat-lbl" data-i18n="stat_films">Cuộn phim 35mm</span>
+      </div>
+      <div class="glass-card stat-box">
+        <span class="stat-num" id="statLenses">24</span>
+        <span class="stat-lbl" data-i18n="stat_lenses">Ống kính quang học</span>
+      </div>
+      <div class="glass-card stat-box">
+        <span class="stat-num" id="statFilters">8</span>
+        <span class="stat-lbl" data-i18n="stat_filters">Kính lọc 33 băng tần</span>
+      </div>
+      <div class="glass-card stat-box">
+        <span class="stat-num">100%</span>
+        <span class="stat-lbl" data-i18n="stat_offline">Offline &amp; Riêng tư</span>
+      </div>
+    </section>
+
+    <!-- Desktop QR + Direct Endpoints Panel -->
+    <section class="glass-card info-card">
+      <div class="info-split">
+        <div class="endpoints-col">
+          <h2 data-i18n="endpoints_title">Liên kết cài đặt trực tiếp</h2>
+          <p class="muted" data-i18n="endpoints_desc">Mở trang này bằng Safari trên iPhone 13 Pro hoặc sao chép nhanh đường dẫn chuẩn bên dưới.</p>
+
+          <div class="endpoint-row">
+            <div>
+              <div class="ep-label">Apple OTA Manifest</div>
+              <code id="manifestUrlText" class="ep-url"></code>
+            </div>
+            <button id="copyManifestBtn" class="mini-btn" type="button" data-i18n="copy">Sao chép</button>
+          </div>
+
+          <div class="endpoint-row">
+            <div>
+              <div class="ep-label">AltStore / SideStore Source</div>
+              <code id="sourceUrlText" class="ep-url"></code>
+            </div>
+            <button id="copySourceMiniBtn" class="mini-btn" type="button" data-i18n="copy">Sao chép</button>
+          </div>
+
+          <div class="endpoint-row">
+            <div>
+              <div class="ep-label">GitHub Actions Build CI</div>
+              <code id="actionsUrlText" class="ep-url"></code>
+            </div>
+            <a id="openActionsBtn" class="mini-btn" href="https://github.com/khangwannafly-rgb/FilmApp/actions/workflows/build-ios.yml" target="_blank" rel="noopener noreferrer" data-i18n="open">Mở</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Guide Accordion -->
+    <section class="glass-card guide-card">
+      <h2 data-i18n="guide_title">Hướng dẫn cài đặt trên iPhone 13 Pro</h2>
+
+      <details open>
+        <summary data-i18n="guide_1_title">Cách 1: SideStore / AltStore (Apple ID miễn phí — khuyến nghị)</summary>
+        <ol class="guide-list" data-i18n-html="guide_1_steps">
+          <li>Tải file <code>FilmApp-unsigned.ipa</code> từ GitHub Actions và đăng lên mục <strong>Releases</strong> của repo (hoặc cập nhật link bằng <code>scripts/update_web_release.py</code>).</li>
+          <li>Mở trang này bằng <strong>Safari trên iPhone</strong>, bấm nút <strong>SideStore</strong> hoặc <strong>AltStore</strong> để tự động thêm nguồn <code>source.json</code>.</li>
+          <li>Bấm <strong>Install</strong> trong SideStore/AltStore để tự ký bằng Apple ID cá nhân và cài trực tiếp lên iPhone.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary data-i18n="guide_2_title">Cách 2: Sideloadly trên Windows (Apple ID miễn phí)</summary>
+        <ol class="guide-list" data-i18n-html="guide_2_steps">
+          <li>Bấm <strong>Tải file .IPA</strong> (hoặc lấy artifact <code>FilmApp-unsigned.ipa</code> từ GitHub Actions).</li>
+          <li>Cắm cáp USB nối iPhone với máy Windows, mở <strong>Sideloadly</strong>, kéo thả file <code>.ipa</code> vào và đăng nhập Apple ID cá nhân để ký cục bộ.</li>
+          <li>Trên iPhone mở <strong>Cài đặt → Cài đặt chung → Quản lý VPN &amp; Thiết bị</strong> rồi nhấn <strong>Tin cậy</strong>.</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary data-i18n="guide_3_title">Cách 3: Cài 1 chạm trực tiếp từ Safari (OTA itms-services://)</summary>
+        <ol class="guide-list" data-i18n-html="guide_3_steps">
+          <li>Ký file <code>FilmApp-unsigned.ipa</code> cục bộ bằng chứng chỉ <strong>Apple Developer Ad-Hoc</strong> chính chủ của bạn (đã đăng ký UDID iPhone).</li>
+          <li>Đăng file <code>.ipa</code> đã ký lên HTTPS (ví dụ GitHub Releases) và chạy <code>python scripts/update_web_release.py --signed-url &lt;URL_HTTPS&gt;</code> rồi push.</li>
+          <li>Mở trang này bằng <strong>Safari trên iPhone</strong> và bấm <strong>Cài đặt trực tiếp trên iPhone (Safari OTA)</strong> → chọn <strong>Cài đặt</strong>.</li>
+        </ol>
+      </details>
+    </section>
+
+    <footer class="footer">
+      <span data-i18n="footer_privacy">100% xử lý offline trên thiết bị • Không gửi ảnh ra ngoài • Không lưu chứng chỉ ký trong repo</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

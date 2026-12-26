@@ -30,6 +30,8 @@ public final class VolumeShutterCoordinator: NSObject {
     }
 
     public func setActive(_ active: Bool) {
+        // Avoid activating AVAudioSession / MPVolumeView KVO during headless XCTest Simulator launches
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         if active == isActive { return }
         isActive = active
         if active {

@@ -720,13 +720,17 @@ public enum OpticalDOFMath {
     }
 
     /// Near and far sharp limits in meters (farM == nil represents infinity ∞).
+    /// Exact thin-lens optical formulas:
+    ///   D_near = s * (H - f) / (H + s - 2f)
+    ///   D_far  = s * (H - f) / (H - s)  (for s < H; ∞ when s >= H)
     public static func dofRangeM(focalLengthMM: Double, apertureF: Double, focusDistanceM: Double) -> (nearM: Double, farM: Double?, hyperfocalM: Double) {
         let fM = max(0.001, focalLengthMM / 1000.0)
         let hM = hyperfocalDistanceM(focalLengthMM: focalLengthMM, apertureF: apertureF)
         let s = max(fM * 2.0, focusDistanceM)
-        let nearM = (hM * s) / max(hM + (s - fM), 1e-6)
-        let denomFar = hM - (s - fM)
-        let farM: Double? = (denomFar <= 1e-4) ? nil : (hM * s) / denomFar
+        let num = s * max(hM - fM, 1e-6)
+        let nearM = num / max(hM + s - 2.0 * fM, 1e-6)
+        let denomFar = hM - s
+        let farM: Double? = (denomFar <= 1e-4) ? nil : (num / denomFar)
         return (nearM, farM, hM)
     }
 

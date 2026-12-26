@@ -436,6 +436,38 @@ def check_localizations_and_swift() -> None:
     for token in ["0xEDB88320", "0x04034B50", "0x02014B50", "0x06054B50"]:
         check(token in storage_src, f"StorageManager.swift missing expected PKZIP/CRC32 constant {token}")
 
+    # Verify Direct Install Web Page (OTA manifest.plist + AltStore/SideStore source.json + Pages workflow)
+    for rel in [
+        "web/index.html", "web/styles.css", "web/app.js",
+        "web/config.json", "web/manifest.plist", "web/source.json",
+        "web/icon-512.png", "web/icon-57.png",
+        ".github/workflows/deploy-pages.yml", "scripts/update_web_release.py", "docs/INSTALL-WEB.md",
+    ]:
+        check((ROOT / rel).exists(), f"Missing direct-install web file: {rel}")
+
+    manifest_p = ROOT / "web/manifest.plist"
+    if manifest_p.exists():
+        try:
+            with manifest_p.open("rb") as f:
+                mdata = plistlib.load(f)
+            meta = mdata["items"][0]["metadata"]
+            check(meta.get("bundle-identifier") == "com.khang.filmapp", "web/manifest.plist bundle-identifier mismatch")
+            check(meta.get("kind") == "software", "web/manifest.plist metadata.kind must be 'software'")
+        except Exception as exc:
+            ERRORS.append(f"Invalid web/manifest.plist: {exc}")
+
+    source_p = ROOT / "web/source.json"
+    if source_p.exists():
+        try:
+            sdata = json.loads(source_p.read_text(encoding="utf-8"))
+            check(sdata.get("apps", [{}])[0].get("bundleIdentifier") == "com.khang.filmapp", "web/source.json bundleIdentifier mismatch")
+        except Exception as exc:
+            ERRORS.append(f"Invalid web/source.json: {exc}")
+
+    pages_ci = read_text(".github/workflows/deploy-pages.yml")
+    for pat in [r"APPLE_ID", r"APPLE_PASSWORD", r"BEGIN PRIVATE KEY", r"\.p12", r"\.mobileprovision"]:
+        check(re.search(pat, pages_ci) is None, f"Potential secret/signing material ({pat}) found in deploy-pages.yml")
+
 
 def main() -> int:
     check_docs_and_rules()
